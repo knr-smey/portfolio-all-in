@@ -16,54 +16,57 @@ export interface TimelineEntry {
 
 export const about = {
   eyebrow: 'About me',
-  title: 'Designer who codes, developer who cares about details.',
+  title: 'Web developer who builds, teaches and leads.',
   bio: [
-    'Hi, I’m Rak Smey. I design and build websites that feel alive: fast, playful and easy to use. I love the moment where good design and clean code meet.',
-    '[Write 1–2 sentences about what drives you, where you are based, and what kind of projects or teams you want to work with next.]',
+    'Hi, I’m Kung Norasmey, a web developer based in Phnom Penh, Cambodia. I build with modern frontend frameworks like React, Vue and Next.js, and backend technologies like Node.js, Laravel and ASP.NET.',
+    'I also work in UX/UI design and networking (Cisco, IP configuration). I care about building scalable, user-focused products for web and desktop, and about helping other people learn to build them too.',
   ],
-  // Put your CV in public/ (e.g. public/rak-smey-cv.pdf) and set the path here. Leave empty to hide the button.
+  // Put your CV in public/ (e.g. public/kung-norasmey-cv.pdf) and set the path here. Leave empty to hide the button.
   cvUrl: '',
   cvLabel: 'Download CV',
 
   skillsTitle: 'Skills',
   skills: [
-    { title: 'Design', skills: ['UI design', 'UX research', 'Figma', 'Prototyping', 'Design systems'] },
-    { title: 'Frontend', skills: ['HTML & CSS', 'JavaScript', 'TypeScript', 'Vue', 'Nuxt', 'Responsive design'] },
-    { title: '3D & motion', skills: ['Three.js', 'TresJS', 'GSAP', 'WebGL shaders'] },
-    { title: 'Tools', skills: ['Git & GitHub', 'Vercel', 'VS Code', 'Accessibility', 'SEO'] },
+    { title: 'Frontend', skills: ['React.js', 'Vue.js', 'Next.js', 'Angular', 'TypeScript'] },
+    { title: 'Backend', skills: ['Node.js', 'PHP', 'Laravel', 'ASP.NET', 'Java', 'C#'] },
+    { title: 'Databases', skills: ['MySQL', 'PostgreSQL', 'MongoDB'] },
+    { title: 'Design & more', skills: ['UX / UI design', 'Git & GitHub', 'Networking (Cisco)', 'IP configuration'] },
   ] satisfies SkillGroup[],
 
   experienceTitle: 'Experience',
   experience: [
     {
-      period: '[2024] — Now',
-      title: '[Freelance designer & developer]',
-      place: '[Self-employed · Phnom Penh]',
+      period: '2025 — Now',
+      title: 'Vice Director',
+      place: 'ETEC Center · Phnom Penh',
       highlights: [
-        '[Designed and built websites for small businesses and creators]',
-        '[Added 3D and motion that increased time on site]',
+        'Manage and support instructors so teaching and daily class operations run smoothly.',
+        'Oversee class preparation and curriculum delivery to keep educational standards high.',
+        'Build and maintain internal systems that make the center more efficient.',
+        'Solve scheduling, resource and academic performance problems.',
+        'Contribute to strategic planning and the center’s growth.',
       ],
     },
     {
-      period: '[2023] — [2024]',
-      title: '[Frontend developer]',
-      place: '[Company name]',
-      highlights: ['[What you built or improved]', '[A result you are proud of, with a number if possible]'],
+      period: '2023 — 2024',
+      title: 'Instructor',
+      place: 'ETEC Center · Phnom Penh',
+      highlights: [
+        'Taught programming fundamentals to beginner and intermediate students.',
+        'Delivered web development courses (frontend & backend) with modern frameworks.',
+        'Guided students in database design and management with real-world examples.',
+        'Supported hands-on projects to build practical problem-solving and coding skills.',
+      ],
     },
   ] satisfies TimelineEntry[],
 
   educationTitle: 'Education',
   education: [
     {
-      period: '[2020] — [2024]',
-      title: '[Bachelor of Computer Science]',
-      place: '[Your university]',
-      description: '[Focus, final project or achievements]',
-    },
-    {
-      period: '[2023]',
-      title: '[Course or certificate, e.g. UI/UX Design]',
-      place: '[Where you took it]',
+      period: '2023 — Now',
+      title: 'Bachelor’s Degree',
+      place: 'Royal University of Phnom Penh (RUPP)',
+      description: 'Year 4 student. Relevant coursework: Programming, Web Development, Databases.',
     },
   ] satisfies TimelineEntry[],
 }

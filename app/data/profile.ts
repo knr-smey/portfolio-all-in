@@ -35,7 +35,7 @@ export const profile = {
     'I also make free tools that help designers and developers ship faster.',
   ctaWork: 'See my work',
   ctaTools: 'Try the free tools',
-  email: 'hello@raksmey.dev',
+  email: 'krisjenxz@gmail.com',
   socials: [
     { label: 'GitHub', href: 'https://github.com/' },
     { label: 'LinkedIn', href: 'https://www.linkedin.com/' },
