@@ -19,7 +19,7 @@ export const about = {
   title: 'Web developer who builds, teaches and leads.',
   bio: [
     'Hi, I’m Kung Norasmey, a web developer based in Phnom Penh, Cambodia. I build with modern frontend frameworks like React, Vue and Next.js, and backend technologies like Node.js, Laravel and ASP.NET.',
-    'I also work in UX/UI design and networking (Cisco, IP configuration). I care about building scalable, user-focused products for web and desktop, and about helping other people learn to build them too.',
+    'I also work in UX/UI design. I care about building scalable, user-focused products for web and desktop, and about helping other people learn to build them too.',
   ],
   // Put your CV in public/ (e.g. public/kung-norasmey-cv.pdf) and set the path here. Leave empty to hide the button.
   cvUrl: '',
@@ -32,7 +32,7 @@ export const about = {
     { title: 'Frontend', skills: ['React.js', 'Vue.js', 'Next.js', 'Angular', 'TypeScript'] },
     { title: 'Backend', skills: ['Node.js', 'PHP', 'Laravel', 'ASP.NET', 'Java', 'C#'] },
     { title: 'Databases', skills: ['MySQL', 'PostgreSQL', 'MongoDB'] },
-    { title: 'Design & more', skills: ['UX / UI design', 'Git & GitHub', 'Networking (Cisco)', 'IP configuration'] },
+    { title: 'Design & more', skills: ['UX / UI design', 'Git & GitHub'] },
   ] satisfies SkillGroup[],
 
   experienceTitle: 'Experience',

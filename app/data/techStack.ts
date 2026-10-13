@@ -2,7 +2,6 @@
 // To add one: find its name on https://simpleicons.org, import `si<Name>` below and add a row.
 import {
   siAngular,
-  siCisco,
   siDotnet,
   siFigma,
   siGit,
@@ -47,5 +46,4 @@ export const techStack: Tech[] = [
   { name: 'Git', icon: siGit },
   { name: 'GitHub', icon: siGithub, color: '#ffffff' },
   { name: 'Figma', icon: siFigma },
-  { name: 'Cisco', icon: siCisco },
 ]
