@@ -33,8 +33,9 @@ const SAMPLE_SIZE = 512
 // 1 = no change; lower = brighter, more detailed hair but a flatter face.
 const TONE_CURVE = 0.45
 
-// Colour ramp: black-and-white photo look. Dark pixels → slate, bright pixels → white.
-const DARK = hexToRgb('#4a5070')
+// Colour ramp: black-and-white photo look. Dark pixels → light grey, bright pixels → white,
+// so the whole head (hair included) is filled with white dots.
+const DARK = hexToRgb('#c4c8dc')
 const LIGHT = hexToRgb('#ffffff')
 
 function hexToRgb(hex: string): [number, number, number] {

@@ -43,11 +43,11 @@ void main() {
 
   // Halftone: bright pixels → big, bright dots; dark pixels → small, faint dots.
   // This shading is what makes the face readable. Size also shrinks with distance.
-  float tone = mix(0.35, 1.25, aBright);
+  float tone = mix(0.75, 1.25, aBright);
   gl_PointSize = uSize * uPixelRatio * tone * (0.85 + aRandom * 0.3) / -mvPosition.z;
 
   vColor = aColor;
-  vAlpha = (1.0 - s * 0.9) * (0.3 + 0.7 * intro) * mix(0.3, 1.0, aBright);
+  vAlpha = (1.0 - s * 0.9) * (0.3 + 0.7 * intro) * mix(0.8, 1.0, aBright);
 }
 `
 
