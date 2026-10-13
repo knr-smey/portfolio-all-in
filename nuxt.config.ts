@@ -10,6 +10,15 @@ export default defineNuxtConfig({
 
   css: ['~/assets/css/main.css'],
 
+  // Server-only secrets. Read from .env locally and from Vercel env vars in production.
+  // They can also be overridden at runtime with NUXT_RESEND_API_KEY etc.
+  runtimeConfig: {
+    resendApiKey: process.env.RESEND_API_KEY || '',
+    contactToEmail: process.env.CONTACT_TO_EMAIL || '',
+    // Use onboarding@resend.dev until you verify your own domain in Resend
+    contactFromEmail: process.env.CONTACT_FROM_EMAIL || 'Portfolio <onboarding@resend.dev>',
+  },
+
   // Register components by file name only: sections/HeroSection.vue → <HeroSection />
   components: [{ path: '~/components', pathPrefix: false }],
 

@@ -28,6 +28,8 @@ async function copyEmail() {
         </li>
       </ul>
     </nav>
+
+    <ContactForm data-reveal />
   </section>
 </template>
 

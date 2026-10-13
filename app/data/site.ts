@@ -57,3 +57,13 @@ export const errorText = {
   genericTitle: 'Something went wrong',
   home: 'Back to home',
 }
+
+export const contactFormText = {
+  name: 'Your name',
+  email: 'Your email',
+  message: 'Message',
+  send: 'Send message',
+  sending: 'Sending…',
+  success: 'Thanks! I’ll reply within 2 days.',
+  genericError: 'Something went wrong. Please try again or email me directly.',
+}
