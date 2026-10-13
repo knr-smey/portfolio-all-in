@@ -7,9 +7,14 @@ onMounted(() => {
     mode.value = 'still'
     return
   }
+  // Wait for the page to finish loading, then for an idle moment, so the 3D never competes with first paint
   const start = () => (mode.value = 'scene')
-  if ('requestIdleCallback' in window) window.requestIdleCallback(start, { timeout: 1500 })
-  else setTimeout(start, 300)
+  const whenIdle = () => {
+    if ('requestIdleCallback' in window) window.requestIdleCallback(start, { timeout: 3000 })
+    else setTimeout(start, 1000)
+  }
+  if (document.readyState === 'complete') whenIdle()
+  else window.addEventListener('load', whenIdle, { once: true })
 })
 </script>
 
@@ -17,7 +22,7 @@ onMounted(() => {
   <ClientOnly>
     <Teleport to="body">
       <div v-if="mode === 'still'" class="hero-still" aria-hidden="true">
-        <img src="/images/face-still.webp" alt="" width="512" height="512" decoding="async" />
+        <NuxtImg src="/images/face-still.webp" alt="" width="512" height="512" decoding="async" />
       </div>
       <LazyHeroScene v-else-if="mode === 'scene'" />
     </Teleport>

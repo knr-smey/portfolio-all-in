@@ -1,12 +1,38 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
-const fontsUrl =
-  'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&family=Unbounded:wght@400;600;800&display=swap'
+import { projects } from './app/data/projects'
+import { site } from './app/data/site'
+import { tools } from './app/data/tools'
 
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
 
-  modules: ['@tresjs/nuxt'],
+  modules: ['@tresjs/nuxt', '@nuxt/fonts', '@nuxt/image', '@nuxtjs/sitemap', '@nuxtjs/robots'],
+
+  // Used by the sitemap and robots modules. Change url when you buy your domain.
+  site: {
+    url: site.url,
+    name: site.name,
+  },
+
+  // Google Fonts are downloaded at build time and served from this site (faster, no render-blocking CSS)
+  fonts: {
+    families: [
+      { name: 'Unbounded', provider: 'google', weights: [400, 600, 800], preload: true },
+      { name: 'Manrope', provider: 'google', weights: [400, 500, 600, 700], preload: true },
+      { name: 'JetBrains Mono', provider: 'google', weights: [400, 500] },
+    ],
+    defaults: { subsets: ['latin'] },
+  },
+
+  image: {
+    format: ['webp'],
+    quality: 80,
+  },
+
+  sitemap: {
+    urls: [...projects.map((p) => `/work/${p.slug}`), ...tools.map((t) => `/tools/${t.slug}`)],
+  },
 
   css: ['~/assets/css/main.css'],
 
@@ -29,13 +55,13 @@ export default defineNuxtConfig({
       title: 'Rak Smey',
       viewport: 'width=device-width, initial-scale=1, viewport-fit=cover',
       meta: [
-        { name: 'description', content: 'Designer & creative developer. Portfolio and free tools.' },
+        { name: 'description', content: site.description },
         { name: 'theme-color', content: '#0c0e18' },
       ],
       link: [
-        { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
-        { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
-        { rel: 'stylesheet', href: fontsUrl },
+        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+        { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32.png' },
+        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
       ],
     },
   },

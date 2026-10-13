@@ -15,6 +15,7 @@ The site shows my work and offers free tools that visitors can use and share.
 - 3D: three + @tresjs/nuxt (TresJS v5)
 - Animation: GSAP + ScrollTrigger (registered in app/plugins/gsap.client.ts)
 - Styling: plain CSS with CSS variables (no UI library)
+- Images: @nuxt/image (<NuxtImg>), SEO: @nuxtjs/sitemap + @nuxtjs/robots
 - Contact email: Resend (server/api/contact.post.ts)
 - Hosting: Vercel
 
@@ -28,7 +29,7 @@ The site shows my work and offers free tools that visitors can use and share.
 - Background #0c0e18, surface #141729, surface-2 #1b1f35, line #2a2f4b
 - Text #eceaf4, muted text #9c9cb8
 - Accent cyan #8fe3ff, violet #b9a6ff, warm peach #ffb38a
-- Fonts (Google Fonts): Unbounded (headings), Manrope (body), JetBrains Mono (labels, code)
+- Fonts (Google Fonts, self-hosted by @nuxt/fonts): Unbounded (headings), Manrope (body), JetBrains Mono (labels, code)
 - Dark theme only. Rounded corners 18px for cards, 999px for buttons.
 
 ## Rules

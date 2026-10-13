@@ -33,7 +33,15 @@ function onLeave() {
   <article ref="card" class="card project" @pointermove="onMove" @pointerleave="onLeave">
     <NuxtLink :to="`/work/${project.slug}`" class="project__link">
       <div class="project__cover">
-        <img :src="project.cover" :alt="`${project.title} cover`" width="1200" height="800" loading="lazy" decoding="async" />
+        <NuxtImg
+          :src="project.cover"
+          :alt="`${project.title} cover`"
+          width="1200"
+          height="800"
+          sizes="100vw md:50vw lg:560px"
+          loading="lazy"
+          decoding="async"
+        />
       </div>
       <div class="project__body">
         <div class="project__head">

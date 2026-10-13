@@ -1,75 +1,31 @@
-# Nuxt Minimal Starter
+# Rak Smey Portfolio
 
-Look at the [Nuxt documentation](https://nuxt.com/docs/getting-started/introduction) to learn more.
+Nuxt 4 + Three.js (TresJS) + GSAP. See `Build_Guide.md` for the step-by-step plan and `CLAUDE.md` for project rules.
 
-## Setup
-
-Make sure to install dependencies:
+## Run it
 
 ```bash
-# npm
 npm install
-
-# pnpm
-pnpm install
-
-# yarn
-yarn install
-
-# bun
-bun install
+npm run dev        # http://localhost:3000
+npm run build      # production build
+npm run preview    # test the production build
+npx nuxt typecheck # TypeScript check
 ```
 
-## Development Server
+Copy `.env.example` to `.env` and add your Resend key so the contact form can send email.
 
-Start the development server on `http://localhost:3000`:
+## Where to change things
 
-```bash
-# npm
-npm run dev
-
-# pnpm
-pnpm dev
-
-# yarn
-yarn dev
-
-# bun
-bun run dev
-```
-
-## Production
-
-Build the application for production:
-
-```bash
-# npm
-npm run build
-
-# pnpm
-pnpm build
-
-# yarn
-yarn build
-
-# bun
-bun run build
-```
-
-Locally preview production build:
-
-```bash
-# npm
-npm run preview
-
-# pnpm
-pnpm preview
-
-# yarn
-yarn preview
-
-# bun
-bun run preview
-```
-
-Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
+| What | Where |
+| --- | --- |
+| Name, intro, email, socials, stats | `app/data/profile.ts` |
+| Projects and case studies | `app/data/projects.ts` + images in `public/images/work/` |
+| Tools list | `app/data/tools.ts` |
+| Estimate prices | `app/data/pricing.ts` |
+| Other text (nav, sections, forms) | `app/data/site.ts`, `app/data/toolText.ts` |
+| Your face | `public/images/face.png` (512×512, transparent PNG) and `public/images/face-still.webp` |
+| Particle density, size, position | `app/components/three/HeroScene.vue` (`DESKTOP` / `MOBILE`) |
+| Particle colours | `app/composables/useFaceParticles.ts` (`VIOLET`, `CYAN`, `WARM`) |
+| Particle motion (intro, repel, scroll) | `app/shaders/face.ts` |
+| Colours and fonts | `app/assets/css/main.css`, fonts in `nuxt.config.ts` |
+| Domain for sitemap / share links | `app/data/site.ts` (`url`) |

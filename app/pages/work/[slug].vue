@@ -19,7 +19,7 @@ useSeoMeta({
   description: project.summary,
   ogTitle: `${project.title} · Rak Smey`,
   ogDescription: project.summary,
-  ogImage: project.cover,
+  ogImage: absoluteUrl(project.cover),
 })
 
 const blocks = [
@@ -42,7 +42,16 @@ const blocks = [
       </ul>
     </header>
 
-    <img class="case__cover" :src="project.cover" :alt="`${project.title} cover`" width="1200" height="800" fetchpriority="high" />
+    <NuxtImg
+      class="case__cover"
+      :src="project.cover"
+      :alt="`${project.title} cover`"
+      width="1200"
+      height="800"
+      sizes="100vw lg:1072px"
+      fetchpriority="high"
+      preload
+    />
 
     <div class="case__blocks">
       <section v-for="block in blocks" :key="block.title" class="case__block">
@@ -52,13 +61,14 @@ const blocks = [
     </div>
 
     <section class="case__gallery" :aria-label="text.gallery">
-      <img
+      <NuxtImg
         v-for="(src, i) in project.caseStudy.gallery"
         :key="src"
         :src="src"
         :alt="`${project.title} screen ${i + 1}`"
         width="1200"
         height="800"
+        sizes="100vw lg:1072px"
         loading="lazy"
         decoding="async"
       />
