@@ -3,11 +3,13 @@ import { findProject, projects } from '~/data/projects'
 import { caseStudyText as text } from '~/data/site'
 
 const route = useRoute()
-const project = findProject(String(route.params.slug))
+const found = findProject(String(route.params.slug))
 
-if (!project) {
+if (!found) {
   throw createError({ statusCode: 404, statusMessage: 'Project not found', fatal: true })
 }
+
+const project = found
 
 const index = projects.indexOf(project)
 const next = projects[(index + 1) % projects.length]!
