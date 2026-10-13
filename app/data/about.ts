@@ -63,10 +63,10 @@ export const about = {
   educationTitle: 'Education',
   education: [
     {
-      period: '2023 — Now',
-      title: 'Bachelor’s Degree',
+      period: '2023 — 2026',
+      title: 'Bachelor’s Degree · Graduated',
       place: 'Royal University of Phnom Penh (RUPP)',
-      description: 'Year 4 student. Relevant coursework: Programming, Web Development, Databases.',
+      description: 'Graduated in 2026. Relevant coursework: Programming, Web Development, Databases.',
     },
   ] satisfies TimelineEntry[],
 }
