@@ -48,12 +48,12 @@ export const projects: Project[] = [
     },
   },
   {
-    slug: 'etec-showcase-2026',
-    title: 'ETEC Project Showcase 2026',
+    slug: 'top5teamscholarship2026',
+    title: 'Top 5 Team Scholarship 2026',
     year: 2026,
     summary: 'An animated, game-style website for revealing the top 5 student teams live on stage at ETEC’s project showcase.',
     tags: ['Animation', 'Interactive', 'Live event'],
-    cover: '/images/work/etec-showcase-2026/cover.webp',
+    cover: '/images/work/top5teamscholarship2026/cover.webp',
     coverPosition: 'center',
     url: 'https://top5teamscholarship2026.vercel.app/',
     accent: '#f5c443',
@@ -64,7 +64,7 @@ export const projects: Project[] = [
         'I built an animated presentation website. It opens with a glowing “Top 5 Teams” title and a Start Show button, then moves into a galaxy where five coloured planets float in space, one for each rank. The host presses → or Space to reveal the teams one by one, from #5 up to #1. Each reveal shows the team name, their project and every member’s cut-out photo with their name and role, in a neon outline style. Rank buttons in the corner and on-screen arrows let the host jump between teams at any time.',
       result:
         'The reveal turned the announcement into a highlight of the event: the audience could follow each rank as it appeared, and the host ran the whole show with just the keyboard.',
-      gallery: ['/images/work/etec-showcase-2026/1.webp', '/images/work/etec-showcase-2026/2.webp'],
+      gallery: ['/images/work/top5teamscholarship2026/1.webp', '/images/work/top5teamscholarship2026/2.webp'],
     },
   },
   {
