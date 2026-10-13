@@ -30,7 +30,7 @@ export const about = {
   skillsTitle: 'Skills',
   skills: [
     { title: 'Frontend', skills: ['React.js', 'Vue.js', 'Next.js', 'Angular', 'TypeScript'] },
-    { title: 'Backend', skills: ['Node.js', 'Python', 'PHP', 'Laravel', 'ASP.NET', 'Java', 'C#'] },
+    { title: 'Backend', skills: ['Node.js', 'Python', 'PHP', 'Laravel', 'ASP.NET', 'Java', 'Spring Boot', 'C#'] },
     { title: 'Databases', skills: ['MySQL', 'PostgreSQL', 'MongoDB'] },
     { title: 'Design & more', skills: ['UX / UI design', 'Git & GitHub'] },
   ] satisfies SkillGroup[],
