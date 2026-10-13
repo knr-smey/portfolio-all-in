@@ -29,11 +29,11 @@ export const projects: Project[] = [
     accent: '#9aa0ff',
     caseStudy: {
       challenge:
-        'ETEC Center needed one place online to introduce the center and its team, a simple, secure way for students and staff to sign in, and an easier way to manage classes and attendance.',
+        'The hardest part was attendance tracking: turning the center’s attendance rules into logic the system could check automatically, and updating attendance in real time so staff always see the latest status. Real-time updates need a server that stays connected, which the free hosting I was using doesn’t allow, so I couldn’t turn that part on in the live version.',
       solution:
         'I designed and built it end to end: an About page with an animated typing headline and a profile card for each team member, a clean login and registration flow, and an attendance system. Its dashboard shows totals for classes and students (with a male/female breakdown), and each class card lists the building, room, schedule, status and student count, with search and quick actions to add or view classes.',
       result:
-        'The center now has a professional online presence and a single place for its users to sign in. It’s the project I’m proudest of, because it’s a real product that the center’s staff and students use every day.',
+        'The center now has a professional online presence, one place for its users to sign in, and an attendance system that follows its rules. Real-time updates are built and ready to switch on once the project moves to hosting that supports them. It’s the project I’m proudest of, because it’s a real product that the center’s staff and students use every day.',
       gallery: ['/images/work/etec-center/1.webp', '/images/work/etec-center/2.webp'],
     },
   },
