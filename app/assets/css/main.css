@@ -192,7 +192,14 @@ p {
 }
 
 .section {
-  padding-block: clamp(64px, 12vw, 128px);
+  --section-pad: clamp(64px, 12vw, 128px);
+  padding-block: var(--section-pad);
+}
+
+/* Menu links (/#about, /#work…) scroll so the title lands just under the fixed nav.
+   The section's own top padding already gives space, so subtract it from the nav offset. */
+.section[id] {
+  scroll-margin-top: calc(var(--nav-h) + 28px - var(--section-pad));
 }
 
 .section-title {
