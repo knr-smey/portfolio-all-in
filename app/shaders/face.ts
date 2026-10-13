@@ -10,6 +10,7 @@ uniform float uSize;
 attribute vec3 aScatter;
 attribute vec3 aColor;
 attribute float aRandom;
+attribute float aBright;
 
 varying vec3 vColor;
 varying float vAlpha;
@@ -29,9 +30,9 @@ void main() {
   // Mouse repel (uMouse is in the portrait's local space)
   vec2 away = pos.xy - uMouse;
   float dist = length(away);
-  float force = (1.0 - smoothstep(0.0, 0.9, dist)) * uMouseStrength;
-  pos.xy += normalize(away + 1e-5) * force * 0.45;
-  pos.z += force * 0.35;
+  float force = (1.0 - smoothstep(0.0, 0.7, dist)) * uMouseStrength;
+  pos.xy += normalize(away + 1e-5) * force * 0.35;
+  pos.z += force * 0.25;
 
   // Scroll dissolve: drift back out toward the scatter position
   float s = smoothstep(0.0, 1.0, uScroll);
@@ -40,11 +41,13 @@ void main() {
   vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
   gl_Position = projectionMatrix * mvPosition;
 
-  // Size attenuation: smaller when further from the camera
-  gl_PointSize = uSize * uPixelRatio * (0.6 + aRandom * 0.8) / -mvPosition.z;
+  // Halftone: bright pixels → big, bright dots; dark pixels → small, faint dots.
+  // This shading is what makes the face readable. Size also shrinks with distance.
+  float tone = mix(0.3, 1.25, aBright);
+  gl_PointSize = uSize * uPixelRatio * tone * (0.85 + aRandom * 0.3) / -mvPosition.z;
 
   vColor = aColor;
-  vAlpha = (1.0 - s * 0.9) * (0.3 + 0.7 * intro);
+  vAlpha = (1.0 - s * 0.9) * (0.3 + 0.7 * intro) * mix(0.25, 1.0, aBright);
 }
 `
 
@@ -55,7 +58,8 @@ varying float vAlpha;
 void main() {
   float d = length(gl_PointCoord - 0.5);
   if (d > 0.5) discard;
-  float glow = pow(1.0 - d * 2.0, 1.2);
+  // Solid core with a short soft edge, so neighbouring dots don't blur together
+  float glow = 1.0 - smoothstep(0.15, 0.5, d);
   gl_FragColor = vec4(vColor, glow * vAlpha);
 }
 `

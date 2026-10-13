@@ -82,6 +82,7 @@ async function build() {
   geometry.setAttribute('aScatter', new BufferAttribute(data.scatter, 3))
   geometry.setAttribute('aColor', new BufferAttribute(data.colors, 3))
   geometry.setAttribute('aRandom', new BufferAttribute(data.randoms, 1))
+  geometry.setAttribute('aBright', new BufferAttribute(data.brights, 1))
   geometry.computeBoundingSphere()
 
   if (!introTween) {
@@ -124,8 +125,8 @@ onBeforeRender(({ elapsed, delta }) => {
 
   // Slowly turn the portrait toward the cursor
   const rk = 1 - Math.exp(-ROTATE_EASE * delta)
-  group.rotation.y = MathUtils.lerp(group.rotation.y, props.pointer.x * 0.35, rk)
-  group.rotation.x = MathUtils.lerp(group.rotation.x, -props.pointer.y * 0.2, rk)
+  group.rotation.y = MathUtils.lerp(group.rotation.y, props.pointer.x * 0.18, rk)
+  group.rotation.x = MathUtils.lerp(group.rotation.x, -props.pointer.y * 0.1, rk)
 })
 
 onBeforeUnmount(() => {

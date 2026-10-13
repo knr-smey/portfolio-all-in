@@ -21,6 +21,8 @@ export interface FaceParticleData {
   colors: Float32Array
   /** One random value 0–1 per particle */
   randoms: Float32Array
+  /** Pixel brightness 0–1 (contrast-stretched), drives dot size and opacity */
+  brights: Float32Array
 }
 
 // Pixels dimmer or more transparent than this are skipped
@@ -44,9 +46,15 @@ function mix(a: number[], b: number[], t: number): [number, number, number] {
 
 function rampColor(brightness: number) {
   const base = brightness < 0.5 ? mix(VIOLET, CYAN, brightness / 0.5) : mix(CYAN, WARM, (brightness - 0.5) / 0.5)
-  // Darker pixels glow less so the face keeps its shading
-  const intensity = 0.35 + 0.65 * brightness
+  // Shading mostly comes from dot size/opacity in the shader; keep colours fairly bright
+  const intensity = 0.6 + 0.4 * brightness
   return base.map((c) => c * intensity)
+}
+
+/** Value at the given fraction (0–1) of a sorted copy of the list */
+function percentile(values: number[], fraction: number) {
+  const sorted = [...values].sort((a, b) => a - b)
+  return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * fraction))] ?? 0
 }
 
 async function loadImage(src: string) {
@@ -59,7 +67,7 @@ async function loadImage(src: string) {
 
 export function useFaceParticles() {
   async function sample(src: string, options: FaceParticleOptions): Promise<FaceParticleData> {
-    const { step, height = 4, depth = 0.6, scatterRadius = 8 } = options
+    const { step, height = 4, depth = 0.25, scatterRadius = 8 } = options
     const img = await loadImage(src)
 
     // Draw into a fixed-size offscreen canvas so any photo size gives the same density
@@ -75,8 +83,7 @@ export function useFaceParticles() {
     const { data } = ctx.getImageData(0, 0, w, h)
 
     const scale = height / h
-    const targets: number[] = []
-    const colors: number[] = []
+    const kept: { x: number; y: number; b: number }[] = []
 
     for (let y = 0; y < h; y += step) {
       for (let x = 0; x < w; x += step) {
@@ -85,13 +92,26 @@ export function useFaceParticles() {
         if (alpha < MIN_ALPHA) continue
         const brightness = (0.299 * data[i]! + 0.587 * data[i + 1]! + 0.114 * data[i + 2]!) / 255
         if (brightness < MIN_BRIGHTNESS) continue
-
-        targets.push((x - w / 2) * scale, -(y - h / 2) * scale, brightness * depth - depth / 2)
-        colors.push(...rampColor(brightness))
+        kept.push({ x, y, b: brightness })
       }
     }
 
-    const count = targets.length / 3
+    // Stretch contrast so the darkest and brightest parts of any photo use the full range
+    const lo = percentile(kept.map((p) => p.b), 0.03)
+    const hi = percentile(kept.map((p) => p.b), 0.97)
+    const range = Math.max(hi - lo, 0.01)
+
+    const count = kept.length
+    const targets = new Float32Array(count * 3)
+    const colors = new Float32Array(count * 3)
+    const brights = new Float32Array(count)
+    kept.forEach((p, n) => {
+      const b = Math.min(1, Math.max(0, (p.b - lo) / range))
+      targets.set([(p.x - w / 2) * scale, -(p.y - h / 2) * scale, b * depth - depth / 2], n * 3)
+      colors.set(rampColor(b), n * 3)
+      brights[n] = b
+    })
+
     const scatter = new Float32Array(count * 3)
     const randoms = new Float32Array(count)
     for (let i = 0; i < count; i++) {
@@ -106,13 +126,7 @@ export function useFaceParticles() {
       randoms[i] = Math.random()
     }
 
-    return {
-      count,
-      targets: new Float32Array(targets),
-      scatter,
-      colors: new Float32Array(colors),
-      randoms,
-    }
+    return { count, targets, scatter, colors, randoms, brights }
   }
 
   return { sample }
