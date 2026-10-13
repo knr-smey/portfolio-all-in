@@ -35,6 +35,7 @@ function onLeave() {
       <div class="project__cover">
         <NuxtImg
           :src="project.cover"
+          :style="project.coverPosition ? { objectPosition: project.coverPosition } : undefined"
           :alt="`${project.title} cover`"
           width="1200"
           sizes="xs:100vw md:50vw lg:560px"

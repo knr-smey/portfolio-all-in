@@ -43,13 +43,16 @@ const blocks = [
       </div>
       <div class="case__intro">
         <p class="case__summary">{{ project.summary }}</p>
+        <a v-if="project.url" :href="project.url" class="btn btn--primary case__visit" target="_blank" rel="noopener noreferrer">
+          {{ text.visit }} ↗
+        </a>
         <ul class="case__tags" aria-label="Tags">
           <li v-for="tag in project.tags" :key="tag" class="tag">{{ tag }}</li>
         </ul>
       </div>
     </header>
 
-    <ProjectShowcase :title="project.title" :screens="screens" />
+    <ProjectShowcase :title="project.title" :screens="screens" :url="project.url?.replace(/^https?:\/\//, '').replace(/\/$/, '')" />
 
     <div class="case__blocks">
       <section v-for="(block, i) in blocks" :key="block.title" class="card case__block">
@@ -109,6 +112,10 @@ const blocks = [
 .case__summary {
   color: var(--muted);
   font-size: 1.1rem;
+}
+
+.case__visit {
+  justify-self: start;
 }
 
 .case__tags {

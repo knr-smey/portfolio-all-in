@@ -56,6 +56,7 @@ export const caseStudyText = {
   result: 'Result',
   gallery: 'Gallery',
   next: 'Next project',
+  visit: 'Visit live site',
   screens: 'Project screens',
   prev: 'Previous screen',
   nextScreen: 'Next screen',

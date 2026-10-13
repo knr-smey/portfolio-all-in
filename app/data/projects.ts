@@ -12,6 +12,10 @@ export interface Project {
   summary: string
   tags: string[]
   cover: string
+  /** Which part of the cover stays visible on the card when it's cropped (CSS object-position). Default: left top */
+  coverPosition?: string
+  /** Live website, shown as a "Visit live site" button */
+  url?: string
   /** Accent colour used for highlights on the case study page */
   accent: string
   caseStudy: CaseStudy
@@ -39,6 +43,26 @@ export const projects: Project[] = [
         '/images/work/etec-system-v3/2.webp',
         '/images/work/etec-system-v3/3.webp',
       ],
+    },
+  },
+  {
+    slug: 'etec-showcase-2026',
+    title: 'ETEC Project Showcase 2026',
+    year: 2026,
+    summary: 'An animated, game-style website for revealing the top 5 student teams live on stage at ETEC’s project showcase.',
+    tags: ['Animation', 'Interactive', 'Live event'],
+    cover: '/images/work/etec-showcase-2026/cover.webp',
+    coverPosition: 'center',
+    url: 'https://top5teamscholarship2026.vercel.app/',
+    accent: '#f5c443',
+    caseStudy: {
+      challenge:
+        'ETEC’s yearly project showcase needed an exciting way to announce the top 5 student teams in front of a live audience: something that builds suspense like a game show, runs smoothly on a big screen, and is simple for the host to control.',
+      solution:
+        'I built an animated presentation website. It opens with a glowing “Top 5 Teams” title and a Start Show button, then moves into a galaxy where five coloured planets float in space, one for each rank. The host presses → or Space to reveal the teams one by one, from #5 up to #1. Each reveal shows the team name, their project and every member’s cut-out photo with their name and role, in a neon outline style. Rank buttons in the corner and on-screen arrows let the host jump between teams at any time.',
+      result:
+        'The reveal turned the announcement into a highlight of the event: the audience could follow each rank as it appeared, and the host ran the whole show with just the keyboard.',
+      gallery: ['/images/work/etec-showcase-2026/1.webp', '/images/work/etec-showcase-2026/2.webp'],
     },
   },
   {
