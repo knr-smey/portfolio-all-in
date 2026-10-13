@@ -41,3 +41,19 @@ export const sections = {
     socialsLabel: 'Find me online',
   },
 }
+
+export const caseStudyText = {
+  back: '← All work',
+  challenge: 'Challenge',
+  solution: 'Solution',
+  result: 'Result',
+  gallery: 'Gallery',
+  next: 'Next project',
+}
+
+export const errorText = {
+  notFoundTitle: 'Page not found',
+  notFoundBody: 'This page doesn’t exist or has moved.',
+  genericTitle: 'Something went wrong',
+  home: 'Back to home',
+}
