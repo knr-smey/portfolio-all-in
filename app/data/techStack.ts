@@ -12,6 +12,7 @@ import {
   siMysql,
   siNextdotjs,
   siNodedotjs,
+  siNuxt,
   siOpenjdk,
   siPhp,
   siPostgresql,
@@ -33,6 +34,7 @@ export interface Tech {
 export const techStack: Tech[] = [
   { name: 'React', icon: siReact },
   { name: 'Vue.js', icon: siVuedotjs },
+  { name: 'Nuxt', icon: siNuxt },
   { name: 'Next.js', icon: siNextdotjs, color: '#ffffff' },
   { name: 'Angular', icon: siAngular, color: '#e23237' },
   { name: 'TypeScript', icon: siTypescript },
