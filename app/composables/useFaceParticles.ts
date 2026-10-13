@@ -29,6 +29,9 @@ export interface FaceParticleData {
 // Dark pixels are kept on purpose: black hair and a dark suit become small, faint dots.
 const MIN_ALPHA = 40
 const SAMPLE_SIZE = 512
+// Tone curve below 1 lifts dark tones, so detail inside dark hair (strands, fringe) becomes visible.
+// 1 = no change; lower = brighter, more detailed hair but a flatter face.
+const TONE_CURVE = 0.45
 
 // Colour ramp: dark → violet, mid → cyan, highlights → warm peach
 const VIOLET = hexToRgb('#b9a6ff')
@@ -105,7 +108,7 @@ export function useFaceParticles() {
     const colors = new Float32Array(count * 3)
     const brights = new Float32Array(count)
     kept.forEach((p, n) => {
-      const b = Math.min(1, Math.max(0, (p.b - lo) / range))
+      const b = Math.min(1, Math.max(0, (p.b - lo) / range)) ** TONE_CURVE
       targets.set([(p.x - w / 2) * scale, -(p.y - h / 2) * scale, b * depth - depth / 2], n * 3)
       colors.set(rampColor(b), n * 3)
       brights[n] = b
