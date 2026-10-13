@@ -1,11 +1,15 @@
 <template>
-  <h1 class="temp-heading">Rak Smey — coming soon</h1>
+  <div>
+    <HeroBackground />
+    <h1 class="temp-heading">Rak Smey — coming soon</h1>
+    <div style="height: 150vh" />
+  </div>
 </template>
 
 <style scoped>
 .temp-heading {
   font-family: var(--font-display);
   font-size: clamp(2rem, 6vw, 4rem);
-  padding: 120px 24px;
+  padding-block: 120px;
 }
 </style>

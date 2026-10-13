@@ -75,8 +75,7 @@ import { site } from '~/data/site'
   transition: color 0.2s, background 0.2s;
 }
 
-.links a:hover,
-.links a.router-link-exact-active {
+.links a:hover {
   color: var(--fg);
   background: var(--surface-2);
 }
