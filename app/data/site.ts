@@ -10,6 +10,10 @@ export const site = {
   url: 'https://raksmey.dev',
   description: 'Designer & creative developer. Portfolio and free tools.',
   skipLink: 'Skip to content',
+  sound: {
+    turnOff: 'Turn sound effects off',
+    turnOn: 'Turn sound effects on',
+  },
   nav: [
     { label: 'Work', to: '/#work', hideOnSmall: true },
     { label: 'Tools', to: '/tools' },
