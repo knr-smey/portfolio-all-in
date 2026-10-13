@@ -57,6 +57,7 @@ export const caseStudyText = {
   gallery: 'Gallery',
   next: 'Next project',
   visit: 'Visit live site',
+  repo: 'View on GitHub',
   screens: 'Project screens',
   prev: 'Previous screen',
   nextScreen: 'Next screen',

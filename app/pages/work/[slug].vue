@@ -43,16 +43,21 @@ const blocks = [
       </div>
       <div class="case__intro">
         <p class="case__summary">{{ project.summary }}</p>
-        <a v-if="project.url" :href="project.url" class="btn btn--primary case__visit" target="_blank" rel="noopener noreferrer">
-          {{ text.visit }} ↗
-        </a>
+        <div v-if="project.url || project.repo" class="case__links">
+          <a v-if="project.url" :href="project.url" class="btn btn--primary" target="_blank" rel="noopener noreferrer">
+            {{ text.visit }} ↗
+          </a>
+          <a v-if="project.repo" :href="project.repo" class="btn" :class="{ 'btn--primary': !project.url }" target="_blank" rel="noopener noreferrer">
+            {{ text.repo }} ↗
+          </a>
+        </div>
         <ul class="case__tags" aria-label="Tags">
           <li v-for="tag in project.tags" :key="tag" class="tag">{{ tag }}</li>
         </ul>
       </div>
     </header>
 
-    <ProjectShowcase :title="project.title" :screens="screens" :url="project.url?.replace(/^https?:\/\//, '').replace(/\/$/, '')" />
+    <ProjectShowcase :title="project.title" :screens="screens" :url="(project.url ?? project.repo)?.replace(/^https?:\/\//, '').replace(/\/$/, '')" />
 
     <div class="case__blocks">
       <section v-for="(block, i) in blocks" :key="block.title" class="card case__block">
@@ -114,8 +119,10 @@ const blocks = [
   font-size: 1.1rem;
 }
 
-.case__visit {
-  justify-self: start;
+.case__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
 .case__tags {

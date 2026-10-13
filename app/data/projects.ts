@@ -16,6 +16,8 @@ export interface Project {
   coverPosition?: string
   /** Live website, shown as a "Visit live site" button */
   url?: string
+  /** Source code, shown as a "View on GitHub" button */
+  repo?: string
   /** Accent colour used for highlights on the case study page */
   accent: string
   caseStudy: CaseStudy
@@ -63,6 +65,26 @@ export const projects: Project[] = [
       result:
         'The reveal turned the announcement into a highlight of the event: the audience could follow each rank as it appeared, and the host ran the whole show with just the keyboard.',
       gallery: ['/images/work/etec-showcase-2026/1.webp', '/images/work/etec-showcase-2026/2.webp'],
+    },
+  },
+  {
+    slug: 'otp-spring-boot',
+    title: 'OTP Two-Factor Auth for Spring Boot',
+    year: 2026,
+    summary: 'An open-source Spring Boot API that shows developers how to add authenticator-app two-factor login (TOTP) the secure way.',
+    tags: ['Java 21', 'Spring Boot', 'Spring Security', 'JWT', 'MySQL', 'Open source'],
+    cover: '/images/work/otp-spring-boot/cover.webp',
+    coverPosition: 'center',
+    repo: 'https://github.com/knr-smey/otp_sprint_boot',
+    accent: '#6db33f',
+    caseStudy: {
+      challenge:
+        'Many Spring Boot developers want to add one-time passwords to their login, but most examples send codes by SMS or email, store secrets in plain text, or skip protections like brute-force limits and backup codes. I wanted a clear, secure reference that anyone can copy into their own project.',
+      solution:
+        'I built a Spring Boot 4 REST API (Java 21, Spring Security, JPA and MySQL) with TOTP two-factor login, using codes from apps like Google Authenticator or Authy instead of SMS. Users scan a QR code to set it up, confirm with a 6-digit code, and receive 10 one-time backup codes. When 2FA is on, login returns a short-lived temporary token that only the verify endpoint accepts, and a correct code exchanges it for a 15-minute access token and a 7-day refresh token. TOTP secrets are encrypted with AES-256-GCM, passwords and backup codes are hashed with BCrypt, each temporary token works only once, and 5 wrong codes in 15 minutes lock verification for 15 minutes. The repo includes Swagger UI, Docker Compose for MySQL, tests and sequence diagrams of every auth flow.',
+      result:
+        'Developers get a working, documented example they can run in a few commands and adapt to their own Spring projects, with the security details already handled.',
+      gallery: ['/images/work/otp-spring-boot/1.webp'],
     },
   },
   {
