@@ -56,7 +56,6 @@ export const projects: Project[] = [
         '/images/work/kru-it-solution/1.webp',
         '/images/work/kru-it-solution/2.webp',
         '/images/work/kru-it-solution/3.webp',
-        '/images/work/kru-it-solution/4.webp',
       ],
     },
   },
