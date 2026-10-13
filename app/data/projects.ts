@@ -20,6 +20,28 @@ export interface Project {
 // Images live in public/images/work/<slug>/ (cover.webp for the card, 1.webp, 2.webp… for the gallery).
 export const projects: Project[] = [
   {
+    slug: 'etec-system-v3',
+    title: 'ETEC System v3',
+    year: 2026,
+    summary: 'The third version of ETEC’s school platform: classes, attendance, scores and certificates for admins, instructors and students.',
+    tags: ['School platform', 'Attendance & scores', 'Dark mode', 'Multi-language'],
+    cover: '/images/work/etec-system-v3/cover.webp',
+    accent: '#5b8cff',
+    caseStudy: {
+      challenge:
+        'Instructors needed more than a paper-free attendance sheet. They had to score students, spot who was falling behind, handle certificate requests and keep their own teaching schedule up to date, and all of it had to follow the center’s attendance rules without manual checking.',
+      solution:
+        'Version 3 is a complete school system for admins, instructors and students. Each instructor gets a control center with their classes, student totals and a gender breakdown. Inside a class, they mark attendance as Present, Late, Permission or Absent, and the system turns it into an attendance score out of 40, alongside activity and exam scores out of 30 each. Students with an attendance score under 80% are flagged for attention, and students with too many absences are blocked automatically. Instructors can also manage groups, holidays and certificate requests, and keep their profile and weekly availability up to date. The interface has dark mode and a language switch.',
+      result:
+        'Attendance, scores, certificates and schedules now live in one place. The attendance rules are applied automatically, so instructors see at a glance who needs help instead of counting marks by hand.',
+      gallery: [
+        '/images/work/etec-system-v3/1.webp',
+        '/images/work/etec-system-v3/2.webp',
+        '/images/work/etec-system-v3/3.webp',
+      ],
+    },
+  },
+  {
     slug: 'etec-center',
     title: 'ETEC Center Website',
     year: 2025,
