@@ -23,11 +23,6 @@ function onMove(e: PointerEvent) {
   card.value.style.setProperty('--rx', `${-(py - 0.5) * 2 * MAX_TILT}deg`)
 }
 
-// Soft sound once when the mouse enters (touch has no hover, so taps stay quiet)
-function onEnter(e: PointerEvent) {
-  if (e.pointerType === 'mouse') playUiSound('cardHover')
-}
-
 function onLeave() {
   card.value?.style.setProperty('--rx', '0deg')
   card.value?.style.setProperty('--ry', '0deg')
@@ -35,8 +30,8 @@ function onLeave() {
 </script>
 
 <template>
-  <article ref="card" class="card project" @pointerenter="onEnter" @pointermove="onMove" @pointerleave="onLeave">
-    <NuxtLink :to="`/work/${project.slug}`" class="project__link" @click="playUiSound('select')">
+  <article ref="card" class="card project" @pointermove="onMove" @pointerleave="onLeave">
+    <NuxtLink :to="`/work/${project.slug}`" class="project__link">
       <div class="project__cover">
         <NuxtImg
           :src="project.cover"

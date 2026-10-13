@@ -3,14 +3,10 @@ import type { Tool } from '~/data/tools'
 import { sections } from '~/data/site'
 
 defineProps<{ tool: Tool; headingLevel?: 'h2' | 'h3' }>()
-
-function onEnter(e: PointerEvent) {
-  if (e.pointerType === 'mouse') playUiSound('toolHover')
-}
 </script>
 
 <template>
-  <NuxtLink :to="`/tools/${tool.slug}`" class="card tool" @pointerenter="onEnter" @click="playUiSound('select')">
+  <NuxtLink :to="`/tools/${tool.slug}`" class="card tool">
     <span class="tool__icon"><ToolIcon :name="tool.icon" /></span>
     <component :is="headingLevel ?? 'h3'" class="tool__name">{{ tool.name }}</component>
     <p class="tool__desc">{{ tool.description }}</p>

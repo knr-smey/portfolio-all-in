@@ -6,10 +6,7 @@ const text = sections.contact
 const { show } = useToast()
 
 async function copyEmail() {
-  if (await copyText(profile.email)) {
-    show(text.copied)
-    playUiSound('coin')
-  }
+  if (await copyText(profile.email)) show(text.copied)
 }
 </script>
 

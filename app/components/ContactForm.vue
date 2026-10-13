@@ -24,7 +24,6 @@ async function submit() {
   if (Object.keys(errors.value).length) {
     const first = Object.keys(errors.value)[0]
     document.getElementById(`contact-${first}`)?.focus()
-    playUiSound('error')
     return
   }
 
@@ -32,14 +31,12 @@ async function submit() {
   try {
     await $fetch('/api/contact', { method: 'POST', body: form })
     status.value = 'sent'
-    playUiSound('success')
     Object.assign(form, { name: '', email: '', message: '', company: '' })
   } catch (err: unknown) {
     const e = err as { data?: { data?: { errors?: ContactErrors }; statusMessage?: string } }
     errors.value = e.data?.data?.errors ?? {}
     serverError.value = e.data?.statusMessage ?? text.genericError
     status.value = 'error'
-    playUiSound('error')
   }
 }
 </script>
