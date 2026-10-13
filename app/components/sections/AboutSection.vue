@@ -13,6 +13,7 @@ import { about } from '~/data/about'
         <a v-if="about.cvUrl" :href="about.cvUrl" class="btn btn--primary about__cv" download>
           {{ about.cvLabel }} ↓
         </a>
+        <TechCloud :label="about.techTitle" />
       </div>
 
       <div class="card skills" data-reveal>

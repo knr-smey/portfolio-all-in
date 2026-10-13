@@ -24,6 +24,8 @@ export const about = {
   // Put your CV in public/ (e.g. public/kung-norasmey-cv.pdf) and set the path here. Leave empty to hide the button.
   cvUrl: '',
   cvLabel: 'Download CV',
+  // Logos are listed in app/data/techStack.ts
+  techTitle: 'Tech I work with',
 
   skillsTitle: 'Skills',
   skills: [
