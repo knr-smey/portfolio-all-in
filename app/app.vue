@@ -17,6 +17,7 @@ useSeoMeta({
 <template>
   <NuxtRouteAnnouncer />
   <IntroLoader />
+  <PageCurtain />
   <NuxtLayout>
     <NuxtPage />
   </NuxtLayout>

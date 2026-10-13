@@ -49,7 +49,8 @@ export default defineNuxtConfig({
   components: [{ path: '~/components', pathPrefix: false }],
 
   app: {
-    pageTransition: { name: 'page', mode: 'out-in' },
+    // Page changes are covered by <PageCurtain> instead of a fade
+    pageTransition: false,
     head: {
       htmlAttrs: { lang: 'en' },
       title: 'Rak Smey',
