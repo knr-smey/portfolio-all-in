@@ -9,14 +9,27 @@ export interface Stat {
   label: string
 }
 
+export interface HeadlineWord {
+  text: string
+  /** solid = filled white, outline = white stroke only */
+  style: 'solid' | 'outline'
+}
+
 export const profile = {
   name: 'Rak Smey',
   role: 'Designer & creative developer',
   availability: 'Open for work',
-  headline: {
-    lead: 'I build websites',
-    highlight: 'that move.',
-  },
+  // Hero headline: each inner array is one line
+  headline: [
+    [
+      { text: 'I’M', style: 'solid' },
+      { text: 'A', style: 'outline' },
+      { text: 'CREATIVE', style: 'solid' },
+    ],
+    [{ text: 'DEVELOPER', style: 'outline' }],
+  ] satisfies HeadlineWord[][],
+  heroIntro: 'I design and build fast, playful websites with motion and 3D that people remember.',
+  photo: { src: '/images/hero-photo.webp', alt: 'Portrait of Rak Smey', width: 760, height: 1131 },
   intro:
     'I design and build fast, playful websites with motion and 3D that people remember. ' +
     'I also make free tools that help designers and developers ship faster.',

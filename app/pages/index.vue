@@ -5,7 +5,6 @@ useReveal(root)
 
 <template>
   <div ref="root">
-    <HeroBackground />
     <HeroSection />
     <WorkSection />
     <ToolsPreview />
