@@ -306,6 +306,12 @@ p {
   transform: translateY(-12px);
 }
 
+/* ---------- Intro ---------- */
+/* Returning visitors (same session) skip the intro without a flash */
+.intro-seen .intro {
+  display: none;
+}
+
 /* ---------- Reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
   html {

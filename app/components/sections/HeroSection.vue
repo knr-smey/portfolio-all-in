@@ -5,8 +5,8 @@ import { profile } from '~/data/profile'
 const hero = ref<HTMLElement | null>(null)
 let ctx: gsap.Context | null = null
 
-onMounted(() => {
-  if (prefersReducedMotion() || !hero.value) return
+function playEntrance() {
+  if (!hero.value) return
   ctx = gsap.context(() => {
     const intro = gsap.timeline({ defaults: { ease: 'power4.out' } })
     intro
@@ -21,7 +21,19 @@ onMounted(() => {
       scrollTrigger: { trigger: hero.value, start: 'top top', end: 'bottom top', scrub: true },
     })
   }, hero.value)
+}
+
+onMounted(() => {
+  if (prefersReducedMotion() || !hero.value) return
+  // While the opening intro covers the page, wait for it so the entrance is actually seen
+  if (document.documentElement.classList.contains('intro-playing')) {
+    window.addEventListener('intro:done', playEntrance, { once: true })
+  } else {
+    playEntrance()
+  }
 })
+
+onBeforeUnmount(() => window.removeEventListener('intro:done', playEntrance))
 
 onBeforeUnmount(() => ctx?.revert())
 </script>
