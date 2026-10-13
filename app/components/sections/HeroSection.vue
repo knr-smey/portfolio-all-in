@@ -47,7 +47,7 @@ onBeforeUnmount(() => ctx?.revert())
         :alt="profile.photo.alt"
         :width="profile.photo.width"
         :height="profile.photo.height"
-        sizes="100vw md:760px"
+        sizes="xs:100vw md:760px"
         fetchpriority="high"
         preload
       />

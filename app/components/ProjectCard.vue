@@ -37,7 +37,7 @@ function onLeave() {
           :src="project.cover"
           :alt="`${project.title} cover`"
           width="1200"
-          sizes="100vw md:50vw lg:560px"
+          sizes="xs:100vw md:50vw lg:560px"
           loading="lazy"
           decoding="async"
         />
