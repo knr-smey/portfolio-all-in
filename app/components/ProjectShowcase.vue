@@ -151,7 +151,7 @@ onBeforeUnmount(() => {
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--surface);
-  box-shadow: 0 30px 80px rgb(0 0 0 / 0.5);
+  box-shadow: 0 30px 80px var(--shadow);
 }
 
 .window__bar {
@@ -190,7 +190,7 @@ onBeforeUnmount(() => {
   margin-inline: auto;
   padding: 4px 12px;
   border-radius: 6px;
-  background: rgb(0 0 0 / 0.25);
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
   color: var(--muted);
   font-family: var(--font-mono);
   font-size: 0.75rem;

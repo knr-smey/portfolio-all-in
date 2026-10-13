@@ -31,7 +31,7 @@ const { toasts } = useToast()
   font-family: var(--font-mono);
   font-size: 0.85rem;
   white-space: nowrap;
-  box-shadow: 0 10px 30px rgb(0 0 0 / 0.4);
+  box-shadow: 0 10px 30px var(--shadow);
 }
 
 .toast-enter-active,

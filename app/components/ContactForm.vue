@@ -128,16 +128,16 @@ textarea.input {
 }
 
 .input[aria-invalid='true'] {
-  border-color: #ff8a8a;
+  border-color: var(--danger);
 }
 
 .error {
-  color: #ff9e9e;
+  color: var(--danger);
   font-size: 0.9rem;
 }
 
 .success {
-  color: #5ee6a0;
+  color: var(--success);
   font-weight: 600;
 }
 

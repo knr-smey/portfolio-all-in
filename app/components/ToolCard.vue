@@ -25,7 +25,7 @@ defineProps<{ tool: Tool; headingLevel?: 'h2' | 'h3' }>()
 }
 
 .tool:hover {
-  border-color: rgb(185 166 255 / 0.5);
+  border-color: color-mix(in srgb, var(--violet) 50%, transparent);
   background: var(--surface-2);
   transform: translateY(-4px);
 }

@@ -33,7 +33,7 @@ const blocks = [
 </script>
 
 <template>
-  <article class="case" :style="{ '--case-accent': project.accent }">
+  <article class="case" :style="{ '--case-accent-base': project.accent }">
     <NuxtLink to="/#work" class="back">{{ text.back }}</NuxtLink>
 
     <header class="case__header">
@@ -78,6 +78,7 @@ const blocks = [
 
 <style scoped>
 .case {
+  --case-accent: var(--case-accent-base);
   display: grid;
   gap: clamp(40px, 6vw, 64px);
   padding-block: 32px 96px;
@@ -182,6 +183,10 @@ const blocks = [
   font-family: var(--font-display);
   font-size: clamp(1.4rem, 4vw, 2.2rem);
   font-weight: 600;
+}
+
+:global(:root[data-theme='light']) .case {
+  --case-accent: color-mix(in srgb, var(--case-accent-base) 62%, #14162a);
 }
 
 @media (max-width: 819px) {

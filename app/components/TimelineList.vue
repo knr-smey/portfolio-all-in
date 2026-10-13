@@ -60,7 +60,7 @@ defineProps<{ title: string; entries: TimelineEntry[]; headingId: string }>()
   border-radius: 50%;
   background: var(--bg);
   border: 2px solid var(--accent);
-  box-shadow: 0 0 10px rgb(143 227 255 / 0.5);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 50%, transparent);
 }
 
 .item__period {

@@ -25,7 +25,52 @@
   --grid-size: 64px;
   --grid-line: rgb(255 255 255 / 0.05);
 
+  /* Theme-dependent extras */
+  --accent-hover: #b5ecff;
+  --nav-fade: rgb(12 14 24 / 0.85);
+  --glass: rgb(20 23 41 / 0.6);
+  --glow-1: rgb(185 166 255 / 0.22);
+  --glow-2: rgb(143 227 255 / 0.1);
+  --glow-3: rgb(255 179 138 / 0.06);
+  --shadow: rgb(0 0 0 / 0.4);
+  --text-halo: rgb(12 14 24 / 0.9);
+  --success: #5ee6a0;
+  --danger: #ff9e9e;
+
   color-scheme: dark;
+}
+
+/* ---------- Light theme ---------- */
+:root[data-theme='light'] {
+  --bg: #f6f5fb;
+  --surface: #ffffff;
+  --surface-2: #efedf7;
+  --line: #dcd9ea;
+  --fg: #14162a;
+  --muted: #5d5f78;
+  --accent: #0b7fae;
+  --violet: #6a4fd6;
+  --warm: #c4581c;
+
+  --grid-line: rgb(20 22 42 / 0.06);
+  --accent-hover: #09698f;
+  --nav-fade: rgb(246 245 251 / 0.9);
+  --glass: rgb(255 255 255 / 0.7);
+  --glow-1: rgb(106 79 214 / 0.12);
+  --glow-2: rgb(11 127 174 / 0.08);
+  --glow-3: rgb(196 88 28 / 0.05);
+  --shadow: rgb(20 22 42 / 0.12);
+  --text-halo: rgb(246 245 251 / 0.95);
+  --success: #12875a;
+  --danger: #c62f2f;
+
+  color-scheme: light;
+}
+
+/* Smooth colour change when switching themes (added briefly by the toggle) */
+.theme-switching,
+.theme-switching * {
+  transition: background-color 0.35s ease, border-color 0.35s ease, color 0.35s ease !important;
 }
 
 @media (max-width: 420px) {
@@ -86,9 +131,9 @@ body::before {
 
 body::after {
   background:
-    radial-gradient(ellipse 50% 40% at 50% -5%, rgb(185 166 255 / 0.22), transparent 70%),
-    radial-gradient(ellipse 35% 35% at 85% 30%, rgb(143 227 255 / 0.1), transparent 70%),
-    radial-gradient(ellipse 30% 30% at 10% 60%, rgb(255 179 138 / 0.06), transparent 70%);
+    radial-gradient(ellipse 50% 40% at 50% -5%, var(--glow-1), transparent 70%),
+    radial-gradient(ellipse 35% 35% at 85% 30%, var(--glow-2), transparent 70%),
+    radial-gradient(ellipse 30% 30% at 10% 60%, var(--glow-3), transparent 70%);
 }
 
 /* App content sits above the background and the fixed 3D canvas (teleported to body) */
@@ -233,7 +278,8 @@ p {
 }
 
 .btn--primary:hover {
-  background: #b5ecff;
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
 }
 
 .btn--small {

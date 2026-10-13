@@ -10,6 +10,8 @@ export const site = {
   url: 'https://raksmey.dev',
   description: 'Designer & creative developer. Portfolio and free tools.',
   skipLink: 'Skip to content',
+  themeToLight: 'Switch to light mode',
+  themeToDark: 'Switch to dark mode',
   // Opening intro (plays once per visit)
   intro: {
     name: 'Rak Smey',

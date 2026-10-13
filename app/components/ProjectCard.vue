@@ -76,14 +76,14 @@ function onLeave() {
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(420px circle at var(--mx) var(--my), rgb(143 227 255 / 0.14), transparent 60%);
+  background: radial-gradient(420px circle at var(--mx) var(--my), color-mix(in srgb, var(--accent) 14%, transparent), transparent 60%);
   opacity: 0;
   transition: opacity 0.3s;
   pointer-events: none;
 }
 
 .project:hover {
-  border-color: rgb(143 227 255 / 0.4);
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
 }
 
 .project:hover::after {

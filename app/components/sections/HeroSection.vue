@@ -63,13 +63,13 @@ onBeforeUnmount(() => ctx?.revert())
         <filter id="text-outline" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
           <feMorphology in="SourceAlpha" operator="dilate" radius="2" result="thick" />
           <feComposite in="thick" in2="SourceAlpha" operator="out" result="ring" />
-          <feFlood flood-color="#eceaf4" />
+          <feFlood style="flood-color: var(--fg)" />
           <feComposite in2="ring" operator="in" />
         </filter>
         <filter id="text-outline-thin" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
           <feMorphology in="SourceAlpha" operator="dilate" radius="1" result="thick" />
           <feComposite in="thick" in2="SourceAlpha" operator="out" result="ring" />
-          <feFlood flood-color="#eceaf4" />
+          <feFlood style="flood-color: var(--fg)" />
           <feComposite in2="ring" operator="in" />
         </filter>
       </svg>
@@ -257,7 +257,7 @@ onBeforeUnmount(() => ctx?.revert())
 
 .hero__intro {
   font-size: clamp(1rem, 2.2vw, 1.15rem);
-  text-shadow: 0 2px 16px rgb(12 14 24 / 0.9), 0 0 2px rgb(12 14 24 / 0.8);
+  text-shadow: 0 2px 16px var(--text-halo), 0 0 2px var(--text-halo);
 }
 
 .hero__actions {

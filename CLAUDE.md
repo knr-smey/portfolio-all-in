@@ -30,7 +30,7 @@ The site shows my work and offers free tools that visitors can use and share.
 - Text #eceaf4, muted text #9c9cb8
 - Accent cyan #8fe3ff, violet #b9a6ff, warm peach #ffb38a
 - Fonts (Google Fonts, self-hosted by @nuxt/fonts): Unbounded (headings), Manrope (body), JetBrains Mono (labels, code)
-- Dark theme only. Rounded corners 18px for cards, 999px for buttons.
+- Dark and light themes (tokens in main.css; light overrides under :root[data-theme="light"]). Use CSS variables, never hard-coded colours. Rounded corners 18px for cards, 999px for buttons.
 
 ## Rules
 - Mobile first. Must work at 375px wide with no horizontal scroll.
