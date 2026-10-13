@@ -124,11 +124,10 @@ const blocks = [
   gap: 16px;
 }
 
-/* Full-width rows: number + title on the left, text on the right */
+/* Full-width cards: number + title on top, text underneath */
 .case__block {
   display: grid;
-  grid-template-columns: minmax(160px, 1fr) minmax(0, 3fr);
-  gap: 12px 48px;
+  gap: 16px;
   padding: clamp(24px, 3vw, 36px);
 }
 
@@ -149,7 +148,6 @@ const blocks = [
 }
 
 .case__block p {
-  max-width: 760px;
   color: var(--muted);
   font-size: 1.05rem;
 }
@@ -173,8 +171,7 @@ const blocks = [
 }
 
 @media (max-width: 819px) {
-  .case__header,
-  .case__block {
+  .case__header {
     grid-template-columns: minmax(0, 1fr);
   }
 }
