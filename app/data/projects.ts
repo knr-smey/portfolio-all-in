@@ -20,6 +20,24 @@ export interface Project {
 // Placeholder projects: replace text and images in public/images/work/ with your own.
 export const projects: Project[] = [
   {
+    slug: 'etec-center',
+    title: 'ETEC Center Website',
+    year: 2025,
+    summary: 'The official website and sign-in system for ETEC Center, the IT training center where I work.',
+    tags: ['Web app', 'UI design', 'Authentication'],
+    cover: '/images/work/etec-center.webp',
+    accent: '#9aa0ff',
+    caseStudy: {
+      challenge:
+        'ETEC Center needed one place online to introduce the center and its team, and a simple, secure way for students and staff to sign in.',
+      solution:
+        'I designed and built the website end to end: an About page that presents the center with an animated typing headline and a profile card for each team member, plus a clean login and registration flow with a show/hide password toggle.',
+      result:
+        'The center now has a professional online presence and a single place for its users to sign in. It’s the project I’m proudest of, because it’s a real product used every day by my own school.',
+      gallery: ['/images/work/etec-center-2.webp'],
+    },
+  },
+  {
     slug: 'aurora-studio',
     title: 'Aurora Studio',
     year: 2026,
