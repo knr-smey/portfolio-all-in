@@ -18,7 +18,6 @@ export interface Project {
 }
 
 // Images live in public/images/work/<slug>/ (cover.webp for the card, 1.webp, 2.webp… for the gallery).
-// The last projects (Aurora Studio, Pulse Fitness, Orbit Dashboard) are placeholders: replace or remove them.
 export const projects: Project[] = [
   {
     slug: 'etec-center',
@@ -59,55 +58,6 @@ export const projects: Project[] = [
         '/images/work/kru-it-solution/3.webp',
         '/images/work/kru-it-solution/4.webp',
       ],
-    },
-  },
-  {
-    slug: 'aurora-studio',
-    title: 'Aurora Studio',
-    year: 2026,
-    summary: 'A portfolio site for a photography studio with a WebGL gallery that bends as you scroll.',
-    tags: ['Nuxt', 'Three.js', 'GSAP'],
-    cover: '/images/work/aurora-studio/cover.webp',
-    accent: '#8fe3ff',
-    caseStudy: {
-      challenge:
-        'The studio’s old site was a slow slideshow. Visitors left before the photos loaded, and it looked like every other template.',
-      solution:
-        'I built a lightweight WebGL gallery that streams images as you scroll, with a subtle bend effect that makes the photos feel physical.',
-      result: 'Pages load in under a second and enquiries went up 40% in the first three months.',
-      gallery: ['/images/work/aurora-studio/1.webp', '/images/work/aurora-studio/2.webp'],
-    },
-  },
-  {
-    slug: 'pulse-fitness',
-    title: 'Pulse Fitness',
-    year: 2025,
-    summary: 'A booking app for a gym chain, designed mobile first with motion that guides every step.',
-    tags: ['Vue', 'UX design', 'Motion'],
-    cover: '/images/work/pulse-fitness/cover.webp',
-    accent: '#ffb38a',
-    caseStudy: {
-      challenge: 'Members found booking classes confusing, and most bookings happened over the phone.',
-      solution:
-        'I redesigned the flow into three clear steps with animated feedback, and built it as a fast web app that works offline.',
-      result: 'Online bookings rose from 20% to 75%, and phone calls to the front desk dropped by half.',
-      gallery: ['/images/work/pulse-fitness/1.webp', '/images/work/pulse-fitness/2.webp'],
-    },
-  },
-  {
-    slug: 'orbit-dashboard',
-    title: 'Orbit Dashboard',
-    year: 2024,
-    summary: 'An analytics dashboard that turns complex data into clear, animated charts.',
-    tags: ['Design system', 'TypeScript', 'D3'],
-    cover: '/images/work/orbit-dashboard/cover.webp',
-    accent: '#8fe3ff',
-    caseStudy: {
-      challenge: 'The team had five dashboards built by different people, each with its own colours and charts.',
-      solution:
-        'I designed a small design system and rebuilt the dashboards with shared, accessible chart components.',
-      result: 'New reports now take a day instead of a week, and support tickets about the UI fell by 60%.',
-      gallery: ['/images/work/orbit-dashboard/1.webp', '/images/work/orbit-dashboard/2.webp'],
     },
   },
 ]
