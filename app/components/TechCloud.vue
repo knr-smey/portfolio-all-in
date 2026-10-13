@@ -24,8 +24,22 @@ const tiles = techStack.map((tech, i) => ({
         :style="{ '--brand': tile.hover, '--offset': tile.offset, '--delay': tile.delay, '--duration': tile.duration }"
         :title="tile.name"
       >
-        <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+        <svg
+          v-if="'stroke' in tile.icon"
+          viewBox="0 0 24 24"
+          width="26"
+          height="26"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
           <path :d="tile.icon.path" />
+        </svg>
+        <svg v-else viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+          <path :d="tile.icon.path" fill="currentColor" />
         </svg>
         <span class="visually-hidden">{{ tile.name }}</span>
       </li>
@@ -61,10 +75,6 @@ const tiles = techStack.map((tech, i) => ({
   animation: float var(--duration) ease-in-out var(--delay) infinite alternate;
   transition: color 0.25s, border-color 0.25s, box-shadow 0.25s, scale 0.25s;
   cursor: default;
-}
-
-.tile svg {
-  fill: currentColor;
 }
 
 .tile:hover {
