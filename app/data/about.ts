@@ -69,8 +69,15 @@ export const about = {
       description: 'Graduated in 2026. Relevant coursework: Programming, Web Development, Databases.',
     },
     {
-      period: '2017 — 2022',
-      title: 'High School',
+      period: '2020 — 2022',
+      title: 'Upper Secondary · General & Technical Education',
+      place: 'Hun Sen Chumpuvorn High School (CPV)',
+      description:
+        'Electronics student. Studied the general high school curriculum together with hands-on technical training in electronics.',
+    },
+    {
+      period: '2017 — 2019',
+      title: 'Lower Secondary (Grades 7–9)',
       place: 'Hun Sen Chumpuvorn High School (CPV)',
     },
   ] satisfies TimelineEntry[],
