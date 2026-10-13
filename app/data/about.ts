@@ -71,7 +71,7 @@ export const about = {
     {
       period: '2017 — 2022',
       title: 'High School',
-      place: 'CPV High School',
+      place: 'Hun Sen Chumpuvorn High School (CPV)',
     },
   ] satisfies TimelineEntry[],
 }
