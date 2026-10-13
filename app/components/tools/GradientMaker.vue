@@ -62,7 +62,10 @@ function applyPreset(preset: (typeof gradientPresets)[number]) {
 
 const { show } = useToast()
 async function copyCss() {
-  if (await copyText(css.value)) show(text.cssCopied)
+  if (await copyText(css.value)) {
+    show(text.cssCopied)
+    playUiSound('coin')
+  }
 }
 
 watch(

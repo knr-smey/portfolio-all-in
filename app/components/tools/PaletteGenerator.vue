@@ -53,7 +53,10 @@ function toggleLock(i: number) {
 
 const { show } = useToast()
 async function copy(hex: string) {
-  if (await copyText(hex)) show(text.copied(hex))
+  if (await copyText(hex)) {
+    show(text.copied(hex))
+    playUiSound('coin')
+  }
 }
 
 function onKey(e: KeyboardEvent) {

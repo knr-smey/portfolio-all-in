@@ -30,7 +30,10 @@ useSeoMeta({
 
 const { show } = useToast()
 async function copyLink() {
-  if (await copyText(window.location.href)) show(text.linkCopied)
+  if (await copyText(window.location.href)) {
+    show(text.linkCopied)
+    playUiSound('coin')
+  }
 }
 </script>
 
