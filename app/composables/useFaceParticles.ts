@@ -28,7 +28,8 @@ export interface FaceParticleData {
 // Pixels more transparent than this are skipped (the removed background).
 // Dark pixels are kept on purpose: black hair and a dark suit become small, faint dots.
 const MIN_ALPHA = 40
-const SAMPLE_SIZE = 512
+// Longest side of the photo is scaled to this many pixels before sampling
+const SAMPLE_SIZE = 900
 // Tone curve below 1 lifts dark tones, so detail inside dark hair (strands, fringe) becomes visible.
 // 1 = no change; lower = brighter, more detailed hair but a flatter face.
 const TONE_CURVE = 0.45

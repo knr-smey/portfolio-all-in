@@ -22,7 +22,7 @@ onMounted(() => {
   <ClientOnly>
     <Teleport to="body">
       <div v-if="mode === 'still'" class="hero-still" aria-hidden="true">
-        <NuxtImg src="/images/face-still.webp" alt="" width="512" height="512" decoding="async" />
+        <NuxtImg src="/images/face-still.webp" alt="" width="334" height="902" decoding="async" />
       </div>
       <LazyHeroScene v-else-if="mode === 'scene'" />
     </Teleport>
@@ -32,29 +32,26 @@ onMounted(() => {
 <style scoped>
 .hero-still {
   position: absolute;
-  top: 0;
-  right: 0;
+  top: calc(var(--nav-h) + 8px);
+  right: max(4vw, calc((100vw - var(--max)) / 2));
   z-index: 0;
-  width: min(56vw, 640px);
-  aspect-ratio: 1;
+  height: min(88vh, 860px);
   pointer-events: none;
-  opacity: 0.7;
-  -webkit-mask-image: radial-gradient(circle at 50% 45%, #000 35%, transparent 70%);
-  mask-image: radial-gradient(circle at 50% 45%, #000 35%, transparent 70%);
+  opacity: 0.75;
+  -webkit-mask-image: linear-gradient(to bottom, #000 80%, transparent);
+  mask-image: linear-gradient(to bottom, #000 80%, transparent);
 }
 
 .hero-still img {
-  width: 100%;
+  width: auto;
   height: 100%;
-  object-fit: cover;
 }
 
 @media (max-width: 819px) {
   .hero-still {
-    left: 50%;
-    width: min(100vw, 480px);
-    transform: translateX(-50%);
-    opacity: 0.35;
+    right: 50%;
+    transform: translateX(50%);
+    opacity: 0.3;
   }
 }
 </style>

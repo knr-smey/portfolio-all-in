@@ -2,8 +2,9 @@
 import type { PointerState } from './FaceParticles.vue'
 
 // Tweak the portrait here: sampling step (density), point size and placement
-const DESKTOP = { step: 2, size: 26, position: [2.2, 0, 0] as [number, number, number], scale: 1, stars: 1200, opacity: 1 }
-const MOBILE = { step: 4, size: 26, position: [0, 0.9, 0] as [number, number, number], scale: 0.75, stars: 700, opacity: 0.55 }
+// height: portrait height in world units (the screen is about 4.8 units tall)
+const DESKTOP = { step: 3, size: 26, height: 4.4, position: [2.1, -0.05, 0] as [number, number, number], scale: 1, stars: 1200, opacity: 1 }
+const MOBILE = { step: 5, size: 26, height: 4.4, position: [0.4, 0, 0] as [number, number, number], scale: 0.85, stars: 700, opacity: 0.5 }
 const AFTER_HERO_OPACITY = 0.35
 
 const isMobile = ref(false)
@@ -72,6 +73,7 @@ onBeforeUnmount(() => {
         src="/images/face.png"
         :step="config.step"
         :size="config.size"
+        :height="config.height"
         :position="config.position"
         :scale="config.scale"
         :pointer="pointer"

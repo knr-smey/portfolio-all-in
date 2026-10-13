@@ -28,13 +28,15 @@ const props = withDefaults(
     step: number
     /** Base point size in pixels (at distance 1) */
     size?: number
+    /** Portrait height in world units (the screen is about 4.8 units tall) */
+    height?: number
     position?: [number, number, number]
     scale?: number
     pointer: PointerState
     /** 0 at top of page → 1 after one screen of scrolling */
     scroll: number
   }>(),
-  { size: 22, position: () => [0, 0, 0], scale: 1 },
+  { size: 22, height: 4, position: () => [0, 0, 0], scale: 1 },
 )
 
 const emit = defineEmits<{ ready: [] }>()
@@ -77,7 +79,7 @@ const { sample } = useFaceParticles()
 let introTween: gsap.core.Tween | null = null
 
 async function build() {
-  const data = await sample(props.src, { step: props.step })
+  const data = await sample(props.src, { step: props.step, height: props.height })
   geometry.setAttribute('position', new BufferAttribute(data.targets, 3))
   geometry.setAttribute('aScatter', new BufferAttribute(data.scatter, 3))
   geometry.setAttribute('aColor', new BufferAttribute(data.colors, 3))
@@ -96,7 +98,7 @@ onMounted(() => {
 })
 
 // Rebuild when the density changes (e.g. resizing across the mobile breakpoint)
-watch(() => [props.src, props.step], build)
+watch(() => [props.src, props.step, props.height], build)
 
 const { camera } = useTres()
 const { onBeforeRender } = useLoop()
