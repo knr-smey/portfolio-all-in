@@ -15,6 +15,7 @@ export const site = {
     turnOn: 'Turn sound effects on',
   },
   nav: [
+    { label: 'About', to: '/#about', hideOnSmall: true },
     { label: 'Work', to: '/#work', hideOnSmall: true },
     { label: 'Tools', to: '/tools' },
     { label: 'Contact', to: '/#contact' },
