@@ -10,6 +10,7 @@ import { site } from '~/data/site'
       <slot />
     </main>
     <AppFooter />
+    <ToastHost />
     <ClientOnly>
       <CustomCursor />
     </ClientOnly>

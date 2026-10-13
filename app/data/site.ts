@@ -19,3 +19,25 @@ export const site = {
     builtWith: 'Built with Nuxt & Three.js',
   },
 }
+
+export const sections = {
+  work: {
+    eyebrow: 'Selected work',
+    title: 'Projects I’m proud of',
+    cardLink: 'Read case study',
+  },
+  tools: {
+    eyebrow: 'Free tools',
+    title: 'Little tools, free to use',
+    cardLink: 'Open tool',
+    allLink: 'See all tools',
+  },
+  contact: {
+    eyebrow: 'Contact',
+    title: 'Let’s make something people remember.',
+    emailLabel: 'Email me at',
+    copyEmail: 'Copy email',
+    copied: 'Email copied',
+    socialsLabel: 'Find me online',
+  },
+}

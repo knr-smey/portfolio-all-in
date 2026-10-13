@@ -1,0 +1,37 @@
+export interface SocialLink {
+  label: string
+  href: string
+}
+
+export interface Stat {
+  value: number
+  suffix?: string
+  label: string
+}
+
+export const profile = {
+  name: 'Rak Smey',
+  role: 'Designer & creative developer',
+  availability: 'Open for work',
+  headline: {
+    lead: 'I build websites',
+    highlight: 'that move.',
+  },
+  intro:
+    'I design and build fast, playful websites with motion and 3D that people remember. ' +
+    'I also make free tools that help designers and developers ship faster.',
+  ctaWork: 'See my work',
+  ctaTools: 'Try the free tools',
+  email: 'hello@raksmey.dev',
+  socials: [
+    { label: 'GitHub', href: 'https://github.com/' },
+    { label: 'LinkedIn', href: 'https://www.linkedin.com/' },
+    { label: 'Dribbble', href: 'https://dribbble.com/' },
+    { label: 'Behance', href: 'https://www.behance.net/' },
+  ] satisfies SocialLink[],
+  stats: [
+    { value: 24, suffix: '+', label: 'Projects shipped' },
+    { value: 18, label: 'Happy clients' },
+    { value: 3, label: 'Free tools' },
+  ] satisfies Stat[],
+}
