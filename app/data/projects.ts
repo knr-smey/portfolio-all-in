@@ -18,7 +18,7 @@ export interface Project {
 }
 
 // Images live in public/images/work/<slug>/ (cover.webp for the card, 1.webp, 2.webp… for the gallery).
-// The last four projects are placeholders: replace or remove them.
+// The last projects (Aurora Studio, Pulse Fitness, Orbit Dashboard) are placeholders: replace or remove them.
 export const projects: Project[] = [
   {
     slug: 'etec-center',
@@ -92,22 +92,6 @@ export const projects: Project[] = [
         'I redesigned the flow into three clear steps with animated feedback, and built it as a fast web app that works offline.',
       result: 'Online bookings rose from 20% to 75%, and phone calls to the front desk dropped by half.',
       gallery: ['/images/work/pulse-fitness/1.webp', '/images/work/pulse-fitness/2.webp'],
-    },
-  },
-  {
-    slug: 'mekong-coffee',
-    title: 'Mekong Coffee',
-    year: 2025,
-    summary: 'Brand identity and online shop for a Cambodian coffee roaster, with a playful 3D bean configurator.',
-    tags: ['Branding', 'Shopify', 'Three.js'],
-    cover: '/images/work/mekong-coffee/cover.webp',
-    accent: '#b9a6ff',
-    caseStudy: {
-      challenge: 'A small roaster wanted to sell online abroad without losing the warmth of their local café.',
-      solution:
-        'I created a warm visual identity and an online shop where customers build their own blend with a 3D bean mixer.',
-      result: 'The shop sold out its first international batch in two weeks.',
-      gallery: ['/images/work/mekong-coffee/1.webp', '/images/work/mekong-coffee/2.webp'],
     },
   },
   {

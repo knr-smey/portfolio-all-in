@@ -47,7 +47,6 @@ const blocks = [
       :src="project.cover"
       :alt="`${project.title} cover`"
       width="1200"
-      height="800"
       sizes="100vw lg:1072px"
       fetchpriority="high"
       preload
@@ -67,7 +66,6 @@ const blocks = [
         :src="src"
         :alt="`${project.title} screen ${i + 1}`"
         width="1200"
-        height="800"
         sizes="100vw lg:1072px"
         loading="lazy"
         decoding="async"

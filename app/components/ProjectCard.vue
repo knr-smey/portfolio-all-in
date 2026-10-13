@@ -37,7 +37,6 @@ function onLeave() {
           :src="project.cover"
           :alt="`${project.title} cover`"
           width="1200"
-          height="800"
           sizes="100vw md:50vw lg:560px"
           loading="lazy"
           decoding="async"
@@ -107,6 +106,8 @@ function onLeave() {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  /* Screenshots: keep the top-left (logo, sidebar, headline) and trim the far right if needed */
+  object-position: left top;
   transition: transform 0.6s ease;
 }
 
