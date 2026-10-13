@@ -88,6 +88,27 @@ export const projects: Project[] = [
     },
   },
   {
+    slug: 'vue3-starter',
+    title: 'Vue 3 Starter',
+    year: 2026,
+    summary: 'A minimal, scalable Vue 3 project structure for clean architecture and fast development, ready to clone.',
+    tags: ['Vue 3', 'Composition API', 'Vue Router', 'Pinia', 'Tailwind CSS', 'Vite'],
+    cover: '/images/work/vue3-starter/cover.webp',
+    coverPosition: 'center',
+    url: 'https://structure-project-front-vue3.vercel.app/preview',
+    repo: 'https://github.com/knr-smey/structure_project_front_vue3',
+    accent: '#42b883',
+    caseStudy: {
+      challenge:
+        'Every new Vue project started with the same question: where should things go? Without a clear structure, components, API calls and state ended up mixed together, and projects became hard to grow and hard for a team to share.',
+      solution:
+        'I built a starter template with Vue 3 (Composition API), Vue Router, Pinia, Tailwind CSS and Vite, organised so every file has an obvious home: components split into base (buttons, inputs), ui (cards, modals) and layout (navbar, sidebar); composables for reusable logic; layouts and pages for route views; modules for feature-based scaling; services as the API layer; stores for Pinia; and utils for helpers. It ships with demo login, register, dashboard and home pages, and a preview page that explains the structure.',
+      result:
+        'Starting a new frontend now takes one clone instead of an afternoon of setup, and every project follows the same clean structure. It’s deployed on Vercel so anyone can preview it before using it.',
+      gallery: [],
+    },
+  },
+  {
     slug: 'etec-center',
     title: 'ETEC Center Website',
     year: 2025,
