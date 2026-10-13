@@ -3,8 +3,8 @@ import type { PointerState } from './FaceParticles.vue'
 
 // Tweak the portrait here: sampling step (density), point size and placement
 // height: portrait height in world units (the screen is about 4.8 units tall)
-const DESKTOP = { step: 3, size: 26, height: 4.4, position: [2.1, -0.05, 0] as [number, number, number], scale: 1, stars: 1200, opacity: 1 }
-const MOBILE = { step: 5, size: 26, height: 4.4, position: [0.4, 0, 0] as [number, number, number], scale: 0.85, stars: 700, opacity: 0.5 }
+const DESKTOP = { step: 4, size: 26, height: 4.3, position: [2.0, -0.05, 0] as [number, number, number], scale: 1, stars: 1200, opacity: 1 }
+const MOBILE = { step: 7, size: 26, height: 4.3, position: [0, 0.6, 0] as [number, number, number], scale: 0.8, stars: 700, opacity: 0.5 }
 const AFTER_HERO_OPACITY = 0.35
 
 const isMobile = ref(false)

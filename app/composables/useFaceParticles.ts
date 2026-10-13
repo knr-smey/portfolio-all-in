@@ -34,7 +34,11 @@ const SAMPLE_SIZE = 900
 // 1 = no change; lower = brighter, more detailed hair but a flatter face.
 const TONE_CURVE = 0.45
 
-// Colour ramp: black-and-white photo look. Dark pixels → slate, bright pixels → white.
+// true: particles use the picture's own colours (for the watercolour portrait).
+// false: black-and-white ramp from DARK to LIGHT below.
+const COLOR_FROM_IMAGE = true
+
+// Colour ramp used when COLOR_FROM_IMAGE is false. Dark pixels → slate, bright pixels → white.
 const DARK = hexToRgb('#4a5070')
 const LIGHT = hexToRgb('#ffffff')
 
@@ -79,15 +83,20 @@ export function useFaceParticles() {
     const { data } = ctx.getImageData(0, 0, w, h)
 
     const scale = height / h
-    const kept: { x: number; y: number; b: number }[] = []
+    const kept: { x: number; y: number; b: number; rgb: [number, number, number]; a: number }[] = []
 
     for (let y = 0; y < h; y += step) {
       for (let x = 0; x < w; x += step) {
         const i = (y * w + x) * 4
         const alpha = data[i + 3]!
         if (alpha < MIN_ALPHA) continue
-        const brightness = (0.299 * data[i]! + 0.587 * data[i + 1]! + 0.114 * data[i + 2]!) / 255
-        kept.push({ x, y, b: brightness })
+        // Colour mode: strongest channel, so saturated paint (violet, teal) counts as bright.
+        // Black-and-white mode: perceived brightness.
+        const brightness = COLOR_FROM_IMAGE
+          ? Math.max(data[i]!, data[i + 1]!, data[i + 2]!) / 255
+          : (0.299 * data[i]! + 0.587 * data[i + 1]! + 0.114 * data[i + 2]!) / 255
+        const rgb: [number, number, number] = [data[i]! / 255, data[i + 1]! / 255, data[i + 2]! / 255]
+        kept.push({ x, y, b: brightness, rgb, a: alpha / 255 })
       }
     }
 
@@ -103,7 +112,9 @@ export function useFaceParticles() {
     kept.forEach((p, n) => {
       const b = Math.min(1, Math.max(0, (p.b - lo) / range)) ** TONE_CURVE
       targets.set([(p.x - w / 2) * scale, -(p.y - h / 2) * scale, b * depth - depth / 2], n * 3)
-      colors.set(rampColor(b), n * 3)
+      // Soft paint edges (partly transparent pixels) give fainter dots
+      const color = COLOR_FROM_IMAGE ? p.rgb : rampColor(b)
+      colors.set(color.map((c) => c * p.a), n * 3)
       brights[n] = b
     })
 
