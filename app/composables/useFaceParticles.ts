@@ -33,25 +33,17 @@ const SAMPLE_SIZE = 512
 // 1 = no change; lower = brighter, more detailed hair but a flatter face.
 const TONE_CURVE = 0.45
 
-// Colour ramp: dark → violet, mid → cyan, highlights → warm peach
-const VIOLET = hexToRgb('#b9a6ff')
-const CYAN = hexToRgb('#8fe3ff')
-const WARM = hexToRgb('#ffb38a')
+// Colour ramp: black-and-white photo look. Dark pixels → slate, bright pixels → white.
+const DARK = hexToRgb('#4a5070')
+const LIGHT = hexToRgb('#ffffff')
 
 function hexToRgb(hex: string): [number, number, number] {
   const n = parseInt(hex.slice(1), 16)
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]
 }
 
-function mix(a: number[], b: number[], t: number): [number, number, number] {
-  return [a[0]! + (b[0]! - a[0]!) * t, a[1]! + (b[1]! - a[1]!) * t, a[2]! + (b[2]! - a[2]!) * t]
-}
-
-function rampColor(brightness: number) {
-  const base = brightness < 0.5 ? mix(VIOLET, CYAN, brightness / 0.5) : mix(CYAN, WARM, (brightness - 0.5) / 0.5)
-  // Shading mostly comes from dot size/opacity in the shader; keep colours fairly bright
-  const intensity = 0.6 + 0.4 * brightness
-  return base.map((c) => c * intensity)
+function rampColor(brightness: number): [number, number, number] {
+  return [0, 1, 2].map((i) => DARK[i]! + (LIGHT[i]! - DARK[i]!) * brightness) as [number, number, number]
 }
 
 /** Value at the given fraction (0–1) of a sorted copy of the list */

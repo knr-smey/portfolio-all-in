@@ -25,7 +25,7 @@ Copy `.env.example` to `.env` and add your Resend key so the contact form can se
 | Other text (nav, sections, forms) | `app/data/site.ts`, `app/data/toolText.ts` |
 | Your face | `public/images/face.png` (512×512, transparent PNG) and `public/images/face-still.webp` |
 | Particle density, size, position | `app/components/three/HeroScene.vue` (`DESKTOP` / `MOBILE`) |
-| Particle colours | `app/composables/useFaceParticles.ts` (`VIOLET`, `CYAN`, `WARM`) |
+| Particle colours, hair detail | `app/composables/useFaceParticles.ts` (`DARK`, `LIGHT`, `TONE_CURVE`) |
 | Particle motion (intro, repel, scroll) | `app/shaders/face.ts` |
 | Colours and fonts | `app/assets/css/main.css`, fonts in `nuxt.config.ts` |
 | Domain for sitemap / share links | `app/data/site.ts` (`url`) |
