@@ -1,3 +1,10 @@
+import { projects } from './projects'
+import { techStack } from './techStack'
+import { tools } from './tools'
+
+// First year of professional experience (Instructor at ETEC Center)
+const CAREER_START_YEAR = 2023
+
 export interface SocialLink {
   label: string
   href: string
@@ -42,9 +49,11 @@ export const profile = {
     { label: 'Dribbble', href: 'https://dribbble.com/' },
     { label: 'Behance', href: 'https://www.behance.net/' },
   ] satisfies SocialLink[],
+  // Counted from the site's own data, so they update when you add a project, a logo or a tool
   stats: [
-    { value: 24, suffix: '+', label: 'Projects shipped' },
-    { value: 18, label: 'Happy clients' },
-    { value: 3, label: 'Free tools' },
+    { value: projects.length, label: 'Projects built' },
+    { value: new Date().getFullYear() - CAREER_START_YEAR, suffix: '+', label: 'Years of experience' },
+    { value: techStack.length, label: 'Technologies' },
+    { value: tools.length, label: 'Free tools' },
   ] satisfies Stat[],
 }

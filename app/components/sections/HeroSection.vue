@@ -268,12 +268,18 @@ onBeforeUnmount(() => ctx?.revert())
 }
 
 .hero__stats {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, max-content));
   justify-content: center;
-  gap: 24px 64px;
+  gap: 24px clamp(32px, 6vw, 72px);
   margin-top: 48px;
   text-align: center;
+}
+
+@media (max-width: 599px) {
+  .hero__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 819px) {
