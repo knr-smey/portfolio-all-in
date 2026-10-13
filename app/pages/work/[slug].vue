@@ -53,8 +53,10 @@ const blocks = [
 
     <div class="case__blocks">
       <section v-for="(block, i) in blocks" :key="block.title" class="card case__block">
-        <span class="case__num" aria-hidden="true">0{{ i + 1 }}</span>
-        <h2>{{ block.title }}</h2>
+        <div class="case__block-head">
+          <span class="case__num" aria-hidden="true">0{{ i + 1 }}</span>
+          <h2>{{ block.title }}</h2>
+        </div>
         <p>{{ block.body }}</p>
       </section>
     </div>
@@ -119,15 +121,21 @@ const blocks = [
 
 .case__blocks {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
+  gap: 16px;
 }
 
+/* Full-width rows: number + title on the left, text on the right */
 .case__block {
   display: grid;
+  grid-template-columns: minmax(160px, 1fr) minmax(0, 3fr);
+  gap: 12px 48px;
+  padding: clamp(24px, 3vw, 36px);
+}
+
+.case__block-head {
+  display: grid;
   align-content: start;
-  gap: 12px;
-  padding: 28px;
+  gap: 8px;
 }
 
 .case__num {
@@ -141,7 +149,9 @@ const blocks = [
 }
 
 .case__block p {
+  max-width: 760px;
   color: var(--muted);
+  font-size: 1.05rem;
 }
 
 .next {
@@ -164,7 +174,7 @@ const blocks = [
 
 @media (max-width: 819px) {
   .case__header,
-  .case__blocks {
+  .case__block {
     grid-template-columns: minmax(0, 1fr);
   }
 }
