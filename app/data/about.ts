@@ -68,5 +68,10 @@ export const about = {
       place: 'Royal University of Phnom Penh (RUPP)',
       description: 'Graduated in 2026. Relevant coursework: Programming, Web Development, Databases.',
     },
+    {
+      period: '2017 — 2022',
+      title: 'High School',
+      place: 'CPV High School',
+    },
   ] satisfies TimelineEntry[],
 }
