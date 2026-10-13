@@ -25,9 +25,9 @@ export interface FaceParticleData {
   brights: Float32Array
 }
 
-// Pixels dimmer or more transparent than this are skipped
+// Pixels more transparent than this are skipped (the removed background).
+// Dark pixels are kept on purpose: black hair and a dark suit become small, faint dots.
 const MIN_ALPHA = 40
-const MIN_BRIGHTNESS = 0.08
 const SAMPLE_SIZE = 512
 
 // Colour ramp: dark → violet, mid → cyan, highlights → warm peach
@@ -91,7 +91,6 @@ export function useFaceParticles() {
         const alpha = data[i + 3]!
         if (alpha < MIN_ALPHA) continue
         const brightness = (0.299 * data[i]! + 0.587 * data[i + 1]! + 0.114 * data[i + 2]!) / 255
-        if (brightness < MIN_BRIGHTNESS) continue
         kept.push({ x, y, b: brightness })
       }
     }
