@@ -22,6 +22,9 @@ useSeoMeta({
   ogImage: absoluteUrl(project.cover),
 })
 
+// Cover first, then the gallery screens, all in one carousel
+const screens = [project.cover, ...project.caseStudy.gallery]
+
 const blocks = [
   { title: text.challenge, body: project.caseStudy.challenge },
   { title: text.solution, body: project.caseStudy.solution },
@@ -34,45 +37,29 @@ const blocks = [
     <NuxtLink to="/#work" class="back">{{ text.back }}</NuxtLink>
 
     <header class="case__header">
-      <p class="eyebrow">{{ project.year }}</p>
-      <h1 class="case__title">{{ project.title }}</h1>
-      <p class="case__summary">{{ project.summary }}</p>
-      <ul class="case__tags" aria-label="Tags">
-        <li v-for="tag in project.tags" :key="tag" class="tag">{{ tag }}</li>
-      </ul>
+      <div>
+        <p class="eyebrow">{{ project.year }}</p>
+        <h1 class="case__title">{{ project.title }}</h1>
+      </div>
+      <div class="case__intro">
+        <p class="case__summary">{{ project.summary }}</p>
+        <ul class="case__tags" aria-label="Tags">
+          <li v-for="tag in project.tags" :key="tag" class="tag">{{ tag }}</li>
+        </ul>
+      </div>
     </header>
 
-    <NuxtImg
-      class="case__cover"
-      :src="project.cover"
-      :alt="`${project.title} cover`"
-      width="1200"
-      sizes="100vw lg:1072px"
-      fetchpriority="high"
-      preload
-    />
+    <ProjectShowcase :title="project.title" :screens="screens" />
 
     <div class="case__blocks">
-      <section v-for="block in blocks" :key="block.title" class="case__block">
+      <section v-for="(block, i) in blocks" :key="block.title" class="card case__block">
+        <span class="case__num" aria-hidden="true">0{{ i + 1 }}</span>
         <h2>{{ block.title }}</h2>
         <p>{{ block.body }}</p>
       </section>
     </div>
 
-    <section class="case__gallery" :aria-label="text.gallery">
-      <NuxtImg
-        v-for="(src, i) in project.caseStudy.gallery"
-        :key="src"
-        :src="src"
-        :alt="`${project.title} screen ${i + 1}`"
-        width="1200"
-        sizes="100vw lg:1072px"
-        loading="lazy"
-        decoding="async"
-      />
-    </section>
-
-    <NuxtLink :to="`/work/${next.slug}`" class="card next">
+    <NuxtLink v-if="next.slug !== project.slug" :to="`/work/${next.slug}`" class="card next">
       <span class="eyebrow">{{ text.next }}</span>
       <span class="next__title">{{ next.title }} →</span>
     </NuxtLink>
@@ -81,14 +68,15 @@ const blocks = [
 
 <style scoped>
 .case {
+  display: grid;
+  gap: clamp(40px, 6vw, 64px);
   padding-block: 32px 96px;
 }
 
 .back {
-  display: inline-block;
+  justify-self: start;
   color: var(--muted);
   text-decoration: none;
-  margin-bottom: 40px;
 }
 
 .back:hover {
@@ -96,63 +84,64 @@ const blocks = [
 }
 
 .case__header {
-  max-width: 760px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 24px 48px;
+  margin-top: -16px;
 }
 
 .case__title {
-  margin-block: 8px 16px;
-  font-size: clamp(2.4rem, 8vw, 5rem);
+  margin-top: 8px;
+  font-size: clamp(1.9rem, 4.6vw, 3.2rem);
   font-weight: 800;
+  line-height: 1;
   color: var(--case-accent);
+}
+
+.case__intro {
+  display: grid;
+  gap: 16px;
 }
 
 .case__summary {
   color: var(--muted);
-  font-size: 1.15rem;
+  font-size: 1.1rem;
 }
 
 .case__tags {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 20px;
   padding: 0;
   list-style: none;
 }
 
-.case__cover {
-  width: 100%;
-  margin-block: 48px;
-  border-radius: var(--radius);
-  border: 1px solid var(--line);
-}
-
 .case__blocks {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-  gap: 32px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.case__block {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 28px;
+}
+
+.case__num {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--case-accent);
 }
 
 .case__block h2 {
-  margin-bottom: 12px;
-  font-size: 1.1rem;
-  color: var(--case-accent);
+  font-size: 1.25rem;
 }
 
 .case__block p {
   color: var(--muted);
-}
-
-.case__gallery {
-  display: grid;
-  gap: 24px;
-  margin-block: 64px;
-}
-
-.case__gallery img {
-  width: 100%;
-  border-radius: var(--radius);
-  border: 1px solid var(--line);
 }
 
 .next {
@@ -171,5 +160,12 @@ const blocks = [
   font-family: var(--font-display);
   font-size: clamp(1.4rem, 4vw, 2.2rem);
   font-weight: 600;
+}
+
+@media (max-width: 819px) {
+  .case__header,
+  .case__blocks {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 </style>

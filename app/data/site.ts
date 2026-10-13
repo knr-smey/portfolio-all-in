@@ -56,6 +56,12 @@ export const caseStudyText = {
   result: 'Result',
   gallery: 'Gallery',
   next: 'Next project',
+  screens: 'Project screens',
+  prev: 'Previous screen',
+  nextScreen: 'Next screen',
+  openLarge: 'Open screen in full size',
+  close: 'Close',
+  screenOf: (title: string, n: number, total: number) => `${title}: screen ${n} of ${total}`,
 }
 
 export const errorText = {
