@@ -22,11 +22,18 @@
   --gutter: 24px;
   --nav-h: 72px;
 
+  --grid-size: 64px;
+  --grid-line: rgb(255 255 255 / 0.05);
+
   color-scheme: dark;
 }
 
 @media (max-width: 420px) {
   :root { --gutter: 16px; }
+}
+
+@media (max-width: 819px) {
+  :root { --grid-size: 40px; }
 }
 
 /* ---------- Reset ---------- */
@@ -57,7 +64,35 @@ body {
   overflow-x: clip;
 }
 
-/* App content sits above the fixed 3D background (teleported to body) */
+/* Background: grid lines that fade out toward the edges, plus soft colour glows.
+   z-index -1 keeps it behind the 3D canvas and the page content. */
+body::before,
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+body::before {
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: var(--grid-size) var(--grid-size);
+  background-position: center top;
+  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 0%, #000 30%, transparent 100%);
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 0%, #000 30%, transparent 100%);
+}
+
+body::after {
+  background:
+    radial-gradient(ellipse 50% 40% at 50% -5%, rgb(185 166 255 / 0.22), transparent 70%),
+    radial-gradient(ellipse 35% 35% at 85% 30%, rgb(143 227 255 / 0.1), transparent 70%),
+    radial-gradient(ellipse 30% 30% at 10% 60%, rgb(255 179 138 / 0.06), transparent 70%);
+}
+
+/* App content sits above the background and the fixed 3D canvas (teleported to body) */
 #__nuxt {
   position: relative;
   z-index: 1;
