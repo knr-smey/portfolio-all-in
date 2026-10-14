@@ -29,3 +29,7 @@ Copy `.env.example` to `.env` and add your Resend key so the contact form can se
 | Particle motion (intro, repel, scroll) | `app/shaders/face.ts` |
 | Colours and fonts | `app/assets/css/main.css`, fonts in `nuxt.config.ts` |
 | Domain for sitemap / share links | `app/data/site.ts` (`url`) |
+
+## Third-party licences
+
+The **Background remover** tool uses [`@imgly/background-removal`](https://github.com/imgly/background-removal-js), licensed under **AGPL-3.0**. Because the site serves it publicly, this repository's source code must stay publicly available (for example a public GitHub repo). The AI model and WASM files are downloaded by the visitor's browser from IMG.LY's CDN on first use; images are processed locally and never uploaded.

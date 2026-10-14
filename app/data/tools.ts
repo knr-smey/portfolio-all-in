@@ -1,4 +1,4 @@
-export type ToolIconName = 'palette' | 'gradient' | 'estimate'
+export type ToolIconName = 'removebg' | 'palette' | 'gradient' | 'estimate'
 
 export interface Tool {
   slug: string
@@ -8,6 +8,12 @@ export interface Tool {
 }
 
 export const tools: Tool[] = [
+  {
+    slug: 'remove-bg',
+    name: 'Background remover',
+    description: 'Remove the background from any photo in seconds. Runs in your browser, so your image is never uploaded.',
+    icon: 'removebg',
+  },
   {
     slug: 'palette',
     name: 'Palette generator',
