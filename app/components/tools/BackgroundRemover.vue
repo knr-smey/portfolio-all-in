@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Removes image backgrounds fully in the browser with @imgly/background-removal (ONNX + WASM/WebGPU).
-// The library is loaded only when the visitor picks an image, so it never slows down other pages.
+// Removes image backgrounds with our own Python API (remove-bg-api/, OpenCV GrabCut, no AI model).
+// A small copy of the photo is uploaded; the API sends back a mask, which is applied here to the full-size photo.
 import { removeBgText as text } from '~/data/toolText'
 
 type Background = keyof typeof text.backgrounds
@@ -8,10 +8,16 @@ type Background = keyof typeof text.backgrounds
 const MAX_MB = 15
 const ACCEPTED = ['image/png', 'image/jpeg', 'image/webp']
 const BG_COLORS: Record<Exclude<Background, 'transparent' | 'custom'>, string> = { white: '#ffffff', black: '#000000' }
+// Upload size: the API works at 640px, so 1024px keeps detail while the upload stays ~200 KB
+const UPLOAD_SIZE = 1024
+// Largest canvas iPhones allow (16.7 million pixels): bigger photos are scaled down to fit
+const MAX_PIXELS = 16_000_000
+const TIMEOUT_MS = 30_000
 
-const status = ref<'idle' | 'loading' | 'working' | 'done' | 'error'>('idle')
+const apiUrl = useRuntimeConfig().public.removeBgApi
+
+const status = ref<'idle' | 'working' | 'done' | 'error'>('idle')
 const error = ref('')
-const progress = ref(0)
 const dragging = ref(false)
 const originalUrl = ref('')
 const resultUrl = ref('')
@@ -20,6 +26,8 @@ const background = ref<Background>('transparent')
 const customColor = ref('#8fe3ff')
 const split = ref(50)
 const input = ref<HTMLInputElement | null>(null)
+// Phones / tablets: show the camera option and touch wording (set after mount to match server HTML)
+const isTouch = ref(false)
 
 let resultBlob: Blob | null = null
 
@@ -41,64 +49,60 @@ function reset() {
   revoke()
   status.value = 'idle'
   error.value = ''
-  progress.value = 0
   split.value = 50
   if (input.value) input.value.value = ''
 }
 
+/** Draws the image scaled so its longest side is at most `maxSide` (and its area at most MAX_PIXELS). */
+function drawScaled(image: ImageBitmap, maxSide: number) {
+  const scale = Math.min(1, maxSide / Math.max(image.width, image.height), Math.sqrt(MAX_PIXELS / (image.width * image.height)))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(image.width * scale)
+  canvas.height = Math.round(image.height * scale)
+  const ctx = canvas.getContext('2d')!
+  ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
+  return { canvas, ctx }
+}
+
+const toBlob = (canvas: HTMLCanvasElement, type: string, quality?: number) =>
+  new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('toBlob'))), type, quality))
+
 async function process(file: File) {
   error.value = ''
-  if (!ACCEPTED.includes(file.type)) {
-    error.value = text.errorType
-    status.value = 'error'
-    return
-  }
-  if (file.size > MAX_MB * 1024 * 1024) {
-    error.value = text.errorSize(MAX_MB)
-    status.value = 'error'
-    return
-  }
+  if (!ACCEPTED.includes(file.type)) return showError(text.errorType)
+  if (file.size > MAX_MB * 1024 * 1024) return showError(text.errorSize(MAX_MB))
 
   revoke()
   fileName.value = file.name.replace(/\.[^.]+$/, '') || 'image'
   originalUrl.value = URL.createObjectURL(file)
-  status.value = 'loading'
-  progress.value = 0
+  status.value = 'working'
 
   try {
-    const { removeBackground } = await import('@imgly/background-removal')
-    // Smaller model on phones / low-memory devices, the more accurate one elsewhere
-    const lowEnd = window.innerWidth < 820 || ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 4
-    const run = (device: 'gpu' | 'cpu') =>
-      removeBackground(file, {
-        model: lowEnd ? 'isnet_quint8' : 'isnet_fp16',
-        device,
-        output: { format: 'image/png' },
-        progress: (key: string, current: number, total: number) => {
-          if (key.startsWith('fetch') && total) {
-            status.value = 'loading'
-            progress.value = Math.round((current / total) * 100)
-          } else if (key.startsWith('compute')) {
-            status.value = 'working'
-          }
-        },
-      })
+    const photo = await createImageBitmap(file)
+    const upload = await toBlob(drawScaled(photo, UPLOAD_SIZE).canvas, 'image/jpeg', 0.9)
 
-    let blob: Blob
-    try {
-      blob = await run('gpu' in navigator ? 'gpu' : 'cpu')
-    } catch {
-      // WebGPU can be listed but unusable on some machines: fall back to CPU
-      blob = await run('cpu')
-    }
+    const res = await fetch(`${apiUrl}/remove-bg`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'image/jpeg' },
+      body: upload,
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    })
+    if (!res.ok) throw new Error(`API ${res.status}`)
+    // The mask is a PNG whose transparency is the cut-out: keep the photo only where the mask is solid
+    const mask = await createImageBitmap(await res.blob())
 
-    resultBlob = blob
-    resultUrl.value = URL.createObjectURL(blob)
+    const { canvas, ctx } = drawScaled(photo, Infinity)
+    ctx.globalCompositeOperation = 'destination-in'
+    ctx.drawImage(mask, 0, 0, canvas.width, canvas.height)
+    photo.close()
+    mask.close()
+
+    resultBlob = await toBlob(canvas, 'image/png')
+    resultUrl.value = URL.createObjectURL(resultBlob)
     status.value = 'done'
   } catch (err) {
     console.error('[BackgroundRemover]', err)
-    error.value = text.errorFailed
-    status.value = 'error'
+    showError(text.errorFailed)
   }
 }
 
@@ -113,8 +117,51 @@ function onDrop(e: DragEvent) {
   if (file) process(file)
 }
 
+/** Paste button: read an image straight from the clipboard (needs permission in some browsers) */
+async function pasteFromClipboard() {
+  try {
+    const items = await navigator.clipboard.read()
+    for (const item of items) {
+      const type = item.types.find((t) => t.startsWith('image/'))
+      if (type) {
+        const blob = await item.getType(type)
+        return process(new File([blob], `pasted.${type.split('/')[1]}`, { type }))
+      }
+    }
+    showError(text.clipboardEmpty)
+  } catch {
+    showError(text.clipboardBlocked)
+  }
+}
+
+const link = ref('')
+const linkLoading = ref(false)
+
+/** Loads an image from a URL. Many sites block this (CORS), so explain how to work around it. */
+async function loadFromLink() {
+  const url = link.value.trim()
+  if (!/^https?:\/\/\S+$/i.test(url)) return showError(text.linkInvalid)
+  linkLoading.value = true
+  try {
+    const res = await fetch(url, { mode: 'cors' })
+    if (!res.ok) throw new Error(String(res.status))
+    const blob = await res.blob()
+    const name = url.split('/').pop()?.split('?')[0] || 'image'
+    await process(new File([blob], name, { type: blob.type }))
+  } catch {
+    showError(text.linkBlocked)
+  } finally {
+    linkLoading.value = false
+  }
+}
+
+function showError(message: string) {
+  error.value = message
+  status.value = 'error'
+}
+
 function onPaste(e: ClipboardEvent) {
-  if (status.value === 'loading' || status.value === 'working') return
+  if (status.value === 'working') return
   const item = [...(e.clipboardData?.items ?? [])].find((i) => i.type.startsWith('image/'))
   const file = item?.getAsFile()
   if (file) process(file)
@@ -133,7 +180,7 @@ async function download() {
     ctx.fillStyle = bgColor.value
     ctx.fillRect(0, 0, canvas.width, canvas.height)
     ctx.drawImage(bitmap, 0, 0)
-    blob = await new Promise<Blob>((resolve) => canvas.toBlob((b) => resolve(b!), 'image/png'))
+    blob = await toBlob(canvas, 'image/png')
   }
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
@@ -142,7 +189,10 @@ async function download() {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
 
-onMounted(() => window.addEventListener('paste', onPaste))
+onMounted(() => {
+  isTouch.value = !hasFinePointer()
+  window.addEventListener('paste', onPaste)
+})
 onBeforeUnmount(() => {
   window.removeEventListener('paste', onPaste)
   revoke()
@@ -151,48 +201,95 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="remover">
-    <!-- Upload -->
-    <label
-      v-if="status === 'idle' || status === 'error'"
-      class="drop"
-      :class="{ 'is-dragging': dragging }"
-      @dragover.prevent="dragging = true"
-      @dragleave="dragging = false"
-      @drop.prevent="onDrop"
-    >
-      <input ref="input" type="file" :accept="ACCEPTED.join(',')" class="visually-hidden" @change="onPick" />
-      <span class="drop__icon" aria-hidden="true"><ToolIcon name="removebg" /></span>
-      <span class="drop__title">{{ text.dropTitle }}</span>
-      <span class="drop__hint">{{ text.dropHint }}</span>
-      <span class="drop__limits">{{ text.dropLimits(MAX_MB) }}</span>
-    </label>
+    <!-- Upload: drop zone + other sources -->
+    <div v-if="status === 'idle' || status === 'error'" class="start">
+      <label
+        class="drop"
+        :class="{ 'is-dragging': dragging }"
+        @dragover.prevent="dragging = true"
+        @dragleave="dragging = false"
+        @drop.prevent="onDrop"
+      >
+        <input ref="input" type="file" :accept="ACCEPTED.join(',')" class="visually-hidden" @change="onPick" />
+        <span class="drop__icon" aria-hidden="true"><ToolIcon name="removebg" /></span>
+        <span class="drop__title">{{ text.dropTitle }}</span>
+        <span class="drop__hint">{{ isTouch ? text.dropHintTouch : text.dropHint }}</span>
+        <span class="drop__limits">{{ text.dropLimits(MAX_MB) }}</span>
+      </label>
+
+      <section class="sources" :aria-label="text.sourcesTitle">
+        <p class="eyebrow">{{ text.sourcesTitle }}</p>
+
+        <label v-if="isTouch" class="source">
+          <input type="file" accept="image/*" capture="environment" class="visually-hidden" @change="onPick" />
+          <span class="source__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
+          </span>
+          <span class="source__text"><strong>{{ text.camera.title }}</strong><span>{{ text.camera.hint }}</span></span>
+        </label>
+
+        <label class="source">
+          <input type="file" accept="image/*" class="visually-hidden" @change="onPick" />
+          <span class="source__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3" /><circle cx="9" cy="10" r="1.6" /><path d="m21 16-5-5-8 8" /></svg>
+          </span>
+          <span class="source__text"><strong>{{ text.gallery.title }}</strong><span>{{ text.gallery.hint }}</span></span>
+        </label>
+
+        <button type="button" class="source" @click="pasteFromClipboard">
+          <span class="source__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="17" rx="2" /><path d="M9 4V3h6v1M9 10h6M9 14h4" /></svg>
+          </span>
+          <span class="source__text"><strong>{{ text.clipboard.title }}</strong><span>{{ text.clipboard.hint }}</span></span>
+        </button>
+
+        <form class="source source--link" novalidate @submit.prevent="loadFromLink">
+          <span class="source__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg>
+          </span>
+          <span class="source__text">
+            <strong><label for="rmbg-link">{{ text.link.title }}</label></strong>
+            <span>{{ text.link.hint }}</span>
+            <span class="source__row">
+              <input id="rmbg-link" v-model="link" type="url" inputmode="url" class="input source__input" :placeholder="text.link.placeholder" />
+              <button type="submit" class="btn btn--small" :disabled="linkLoading">{{ text.link.load }}</button>
+            </span>
+          </span>
+        </form>
+      </section>
+    </div>
 
     <p v-if="error" class="error" role="alert">{{ error }}</p>
 
     <!-- Working -->
-    <div v-if="status === 'loading' || status === 'working'" class="busy" role="status" aria-live="polite">
-      <img :src="originalUrl" alt="" class="busy__preview" />
-      <div class="busy__scan" aria-hidden="true" />
+    <!-- Same fitted frame as the result, so the scan only sweeps over the photo -->
+    <div v-if="status === 'working'" class="stage busy" role="status" aria-live="polite">
+      <div class="busy__frame">
+        <img :src="originalUrl" alt="" class="busy__preview" />
+        <div class="busy__scan" aria-hidden="true" />
+      </div>
       <div class="busy__panel">
-        <p class="busy__label">{{ status === 'loading' ? text.downloading : text.working }}</p>
-        <span v-if="status === 'loading'" class="busy__bar"><span :style="{ transform: `scaleX(${progress / 100})` }" /></span>
-        <span v-if="status === 'loading'" class="busy__pct">{{ progress }}%</span>
+        <p class="busy__label">{{ text.working }}</p>
       </div>
     </div>
 
     <!-- Result -->
     <div v-if="status === 'done'" class="result">
-      <div
-        class="compare"
-        :class="{ 'is-checker': !bgColor }"
-        :style="{ '--split': `${split}%`, '--bg': bgColor || 'transparent' }"
-      >
-        <img :src="resultUrl" :alt="text.result" class="compare__img" />
-        <img :src="originalUrl" :alt="text.original" class="compare__img compare__img--original" />
-        <span class="compare__line" aria-hidden="true" />
-        <span class="compare__tag compare__tag--left">{{ text.original }}</span>
-        <span class="compare__tag compare__tag--right">{{ text.result }}</span>
-        <input v-model.number="split" type="range" min="0" max="100" class="compare__range" :aria-label="text.compareLabel" />
+      <!-- The stage fills the width; the frame inside shrinks to the photo's own shape (tall, wide or square),
+           so the slider line and labels always sit on the photo itself -->
+      <div class="stage">
+        <div
+          class="compare"
+          :class="{ 'is-checker': !bgColor }"
+          :style="{ '--split': `${split}%`, '--matte': bgColor || 'transparent' }"
+        >
+          <img :src="resultUrl" :alt="text.result" class="compare__img" />
+          <img :src="originalUrl" :alt="text.original" class="compare__img compare__img--original" />
+          <span class="compare__line" aria-hidden="true" />
+          <span class="compare__tag compare__tag--left">{{ text.original }}</span>
+          <span class="compare__tag compare__tag--right">{{ text.result }}</span>
+          <input v-model.number="split" type="range" min="0" max="100" class="compare__range" :aria-label="text.compareLabel" />
+        </div>
       </div>
 
       <div class="controls">
@@ -221,7 +318,7 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <p class="note">🔒 {{ text.privacy }} {{ text.firstRun }}</p>
+    <p class="note">🔒 {{ text.privacy }} {{ text.bestFor }}</p>
   </div>
 </template>
 
@@ -232,6 +329,92 @@ onBeforeUnmount(() => {
 }
 
 /* ---------- Upload ---------- */
+.start {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 20px;
+}
+
+.sources {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+
+.source {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.source:hover,
+.source:focus-within {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+}
+
+.source:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.source--link {
+  cursor: default;
+}
+
+.source__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--accent);
+}
+
+.source__text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+
+.source__text strong {
+  font-weight: 600;
+}
+
+.source__text > span {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.source__row {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.source__input {
+  min-height: 40px;
+  padding: 6px 12px;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 819px) {
+  .start {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .drop {
   display: grid;
   justify-items: center;
@@ -290,18 +473,23 @@ onBeforeUnmount(() => {
 /* ---------- Working ---------- */
 .busy {
   position: relative;
-  display: grid;
-  place-items: center;
+}
+
+/* Shrink-wraps the photo, like .compare in the result */
+.busy__frame {
+  position: relative;
+  max-width: 100%;
   overflow: hidden;
-  min-height: 320px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
+  border-radius: 12px;
+  box-shadow: 0 12px 40px var(--shadow);
 }
 
 .busy__preview {
-  max-height: 520px;
+  display: block;
   width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: min(70vh, 640px);
   opacity: 0.35;
   filter: grayscale(0.4);
 }
@@ -341,27 +529,6 @@ onBeforeUnmount(() => {
   font-weight: 600;
 }
 
-.busy__bar {
-  width: 220px;
-  height: 4px;
-  overflow: hidden;
-  border-radius: 4px;
-  background: var(--line);
-}
-
-.busy__bar span {
-  display: block;
-  height: 100%;
-  background: var(--accent);
-  transform-origin: left;
-  transition: transform 0.2s;
-}
-
-.busy__pct {
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  color: var(--muted);
-}
 
 /* ---------- Result ---------- */
 .result {
@@ -369,13 +536,23 @@ onBeforeUnmount(() => {
   gap: 20px;
 }
 
-.compare {
-  position: relative;
+.stage {
   display: grid;
-  overflow: hidden;
+  place-items: center;
+  padding: clamp(12px, 2vw, 24px);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: var(--bg);
+  background: var(--surface);
+}
+
+/* Shrink-wraps the photo: the same size and shape as the image */
+.compare {
+  position: relative;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--matte);
+  box-shadow: 0 12px 40px var(--shadow);
   user-select: none;
 }
 
@@ -390,25 +567,22 @@ onBeforeUnmount(() => {
   background-position: 0 0, 0 10px, 10px -10px, -10px 0;
 }
 
-.compare:not(.is-checker) {
-  background: var(--bg);
-}
-
+/* Fits any photo: never taller than most of the screen, never wider than the page */
 .compare__img {
-  grid-area: 1 / 1;
-  justify-self: center;
-  max-height: 560px;
+  display: block;
   width: auto;
+  height: auto;
   max-width: 100%;
+  max-height: min(70vh, 640px);
 }
 
-/* Result shows the chosen background colour behind the cut-out */
-.compare:not(.is-checker) .compare__img:not(.compare__img--original) {
-  background: var(--bg);
-}
-
-/* Original covers the left part of the image, up to the slider */
+/* Original sits exactly on top of the result and covers it up to the slider */
 .compare__img--original {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-height: none;
   clip-path: inset(0 calc(100% - var(--split)) 0 0);
 }
 
@@ -434,7 +608,7 @@ onBeforeUnmount(() => {
   height: 36px;
   border-radius: 50%;
   background: var(--accent);
-  color: var(--bg);
+  color: #0c0e18;
   font-size: 1rem;
   transform: translate(-50%, -50%);
 }

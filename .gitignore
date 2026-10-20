@@ -25,3 +25,7 @@ logs
 
 # Original photos (not published)
 assets-src/
+
+# Python
+.venv
+__pycache__

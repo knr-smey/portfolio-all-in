@@ -14,6 +14,17 @@ npx nuxt typecheck # TypeScript check
 
 Copy `.env.example` to `.env` and add your Resend key so the contact form can send email.
 
+The **Background remover** tool uses a small Python API in `remove-bg-api/` (OpenCV, no AI model). Run it next to `npm run dev`:
+
+```bash
+cd remove-bg-api
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app:app --reload --port 8000
+```
+
+To deploy it, create a second Vercel project with **Root Directory** `remove-bg-api` (Vercel detects FastAPI), set `ALLOWED_ORIGINS=https://raksmey.dev` there, then set `NUXT_PUBLIC_REMOVE_BG_API` to its URL in the site's Vercel project.
+
 ## Where to change things
 
 | What | Where |
@@ -29,7 +40,3 @@ Copy `.env.example` to `.env` and add your Resend key so the contact form can se
 | Particle motion (intro, repel, scroll) | `app/shaders/face.ts` |
 | Colours and fonts | `app/assets/css/main.css`, fonts in `nuxt.config.ts` |
 | Domain for sitemap / share links | `app/data/site.ts` (`url`) |
-
-## Third-party licences
-
-The **Background remover** tool uses [`@imgly/background-removal`](https://github.com/imgly/background-removal-js), licensed under **AGPL-3.0**. Because the site serves it publicly, this repository's source code must stay publicly available (for example a public GitHub repo). The AI model and WASM files are downloaded by the visitor's browser from IMG.LY's CDN on first use; images are processed locally and never uploaded.

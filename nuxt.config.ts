@@ -43,6 +43,10 @@ export default defineNuxtConfig({
     contactToEmail: process.env.CONTACT_TO_EMAIL || '',
     // Use onboarding@resend.dev until you verify your own domain in Resend
     contactFromEmail: process.env.CONTACT_FROM_EMAIL || 'Portfolio <onboarding@resend.dev>',
+    public: {
+      // Background remover API (remove-bg-api/). Set NUXT_PUBLIC_REMOVE_BG_API to its deployed URL.
+      removeBgApi: process.env.NUXT_PUBLIC_REMOVE_BG_API || 'http://localhost:8000',
+    },
   },
 
   // Register components by file name only: sections/HeroSection.vue → <HeroSection />

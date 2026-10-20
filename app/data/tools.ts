@@ -11,7 +11,7 @@ export const tools: Tool[] = [
   {
     slug: 'remove-bg',
     name: 'Background remover',
-    description: 'Remove the background from any photo in seconds. Runs in your browser, so your image is never uploaded.',
+    description: 'Remove the background from a photo in seconds and download a transparent PNG.',
     icon: 'removebg',
   },
   {
