@@ -30,5 +30,8 @@ assets-src/
 .venv
 __pycache__
 
+# Cookies for the video downloader (logged-in account: never commit)
+backend-tool-api/secrets/
+
 # Local notes (not published)
 docs/architecture.md

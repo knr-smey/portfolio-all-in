@@ -46,6 +46,7 @@ QUALITIES = [2160, 1440, 1080, 720, 480, 360]
 INFO_TTL = 10 * 60  # /info results are reused by /prepare, so the download starts without a second lookup
 PARALLEL_PIECES = 16  # sites limit speed per connection: download pieces of the file at the same time
 FILES_DIR = Path(tempfile.gettempdir()) / "video-dl"
+COOKIES_FILE = os.environ.get("COOKIES_FILE", str(Path(__file__).parent / "secrets" / "cookies.txt"))
 TOKEN_RE = re.compile(r"[A-Za-z0-9_-]{22}")
 
 # Only links from these sites are accepted. Keeps the API from being used to fetch any address
@@ -139,9 +140,10 @@ def ydl_options(**extra) -> dict:
         # Splits YouTube files into pieces so they download in parallel (still reports progress, unlike aria2c)
         "extractor_args": {"youtube": {"formats": ["dashy"]}},
     }
-    # Optional: a cookies.txt helps when a site (usually YouTube) blocks server traffic
-    if os.environ.get("COOKIES_FILE"):
-        options["cookiefile"] = os.environ["COOKIES_FILE"]
+    # Optional: a cookies.txt from a logged-in browser gets past YouTube's "confirm you're not a bot".
+    # Drop it in backend-tool-api/secrets/ (never in git or the image), or point COOKIES_FILE elsewhere.
+    if os.path.isfile(COOKIES_FILE):
+        options["cookiefile"] = COOKIES_FILE
     options.update(extra)
     return options
 

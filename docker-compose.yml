@@ -10,4 +10,7 @@ services:
       # Video downloader. Optional limits (0 = none): MAX_DURATION_MIN, MAX_FILESIZE_MB.
       # Downloads stop below MIN_FREE_DISK_MB of free disk.
       MIN_FREE_DISK_MB: 1024
+    volumes:
+      # Put cookies.txt here when YouTube says "confirm you're not a bot" (see README). Not in git.
+      - ./backend-tool-api/secrets:/app/secrets
     restart: unless-stopped

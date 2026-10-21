@@ -44,7 +44,11 @@ Every push to `main` that changes `backend-tool-api/` redeploys it. The free pla
 ### Video downloader notes
 
 - Sites change often: bump `yt-dlp` in `backend-tool-api/requirements.txt` when downloads start failing.
-- YouTube often blocks server traffic; a `cookies.txt` (set `COOKIES_FILE`) helps.
+- **"YouTube is blocking our server"**: YouTube asks servers that make many requests to "confirm you're not a bot". Fix it with cookies from a logged-in browser:
+  1. Log in to YouTube in a private window, ideally with a spare Google account (not your main one).
+  2. Export the cookies with a browser extension such as "Get cookies.txt LOCALLY" (Netscape format).
+  3. Save the file as `backend-tool-api/secrets/cookies.txt` and close the private window. The API picks it up on the next request.
+  4. Cookies expire after a while: repeat when the error comes back. The `secrets/` folder is never committed or put in the Docker image.
 - No limit on video length or file size (10-hour videos work). 1 hour of 1080p is ~1.5 GB, of 4K ~10 GB. Downloads stop if free space drops below `MIN_FREE_DISK_MB` (default 1024). To add limits, set `MAX_DURATION_MIN` and/or `MAX_FILESIZE_MB`.
 
 ## Project structure

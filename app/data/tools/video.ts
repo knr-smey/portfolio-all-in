@@ -44,7 +44,7 @@ export const videoText = {
     too_long: 'That video is too long for this tool.',
     too_big: 'That file is too big for this tool. Try a lower quality.',
     no_space: 'Our server is out of space for a file this big right now. Try a lower quality, or try again later.',
-    blocked: 'The site is blocking downloads right now. Please try again in a few minutes.',
+    blocked: 'YouTube is blocking our server right now (it asks us to prove we’re not a bot). Please try again later, or try a TikTok or Facebook link.',
     busy: 'The tool is busy with other downloads. Please try again in a minute.',
     expired: 'That file has expired. Please download it again.',
     cancelled: 'Download cancelled.',
