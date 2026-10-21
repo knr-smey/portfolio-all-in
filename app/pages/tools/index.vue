@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { tools } from '~/data/tools'
-import { toolsPageText as text } from '~/data/toolText'
+import { toolsPageText as text } from '~/data/tools/page'
 
 useSeoMeta({
   title: `${text.title} · Rak Smey`,

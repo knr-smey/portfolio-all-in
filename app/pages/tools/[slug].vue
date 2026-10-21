@@ -1,13 +1,10 @@
 <script setup lang="ts">
 import { findTool } from '~/data/tools'
-import { toolsPageText as text } from '~/data/toolText'
+import { toolsPageText as text } from '~/data/tools/page'
 
 const components = {
-  'remove-bg': defineAsyncComponent(() => import('~/components/tools/BackgroundRemover.vue')),
-  'video-downloader': defineAsyncComponent(() => import('~/components/tools/VideoDownloader.vue')),
-  palette: defineAsyncComponent(() => import('~/components/tools/PaletteGenerator.vue')),
-  gradient: defineAsyncComponent(() => import('~/components/tools/GradientMaker.vue')),
-  estimate: defineAsyncComponent(() => import('~/components/tools/ProjectEstimate.vue')),
+  'remove-bg': defineAsyncComponent(() => import('~/components/tools/remove-bg/BackgroundRemover.vue')),
+  'video-downloader': defineAsyncComponent(() => import('~/components/tools/video/VideoDownloader.vue')),
 }
 
 const route = useRoute()

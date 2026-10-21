@@ -6,18 +6,6 @@ const errors = ref<ContactErrors>({})
 const status = ref<'idle' | 'sending' | 'sent' | 'error'>('idle')
 const serverError = ref('')
 
-// Message handed over from a tool, e.g. "Send me this estimate"
-const prefill = useContactPrefill()
-watch(
-  prefill,
-  (value) => {
-    if (!value) return
-    form.message = value
-    prefill.value = ''
-  },
-  { immediate: true },
-)
-
 async function submit() {
   serverError.value = ''
   errors.value = validateContact(form)

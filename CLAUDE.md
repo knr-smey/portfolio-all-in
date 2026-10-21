@@ -22,8 +22,11 @@ The site shows my work and offers free tools that visitors can use and share.
 ## Folder notes
 - Components are registered by file name only (pathPrefix: false), e.g.
   app/components/sections/HeroSection.vue → <HeroSection />.
-- Text content lives in app/data/*.ts (import with `~/data/...`).
+- Component folders: layout/, sections/, ui/, work/, contact/, three/, tools/<tool>/.
+  Each tool has a main component plus small parts; its logic lives in a composable (e.g. useVideoDownload).
+- Text content lives in app/data/*.ts, tool text in app/data/tools/<tool>.ts (import with `~/data/...`).
 - Validation shared by client and server lives in shared/utils/.
+- The tools' Python backend is backend-tool-api/ (one FastAPI app: main.py + one router per tool), run with `npm run api`.
 
 ## Design tokens
 - Background #0c0e18, surface #141729, surface-2 #1b1f35, line #2a2f4b

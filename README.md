@@ -1,6 +1,6 @@
 # Rak Smey Portfolio
 
-Nuxt 4 + Three.js (TresJS) + GSAP. See `Build_Guide.md` for the step-by-step plan and `CLAUDE.md` for project rules.
+Nuxt 4 + Three.js (TresJS) + GSAP. See `docs/build-guide.md` for the step-by-step plan and `CLAUDE.md` for project rules.
 
 ## Run it
 
@@ -47,15 +47,55 @@ Every push to `main` that changes `backend-tool-api/` redeploys it. The free pla
 - YouTube often blocks server traffic; a `cookies.txt` (set `COOKIES_FILE`) helps.
 - No limit on video length or file size (10-hour videos work). 1 hour of 1080p is ~1.5 GB, of 4K ~10 GB. Downloads stop if free space drops below `MIN_FREE_DISK_MB` (default 1024). To add limits, set `MAX_DURATION_MIN` and/or `MAX_FILESIZE_MB`.
 
+## Project structure
+
+```
+my-portfolio/
+├── app/                      Nuxt frontend
+│   ├── pages/                One file per URL: index (home), work/[slug], tools/index, tools/[slug]
+│   ├── layouts/              Page frame (nav + footer)
+│   ├── components/           Registered by file name, so the folder doesn't change how you use them
+│   │   ├── layout/           Nav, footer, intro loader, page curtain, cursor, toasts
+│   │   ├── sections/         Home page sections (Hero, About, Work, Tools, Contact)
+│   │   ├── ui/               Small reusable pieces (magnetic button, counters, tech cloud, timeline)
+│   │   ├── work/             Project card + case study showcase
+│   │   ├── contact/          Contact form
+│   │   ├── three/            3D face particles (TresJS)
+│   │   └── tools/            ToolCard + ToolIcon, then one folder per tool:
+│   │       ├── remove-bg/    BackgroundRemover (main) + its parts
+│   │       └── video/        VideoDownloader (main) + its parts
+│   ├── composables/          Logic shared or kept out of components (useVideoDownload, useBackgroundRemoval…)
+│   ├── data/                 All text and content. Edit these, not the components
+│   │   └── tools/            Tools list (index.ts) + one text file per tool
+│   ├── utils/                Small helpers, auto-imported (format, clipboard, url…)
+│   ├── assets/css/main.css   Colours, fonts, shared styles (buttons, inputs)
+│   └── shaders/              GLSL for the face particles
+├── server/api/               Site backend: contact form (Resend)
+├── shared/utils/             Code used by both browser and server (contact validation)
+├── public/                   Images and icons served as-is
+├── backend-tool-api/         Python backend for the tools (see "Tools API" above)
+├── docs/                     Build guide (architecture.md stays local, not in git)
+├── docker-compose.yml        Runs backend-tool-api locally (npm run api)
+└── render.yaml               Optional: deploy backend-tool-api on Render
+```
+
+### Adding a new tool
+
+1. Add an entry to `app/data/tools/index.ts` (and its icon to `app/components/tools/ToolIcon.vue`).
+2. Put its text in `app/data/tools/<tool>.ts`.
+3. Make `app/components/tools/<tool>/` with a main component (and small parts if it grows).
+4. Register the main component in `app/pages/tools/[slug].vue`.
+5. If it needs a server, add a `<tool>.py` router to `backend-tool-api/` and include it in `main.py`.
+
 ## Where to change things
 
 | What | Where |
 | --- | --- |
 | Name, intro, email, socials, stats | `app/data/profile.ts` |
 | Projects and case studies | `app/data/projects.ts` + images in `public/images/work/` |
-| Tools list | `app/data/tools.ts` |
-| Estimate prices | `app/data/pricing.ts` |
-| Other text (nav, sections, forms) | `app/data/site.ts`, `app/data/toolText.ts` |
+| Tools list | `app/data/tools/index.ts` |
+| Other text (nav, sections, forms) | `app/data/site.ts` |
+| Tool text | `app/data/tools/removeBg.ts`, `app/data/tools/video.ts`, `app/data/tools/page.ts` |
 | Your face | `public/images/face.png` (512×512, transparent PNG) and `public/images/face-still.webp` |
 | Particle density, size, position | `app/components/three/HeroScene.vue` (`DESKTOP` / `MOBILE`) |
 | Particle colours, hair detail | `app/composables/useFaceParticles.ts` (`DARK`, `LIGHT`, `TONE_CURVE`) |
