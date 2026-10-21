@@ -1,4 +1,4 @@
-export type ToolIconName = 'removebg' | 'palette' | 'gradient' | 'estimate'
+export type ToolIconName = 'removebg' | 'video' | 'palette' | 'gradient' | 'estimate'
 
 export interface Tool {
   slug: string
@@ -13,6 +13,12 @@ export const tools: Tool[] = [
     name: 'Background remover',
     description: 'Remove the background from a photo in seconds and download a transparent PNG.',
     icon: 'removebg',
+  },
+  {
+    slug: 'video-downloader',
+    name: 'Video downloader',
+    description: 'Paste a link from TikTok, YouTube or Facebook, then download the video or its audio.',
+    icon: 'video',
   },
   {
     slug: 'palette',

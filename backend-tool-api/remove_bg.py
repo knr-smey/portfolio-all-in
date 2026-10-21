@@ -1,4 +1,4 @@
-"""Background remover API: classic computer vision (OpenCV GrabCut), no AI model.
+"""Background remover: classic computer vision (OpenCV GrabCut), no AI model.
 
 POST /remove-bg with the raw image bytes as the body (PNG, JPEG or WebP).
 Returns a PNG mask the same size as the image whose transparency is the cut-out: solid = keep, clear = remove.
@@ -15,12 +15,10 @@ Works best with a clear subject on a fairly plain background. Busy backgrounds o
 than an AI tool.
 """
 
-import os
-
 import cv2
 import numpy as np
-from fastapi import FastAPI, HTTPException, Request, Response
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi.concurrency import run_in_threadpool
 
 MAX_BYTES = 5 * 1024 * 1024  # Vercel caps request bodies at 4.5 MB; the site sends ~1024px JPEGs
 WORK_SIZE = 640  # GrabCut runs at this size: big enough for detail, small enough to be fast
@@ -29,15 +27,8 @@ BORDER_CLUSTERS = 4
 MIN_CLUSTER_SHARE = 0.12  # an edge colour must cover this much of the border to count as background
 BG_DISTANCE = 18.0  # Lab colour distance under which a pixel looks like the background
 
-app = FastAPI(title="Remove background")
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=os.environ.get(
-        "ALLOWED_ORIGINS", "https://raksmey.dev,http://localhost:3000"
-    ).split(","),
-    allow_methods=["POST"],
-    allow_headers=["Content-Type"],
-)
+router = APIRouter()
+
 
 
 def border_pixels(lab: np.ndarray, size: int) -> np.ndarray:
@@ -127,7 +118,7 @@ def cut_mask(image: np.ndarray) -> np.ndarray:
     return np.clip(alpha, 0, 255).astype(np.uint8)
 
 
-@app.post("/remove-bg")
+@router.post("/remove-bg")
 async def remove_bg(request: Request) -> Response:
     body = await request.body()
     if not body:
@@ -139,7 +130,8 @@ async def remove_bg(request: Request) -> Response:
     if image is None:
         raise HTTPException(415, "Could not read that image.")
 
-    alpha = cut_mask(image)
+    # A worker thread, so other requests (e.g. video progress checks) keep being answered meanwhile
+    alpha = await run_in_threadpool(cut_mask, image)
     mask = np.zeros((*alpha.shape, 4), np.uint8)
     mask[:, :, 3] = alpha
     ok, png = cv2.imencode(".png", mask)
@@ -147,7 +139,3 @@ async def remove_bg(request: Request) -> Response:
         raise HTTPException(500, "Could not create the mask.")
     return Response(png.tobytes(), media_type="image/png")
 
-
-@app.get("/")
-def health() -> dict:
-    return {"ok": True}

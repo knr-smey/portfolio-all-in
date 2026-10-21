@@ -29,3 +29,6 @@ assets-src/
 # Python
 .venv
 __pycache__
+
+# Local notes (not published)
+docs/architecture.md

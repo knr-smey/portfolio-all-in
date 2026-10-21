@@ -44,8 +44,9 @@ export default defineNuxtConfig({
     // Use onboarding@resend.dev until you verify your own domain in Resend
     contactFromEmail: process.env.CONTACT_FROM_EMAIL || 'Portfolio <onboarding@resend.dev>',
     public: {
-      // Background remover API (remove-bg-api/). Set NUXT_PUBLIC_REMOVE_BG_API to its deployed URL.
-      removeBgApi: process.env.NUXT_PUBLIC_REMOVE_BG_API || 'http://localhost:8000',
+      // Tools API (backend-tool-api/): background remover + video downloader.
+      // Set NUXT_PUBLIC_TOOLS_API to its deployed URL.
+      toolsApi: process.env.NUXT_PUBLIC_TOOLS_API || 'http://localhost:8000',
     },
   },
 

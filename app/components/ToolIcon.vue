@@ -12,6 +12,10 @@ defineProps<{ name: ToolIconName }>()
       <circle cx="12" cy="9.5" r="2.5" />
       <path d="M7.5 17a4.5 4.5 0 0 1 9 0" />
     </template>
+    <template v-else-if="name === 'video'">
+      <rect x="3" y="4" width="18" height="13" rx="3" />
+      <path d="m10.5 8 4 2.5-4 2.5zM12 19v2M9 20l3 1.5 3-1.5" />
+    </template>
     <template v-else-if="name === 'palette'">
       <path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.9 1.8-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8Z" />
       <circle cx="7.5" cy="11" r="1.2" /><circle cx="10.5" cy="7" r="1.2" /><circle cx="15" cy="7.5" r="1.2" />

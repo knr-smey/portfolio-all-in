@@ -1,0 +1,13 @@
+# The Python backend for the tools. Start it with `npm run api` (or `docker compose up -d --build`).
+# It restarts by itself whenever Docker Desktop is running.
+services:
+  backend-tool-api:
+    build: ./backend-tool-api
+    ports:
+      - "8000:8000"
+    environment:
+      ALLOWED_ORIGINS: http://localhost:3000,https://raksmey.dev
+      # Video downloader. Optional limits (0 = none): MAX_DURATION_MIN, MAX_FILESIZE_MB.
+      # Downloads stop below MIN_FREE_DISK_MB of free disk.
+      MIN_FREE_DISK_MB: 1024
+    restart: unless-stopped

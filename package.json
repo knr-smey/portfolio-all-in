@@ -7,7 +7,10 @@
     "dev": "nuxt dev",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
-    "postinstall": "nuxt prepare"
+    "postinstall": "nuxt prepare",
+    "api": "docker compose up -d --build",
+    "api:stop": "docker compose down",
+    "api:logs": "docker compose logs -f"
   },
   "dependencies": {
     "@nuxt/fonts": "^1.0.1",

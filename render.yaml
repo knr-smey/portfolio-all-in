@@ -1,0 +1,21 @@
+# Render Blueprint: creates the tools API from this repo (Render → New → Blueprint → pick the repo).
+# Afterwards, put its URL in the site's Vercel project:
+#   NUXT_PUBLIC_TOOLS_API = https://backend-tool-api-xxxx.onrender.com
+services:
+  - type: web
+    name: backend-tool-api
+    runtime: docker
+    dockerContext: ./backend-tool-api
+    dockerfilePath: ./backend-tool-api/Dockerfile
+    # Free plan sleeps when idle and has little CPU and disk: fine to try, use a paid plan for long / 4K videos
+    plan: free
+    healthCheckPath: /
+    autoDeploy: true
+    buildFilter:
+      paths:
+        - backend-tool-api/**
+    envVars:
+      - key: ALLOWED_ORIGINS
+        value: https://raksmey.dev
+      - key: MIN_FREE_DISK_MB
+        value: "1024"

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Removes image backgrounds with our own Python API (remove-bg-api/, OpenCV GrabCut, no AI model).
+// Removes image backgrounds with our own Python API (backend-tool-api/remove_bg.py, OpenCV GrabCut, no AI model).
 // A small copy of the photo is uploaded; the API sends back a mask, which is applied here to the full-size photo.
 import { removeBgText as text } from '~/data/toolText'
 
@@ -14,7 +14,7 @@ const UPLOAD_SIZE = 1024
 const MAX_PIXELS = 16_000_000
 const TIMEOUT_MS = 30_000
 
-const apiUrl = useRuntimeConfig().public.removeBgApi
+const apiUrl = useRuntimeConfig().public.toolsApi
 
 const status = ref<'idle' | 'working' | 'done' | 'error'>('idle')
 const error = ref('')

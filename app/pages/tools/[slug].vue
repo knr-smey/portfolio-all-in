@@ -4,6 +4,7 @@ import { toolsPageText as text } from '~/data/toolText'
 
 const components = {
   'remove-bg': defineAsyncComponent(() => import('~/components/tools/BackgroundRemover.vue')),
+  'video-downloader': defineAsyncComponent(() => import('~/components/tools/VideoDownloader.vue')),
   palette: defineAsyncComponent(() => import('~/components/tools/PaletteGenerator.vue')),
   gradient: defineAsyncComponent(() => import('~/components/tools/GradientMaker.vue')),
   estimate: defineAsyncComponent(() => import('~/components/tools/ProjectEstimate.vue')),

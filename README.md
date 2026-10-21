@@ -14,16 +14,38 @@ npx nuxt typecheck # TypeScript check
 
 Copy `.env.example` to `.env` and add your Resend key so the contact form can send email.
 
-The **Background remover** tool uses a small Python API in `remove-bg-api/` (OpenCV, no AI model). Run it next to `npm run dev`:
+## Tools API (Docker)
+
+The background remover and video downloader use one small Python app in `backend-tool-api/`, run in Docker (no Python install needed, just Docker Desktop). Local URL: http://localhost:8000
+
+| File | What |
+| --- | --- |
+| `backend-tool-api/main.py` | The app: CORS + both tools |
+| `backend-tool-api/remove_bg.py` | Background remover, `POST /remove-bg` (OpenCV, no AI model) |
+| `backend-tool-api/video_dl.py` | Video downloader, `/video/...` (yt-dlp + ffmpeg) |
 
 ```bash
-cd remove-bg-api
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn app:app --reload --port 8000
+npm run api        # build + start (run again after changing a .py file)
+npm run api:logs   # watch its logs
+npm run api:stop   # stop it
 ```
 
-To deploy it, create a second Vercel project with **Root Directory** `remove-bg-api` (Vercel detects FastAPI), set `ALLOWED_ORIGINS=https://raksmey.dev` there, then set `NUXT_PUBLIC_REMOVE_BG_API` to its URL in the site's Vercel project.
+It restarts by itself whenever Docker Desktop is running, so after the first `npm run api` you only need `npm run dev`.
+
+### Deploy the API (Render)
+
+1. Push the repo to GitHub.
+2. On [Render](https://render.com): **New → Blueprint**, pick the repo. `render.yaml` creates the API.
+3. Copy its URL into the site's Vercel project (Settings → Environment Variables) as `NUXT_PUBLIC_TOOLS_API`, then redeploy the site.
+4. If the site isn't on `https://raksmey.dev`, change `ALLOWED_ORIGINS` on Render.
+
+Every push to `main` that changes `backend-tool-api/` redeploys it. The free plan sleeps when idle (the first request then takes ~1 min) and has little CPU and disk: use a paid plan for long or 4K videos. The same `docker-compose.yml` also works on any VPS (`docker compose up -d --build`).
+
+### Video downloader notes
+
+- Sites change often: bump `yt-dlp` in `backend-tool-api/requirements.txt` when downloads start failing.
+- YouTube often blocks server traffic; a `cookies.txt` (set `COOKIES_FILE`) helps.
+- No limit on video length or file size (10-hour videos work). 1 hour of 1080p is ~1.5 GB, of 4K ~10 GB. Downloads stop if free space drops below `MIN_FREE_DISK_MB` (default 1024). To add limits, set `MAX_DURATION_MIN` and/or `MAX_FILESIZE_MB`.
 
 ## Where to change things
 
