@@ -8,7 +8,7 @@ const quality = defineModel<string>('quality', { required: true })
 defineProps<{
   qualities: string[]
   hasAudio: boolean
-  choiceLabel: string // e.g. "720p MP4" or "MP3"
+  label: string // the download button's full label, e.g. "Download 720p MP4" or "Download all 3 (720p MP4)"
 }>()
 defineEmits<{ download: [] }>()
 </script>
@@ -39,7 +39,7 @@ defineEmits<{ download: [] }>()
     <p v-else class="muted">{{ text.audioInfo }}</p>
 
     <button type="button" class="btn btn--primary go" @click="$emit('download')">
-      {{ text.download(choiceLabel) }}
+      {{ label }}
       <span aria-hidden="true">↓</span>
     </button>
   </div>
@@ -49,8 +49,6 @@ defineEmits<{ download: [] }>()
 .picker {
   display: grid;
   gap: 16px;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
 }
 
 .group {
