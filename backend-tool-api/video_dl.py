@@ -238,17 +238,20 @@ def on_progress(job: Job, d: dict) -> None:
         raise Cancelled()
     if d["status"] == "downloading":
         job.current_bytes = d.get("downloaded_bytes") or 0
-        job.part_total = d.get("total_bytes") or d.get("total_bytes_estimate") or 0
-        if d.get("fragment_count"):
-            fraction = (d.get("fragment_index") or 0) / d["fragment_count"]
-        else:
-            fraction = job.current_bytes / job.part_total if job.part_total else 0
-        job.part_fraction = min(1.0, fraction)
+        # The size YouTube lists up front is exact; yt-dlp's own guess early on can be 2× too big
+        known = job.sizes[job.part] if job.part < len(job.sizes) else 0
+        job.part_total = known or d.get("total_bytes") or d.get("total_bytes_estimate") or 0
+        # Bytes move smoothly; finished pieces only count once a whole (often ~10 MB) piece is done
+        by_bytes = job.current_bytes / job.part_total if job.part_total else 0
+        by_pieces = (d.get("fragment_index") or 0) / d["fragment_count"] if d.get("fragment_count") else 0
+        job.part_fraction = min(1.0, max(by_bytes, by_pieces))
         if MAX_FILESIZE and d.get("total_bytes") and job.done_bytes + d["total_bytes"] > MAX_FILESIZE:
             raise HTTPException(413, "too_big")
         check_disk()
         job.speed = d.get("speed") or 0
-        job.eta = round(d.get("eta") or 0)
+        # Time left for the whole file (all parts), not just the part downloading now
+        remaining = job.part_total - job.current_bytes + sum(job.sizes[job.part + 1 :])
+        job.eta = round(remaining / job.speed) if job.speed and remaining > 0 else round(d.get("eta") or 0)
     elif d["status"] == "finished":
         job.done_bytes += d.get("total_bytes") or d.get("downloaded_bytes") or job.current_bytes
         job.current_bytes = job.part_total = 0

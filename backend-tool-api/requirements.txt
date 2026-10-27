@@ -5,3 +5,5 @@ opencv-python-headless==4.10.0.84
 numpy==2.0.2
 # Video downloader: bump when downloads start failing (sites change often)
 yt-dlp==2026.8.19
+# Solves YouTube's JavaScript challenge (needed with cookies). Keep the version yt-dlp's [default] extra pins.
+yt-dlp-ejs==0.8.0
