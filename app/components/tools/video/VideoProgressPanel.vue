@@ -95,10 +95,7 @@ const stats = computed(() => {
 
 .progress__percent {
   min-width: 4ch;
-  background: var(--gradient);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--accent);
   font-family: var(--font-display);
   font-size: clamp(1.6rem, 4vw, 2.1rem);
   font-weight: 700;
@@ -122,7 +119,7 @@ const stats = computed(() => {
   overflow: hidden;
   min-width: 12px;
   border-radius: inherit;
-  background: var(--gradient);
+  background: var(--accent);
   box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 55%, transparent);
   transition: width 0.5s ease;
 }

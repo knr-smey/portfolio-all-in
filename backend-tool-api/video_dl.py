@@ -21,6 +21,7 @@ import os
 import re
 import secrets
 import shutil
+import subprocess
 import tempfile
 import threading
 import time
@@ -182,16 +183,27 @@ def fetch_info(ydl: YoutubeDL, url: str) -> dict:
     return data
 
 
-def qualities(data: dict) -> list:
-    """Qualities worth offering. Uses the short side, so 1080×1920 phone videos count as 1080p."""
+def native_quality(data: dict) -> int | None:
+    """Highest tier in QUALITIES this video genuinely has a format for, or None if no sized
+    video format was found at all. Uses the short side, so 1080×1920 phone videos count as 1080p."""
     sides = [
         min(f["width"], f["height"])
         for f in data.get("formats") or []
         if f.get("vcodec") != "none" and f.get("width") and f.get("height")
     ]
     # 0.9: sizes like 1024×576 still count as 480p, not just exact matches
-    video = [str(q) for q in QUALITIES if any(side >= q * 0.9 for side in sides)]
-    return (video or ["best"]) + ["audio"]
+    return next((q for q in QUALITIES if any(side >= q * 0.9 for side in sides)), None)
+
+
+def quality_info(data: dict) -> dict:
+    """Qualities worth offering, plus the highest one the video actually has. Once any sized
+    video format is found, the full ladder is offered: picking above the native tier downloads
+    the video's real best format and then upscales it with ffmpeg (see run_job), so a visitor
+    can always get the size they asked for — it just won't look sharper than the source."""
+    native = native_quality(data)
+    if native is None:
+        return {"list": ["best", "audio"], "native": None}
+    return {"list": [str(q) for q in QUALITIES] + ["audio"], "native": str(native)}
 
 
 def format_options(quality: str) -> dict:
@@ -289,6 +301,32 @@ def check_disk(needed: int = 0) -> None:
         raise HTTPException(507, "no_space")
 
 
+def upscale(path: Path, height: int, job: Job) -> None:
+    """Re-encodes path to `height` pixels tall with ffmpeg. This doesn't add real detail, it just
+    matches the file to the size a visitor picked when the video's own source is smaller than that."""
+    tmp = path.with_name(f"{path.stem}.up{path.suffix}")
+    proc = subprocess.Popen(
+        [
+            "ffmpeg", "-y", "-i", str(path),
+            "-vf", f"scale=-2:{height}:flags=lanczos",
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+            "-c:a", "copy",
+            str(tmp),
+        ],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    while proc.poll() is None:
+        if job.cancelled:
+            proc.terminate()
+            raise Cancelled()
+        time.sleep(0.3)
+    if proc.returncode != 0 or not tmp.is_file():
+        tmp.unlink(missing_ok=True)
+        raise HTTPException(422, "failed")
+    tmp.replace(path)
+
+
 def run_job(token: str, job: Job) -> None:
     folder = FILES_DIR / token
     try:
@@ -323,6 +361,15 @@ def run_job(token: str, job: Job) -> None:
             file = max(done, key=lambda f: f.stat().st_size)
             final = folder / f"{safe_name(data.get('title') or 'video')}{file.suffix}"
             file.rename(final)
+
+            # The video genuinely only has formats up to `native`: stretch the real download to
+            # the size the visitor picked, rather than silently handing back a smaller file.
+            native = native_quality(data)
+            if job.quality.isdigit() and native is not None and int(job.quality) > native:
+                job.status = "processing"
+                check_disk()
+                upscale(final, int(job.quality), job)
+
             job.name, job.size = final.name, final.stat().st_size
             job.status = "done"
             job.finished = time.time()
@@ -353,13 +400,15 @@ def info(body: InfoRequest) -> dict:
     sweep()
     with YoutubeDL(ydl_options()) as ydl:
         data = fetch_info(ydl, body.url)
+    quality = quality_info(data)
     return {
         "title": data.get("title") or "Video",
         "uploader": data.get("uploader") or data.get("channel") or "",
         "thumbnail": data.get("thumbnail") or "",
         "duration": round(data.get("duration") or 0),
         "platform": platform,
-        "qualities": qualities(data),
+        "qualities": quality["list"],
+        "nativeMax": quality["native"],
     }
 
 

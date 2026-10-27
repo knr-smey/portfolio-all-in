@@ -31,6 +31,16 @@ const filledCount = computed(() => links.value.filter((l) => l.trim()).length)
         :placeholder="text.placeholder"
         :disabled="disabled"
       />
+      <button
+        v-if="links[index]"
+        type="button"
+        class="clear-btn"
+        :disabled="disabled"
+        :aria-label="text.clearLink"
+        @click="links[index] = ''"
+      >
+        ✕
+      </button>
       <span class="row__actions">
         <button type="button" class="btn btn--small" :disabled="disabled" @click="$emit('paste', index)">
           {{ text.paste }}
@@ -108,6 +118,31 @@ const filledCount = computed(() => links.value.filter((l) => l.trim()).length)
 
 .row__input::placeholder {
   color: var(--muted);
+}
+
+.clear-btn {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: color 0.2s, background 0.2s;
+}
+
+.clear-btn:hover {
+  background: var(--surface-2);
+  color: var(--fg);
+}
+
+.clear-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .row__actions {

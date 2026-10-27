@@ -8,6 +8,7 @@ const quality = defineModel<string>('quality', { required: true })
 defineProps<{
   qualities: string[]
   hasAudio: boolean
+  upscaleNote: string // explains how many videos the picked quality would upscale, or '' if none
   label: string // the download button's full label, e.g. "Download 720p MP4" or "Download all 3 (720p MP4)"
 }>()
 defineEmits<{ download: [] }>()
@@ -34,7 +35,8 @@ defineEmits<{ download: [] }>()
           <span v-if="text.badges[q]" class="pill__badge">{{ text.badges[q] }}</span>
         </label>
       </div>
-      <p v-if="Number(quality) > 1080" class="muted">{{ text.highResNote }}</p>
+      <p v-if="upscaleNote" class="muted">{{ upscaleNote }}</p>
+      <p v-else-if="Number(quality) > 1080" class="muted">{{ text.highResNote }}</p>
     </fieldset>
     <p v-else class="muted">{{ text.audioInfo }}</p>
 
@@ -47,12 +49,15 @@ defineEmits<{ download: [] }>()
 
 <style scoped>
 .picker {
-  display: grid;
-  gap: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 18px 28px;
 }
 
 .group {
   display: grid;
+  flex: 0 1 auto;
   gap: 10px;
   min-width: 0;
   margin: 0;

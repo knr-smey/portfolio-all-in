@@ -12,6 +12,7 @@ const {
   quality,
   videoQualities,
   hasAudio,
+  upscaleNote,
   choiceLabel,
   downloadLabel,
   anyPending,
@@ -65,6 +66,7 @@ const {
         v-model:quality="quality"
         :qualities="videoQualities"
         :has-audio="hasAudio"
+        :upscale-note="upscaleNote"
         :label="downloadLabel"
         @download="startAll"
       />

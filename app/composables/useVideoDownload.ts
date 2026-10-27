@@ -19,6 +19,7 @@ export interface VideoInfo {
   duration: number
   platform: string
   qualities: string[]
+  nativeMax: string | null // highest quality this video genuinely has; above it, downloads are upscaled
 }
 
 export interface VideoProgress {
@@ -88,6 +89,19 @@ export function useVideoDownload() {
     return QUALITY_ORDER.filter((q) => set.has(q))
   })
   const hasAudio = computed(() => readyEntries.value.every((e) => e.video!.qualities.includes('audio')))
+
+  function nativeMaxOf(entry: VideoEntry): number | null {
+    const n = entry.video?.nativeMax
+    return n ? Number(n) : null
+  }
+
+  // One line explaining how many of the pending videos will be upscaled at the currently picked quality
+  const upscaleNote = computed(() => {
+    if (kind.value === 'audio' || quality.value === 'best') return ''
+    const count = pendingEntries.value.filter((e) => (nativeMaxOf(e) ?? Infinity) < Number(quality.value)).length
+    return count ? text.upscaleNote(count, pendingEntries.value.length, text.quality(quality.value)) : ''
+  })
+
   const choice = computed(() => (kind.value === 'audio' ? 'audio' : quality.value))
   const choiceLabel = computed(() =>
     kind.value === 'audio' ? text.audioLabel : `${text.quality(quality.value)} MP4`,
@@ -291,6 +305,7 @@ export function useVideoDownload() {
     quality,
     videoQualities,
     hasAudio,
+    upscaleNote,
     choiceLabel,
     downloadLabel,
     anyPending,

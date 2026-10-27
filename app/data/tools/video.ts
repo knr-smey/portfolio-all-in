@@ -7,6 +7,7 @@ export const videoText = {
   submit: (count: number) => (count > 1 ? 'Get videos' : 'Get video'),
   addLink: 'Add another link',
   removeLink: 'Remove link',
+  clearLink: 'Clear link',
   linksHint: (max: number) => `Add up to ${max} links to download them together.`,
   loading: 'Finding the video…',
   supported: 'Works with',
@@ -17,6 +18,10 @@ export const videoText = {
   qualityLabel: 'Quality',
   quality: (q: string) => ({ best: 'Best', '2160': '4K', '1440': '2K' } as Record<string, string>)[q] ?? `${q}p`,
   badges: { '2160': 'UHD', '1440': 'QHD', '1080': 'Full HD', '720': 'HD' } as Record<string, string>,
+  upscaleNote: (count: number, total: number, label: string) =>
+    count === total
+      ? `None of these have ${label} natively, so they’ll be upscaled to fit — they won’t look sharper than their original quality.`
+      : `${count} of ${total} don’t have ${label} natively, so they’ll be upscaled to fit — those won’t look sharper than their original quality.`,
   highResNote: '2K and 4K files are large and use the VP9 format. They play in Chrome, VLC and most phones, but may not open in older apps.',
   audioInfo: 'High quality MP3 (192 kbps), good for music and podcasts.',
   download: (label: string) => `Download ${label}`,
