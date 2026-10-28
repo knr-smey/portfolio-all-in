@@ -12,6 +12,10 @@ defineProps<{ name: ToolIconName }>()
       <circle cx="12" cy="9.5" r="2.5" />
       <path d="M7.5 17a4.5 4.5 0 0 1 9 0" />
     </template>
+    <template v-else-if="name === 'subtitle'">
+      <rect x="3" y="5" width="18" height="14" rx="3" />
+      <path d="M7 14h4M13 14h4M7 10.5h10" />
+    </template>
     <template v-else>
       <rect x="3" y="4" width="18" height="13" rx="3" />
       <path d="m10.5 8 4 2.5-4 2.5zM12 19v2M9 20l3 1.5 3-1.5" />

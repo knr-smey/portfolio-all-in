@@ -5,6 +5,7 @@ import { toolsPageText as text } from '~/data/tools/page'
 const components = {
   'remove-bg': defineAsyncComponent(() => import('~/components/tools/remove-bg/BackgroundRemover.vue')),
   'video-downloader': defineAsyncComponent(() => import('~/components/tools/video/VideoDownloader.vue')),
+  'subtitle-generator': defineAsyncComponent(() => import('~/components/tools/subtitle/SubtitleGenerator.vue')),
 }
 
 const route = useRoute()

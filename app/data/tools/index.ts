@@ -1,7 +1,7 @@
 // The tools list: one entry per tool page (/tools/<slug>). Add a tool here, then register its
 // component in app/pages/tools/[slug].vue.
 
-export type ToolIconName = 'removebg' | 'video'
+export type ToolIconName = 'removebg' | 'video' | 'subtitle'
 
 export interface Tool {
   slug: string
@@ -22,6 +22,12 @@ export const tools: Tool[] = [
     name: 'Video downloader',
     description: 'Paste a link from TikTok, YouTube or Facebook, then download the video or its audio.',
     icon: 'video',
+  },
+  {
+    slug: 'subtitle-generator',
+    name: 'Subtitle generator',
+    description: 'Drop a video with voiceover and generate timed subtitles in Khmer and other languages.',
+    icon: 'subtitle',
   },
 ]
 
