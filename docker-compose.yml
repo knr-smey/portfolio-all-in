@@ -1,16 +1,33 @@
-# The Python backend for the tools. Start it with `npm run api` (or `docker compose up -d --build`).
-# It restarts by itself whenever Docker Desktop is running.
 services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runner
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: 3000
+      HOST: "0.0.0.0"
+      NODE_ENV: production
+      NUXT_PUBLIC_TOOLS_API: ${NUXT_PUBLIC_TOOLS_API:-http://localhost:8000}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      CONTACT_TO_EMAIL: ${CONTACT_TO_EMAIL:-}
+      CONTACT_FROM_EMAIL: ${CONTACT_FROM_EMAIL:-}
+    depends_on:
+      backend-tool-api:
+        condition: service_started
+    restart: unless-stopped
+
   backend-tool-api:
-    build: ./backend-tool-api
+    build:
+      context: ./backend-tool-api
+      dockerfile: Dockerfile
     ports:
       - "8000:8000"
     environment:
-      ALLOWED_ORIGINS: http://localhost:3000,https://raksmey.dev
-      # Video downloader. Optional limits (0 = none): MAX_DURATION_MIN, MAX_FILESIZE_MB.
-      # Downloads stop below MIN_FREE_DISK_MB of free disk.
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000,https://raksmey.dev}
       MIN_FREE_DISK_MB: 1024
     volumes:
-      # Put cookies.txt here when YouTube says "confirm you're not a bot" (see README). Not in git.
       - ./backend-tool-api/secrets:/app/secrets
     restart: unless-stopped

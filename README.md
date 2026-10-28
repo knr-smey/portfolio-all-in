@@ -2,7 +2,36 @@
 
 Nuxt 4 + Three.js (TresJS) + GSAP. See `docs/build-guide.md` for the step-by-step plan and `CLAUDE.md` for project rules.
 
-## Run it
+## Run with Docker (Frontend + Backend)
+
+You can run both the Nuxt frontend and Python backend together using Docker (no local Node.js or Python required):
+
+```bash
+# Start both frontend and backend
+docker compose up -d --build
+
+# View logs
+docker compose logs -f
+
+# Stop both services
+docker compose down
+```
+
+Once started:
+- **Frontend**: http://localhost:3000
+- **Backend API**: http://localhost:8000
+
+### Live Development with Docker (Hot Reloading)
+
+If you want live code changes reflected inside the containers without rebuilding:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+```
+
+---
+
+## Run Locally without Docker (Native)
 
 ```bash
 npm install
@@ -14,23 +43,21 @@ npx nuxt typecheck # TypeScript check
 
 Copy `.env.example` to `.env` and add your Resend key so the contact form can send email.
 
-## Tools API (Docker)
+## Tools API (Docker Only)
 
-The background remover and video downloader use one small Python app in `backend-tool-api/`, run in Docker (no Python install needed, just Docker Desktop). Local URL: http://localhost:8000
+If you are running the frontend locally with `npm run dev` and only want the Python tools API in Docker:
+
+```bash
+npm run api        # starts only backend-tool-api
+npm run api:logs   # watch its logs
+npm run api:stop   # stop it
+```
 
 | File | What |
 | --- | --- |
 | `backend-tool-api/main.py` | The app: CORS + both tools |
 | `backend-tool-api/remove_bg.py` | Background remover, `POST /remove-bg` (OpenCV, no AI model) |
 | `backend-tool-api/video_dl.py` | Video downloader, `/video/...` (yt-dlp + ffmpeg) |
-
-```bash
-npm run api        # build + start (run again after changing a .py file)
-npm run api:logs   # watch its logs
-npm run api:stop   # stop it
-```
-
-It restarts by itself whenever Docker Desktop is running, so after the first `npm run api` you only need `npm run dev`.
 
 ### Deploy the API (Render)
 
@@ -79,7 +106,9 @@ my-portfolio/
 ├── public/                   Images and icons served as-is
 ├── backend-tool-api/         Python backend for the tools (see "Tools API" above)
 ├── docs/                     Build guide (architecture.md stays local, not in git)
-├── docker-compose.yml        Runs backend-tool-api locally (npm run api)
+├── Dockerfile                Multi-stage Dockerfile for Nuxt frontend
+├── docker-compose.yml        Runs both frontend & backend together
+├── docker-compose.dev.yml    Live development override with hot-reloading
 └── render.yaml               Optional: deploy backend-tool-api on Render
 ```
 

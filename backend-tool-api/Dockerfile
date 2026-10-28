@@ -8,7 +8,7 @@ COPY --from=denoland/deno:bin-2.4.5 /deno /usr/local/bin/deno
 
 WORKDIR /app
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir --retries 5 --timeout 60 -r requirements.txt
 COPY *.py .
 
 ENV PORT=8000
