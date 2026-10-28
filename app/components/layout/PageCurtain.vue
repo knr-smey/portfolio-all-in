@@ -1,11 +1,11 @@
 <script setup lang="ts">
-// Covers the screen while moving between pages, so the scroll jump (to the top, or back to the
-// saved position) happens out of sight. Scroll handling itself lives in app/router.options.ts.
+// Covers the screen while moving between pages, so the scroll jump happens out of sight.
+// Scroll handling itself lives in app/router.options.ts.
 import { site } from '~/data/site'
 
-const COVER_MS = 450
-const REVEAL_MS = 600
-const FAILSAFE_MS = 4000
+const COVER_MS = 220
+const REVEAL_MS = 280
+const FAILSAFE_MS = 2500
 
 const state = ref<'idle' | 'covering' | 'covered' | 'revealing'>('idle')
 const router = useRouter()
@@ -41,7 +41,7 @@ const removeAfter = router.afterEach((_to, _from, failure) => {
 
 // New page has rendered (and scroll has been restored): lift the curtain
 const removeHook = nuxtApp.hook('page:finish', () => {
-  if (state.value === 'covered') setTimeout(reveal, 120)
+  if (state.value === 'covered') setTimeout(reveal, 60)
 })
 
 onMounted(() => (ready = true))
@@ -81,7 +81,7 @@ onBeforeUnmount(() => {
   background: #0b0d16;
   box-shadow: 0 -30px 80px rgb(0 0 0 / 0.5);
   transform: translateY(100%);
-  transition: transform 0.45s cubic-bezier(0.7, 0, 0.3, 1), border-radius 0.45s;
+  transition: transform 0.22s cubic-bezier(0.7, 0, 0.3, 1), border-radius 0.22s;
 }
 
 /* Slide up from the bottom to cover… */
@@ -95,7 +95,7 @@ onBeforeUnmount(() => {
 .is-revealing .curtain__panel {
   transform: translateY(-100%);
   border-radius: 0 0 28px 28px;
-  transition-duration: 0.6s;
+  transition-duration: 0.28s;
 }
 
 .curtain__name {

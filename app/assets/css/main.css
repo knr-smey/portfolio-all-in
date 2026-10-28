@@ -37,6 +37,10 @@
   --success: #5ee6a0;
   --danger: #ff9e9e;
 
+  /* macOS Cursors */
+  --cursor-mac: url('/cursors/mac-default.svg') 2 3, default;
+  --cursor-mac-pointer: url('/cursors/mac-pointer.svg') 8 2, pointer;
+
   color-scheme: dark;
 }
 
@@ -95,6 +99,7 @@
 html {
   -webkit-text-size-adjust: 100%;
   overflow-x: clip;
+  cursor: var(--cursor-mac);
 }
 
 body {
@@ -106,6 +111,7 @@ body {
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
+  cursor: var(--cursor-mac);
 }
 
 /* Background: grid lines that fade out toward the edges, plus soft colour glows.
@@ -124,22 +130,14 @@ body::before {
     linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
     linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
   background-size: var(--grid-size) var(--grid-size);
-  background-position: center top;
-  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 0%, #000 30%, transparent 100%);
-  mask-image: radial-gradient(ellipse 80% 70% at 50% 0%, #000 30%, transparent 100%);
+  mask-image: radial-gradient(ellipse at 50% 30%, black 20%, transparent 75%);
 }
 
 body::after {
   background:
-    radial-gradient(ellipse 50% 40% at 50% -5%, var(--glow-1), transparent 70%),
-    radial-gradient(ellipse 35% 35% at 85% 30%, var(--glow-2), transparent 70%),
-    radial-gradient(ellipse 30% 30% at 10% 60%, var(--glow-3), transparent 70%);
-}
-
-/* App content sits above the background and the fixed 3D canvas (teleported to body) */
-#__nuxt {
-  position: relative;
-  z-index: 1;
+    radial-gradient(circle at 15% 15%, var(--glow-1), transparent 45%),
+    radial-gradient(circle at 85% 25%, var(--glow-2), transparent 45%),
+    radial-gradient(circle at 50% 80%, var(--glow-3), transparent 55%);
 }
 
 img,
@@ -163,7 +161,21 @@ select {
 }
 
 button {
-  cursor: pointer;
+  cursor: var(--cursor-mac-pointer);
+}
+
+a,
+button,
+summary,
+[role='button'],
+.btn,
+.card,
+.card--clickable,
+input[type='submit'],
+input[type='button'],
+input[type='reset'],
+select {
+  cursor: var(--cursor-mac-pointer);
 }
 
 a {
@@ -264,6 +276,7 @@ p {
   color: var(--fg);
   font-weight: 600;
   text-decoration: none;
+  cursor: var(--cursor-mac-pointer);
   transition: background 0.2s, border-color 0.2s, color 0.2s;
 }
 
@@ -328,6 +341,7 @@ p {
   background: var(--surface-2);
   border: 1px solid var(--line);
   border-radius: 12px;
+  cursor: text;
 }
 
 .input:focus-visible {

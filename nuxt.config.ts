@@ -1,11 +1,13 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+/// <reference types="node" />
+import { defineNuxtConfig } from 'nuxt/config'
 import { projects } from './app/data/projects'
 import { site } from './app/data/site'
 import { tools } from './app/data/tools'
 
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
-  devtools: { enabled: true },
+  devtools: { enabled: false },
 
   modules: ['@tresjs/nuxt', '@nuxt/fonts', '@nuxt/image', '@nuxtjs/sitemap', '@nuxtjs/robots'],
 
@@ -15,11 +17,14 @@ export default defineNuxtConfig({
     name: site.name,
   },
 
-  // Google Fonts are downloaded at build time and served from this site (faster, no render-blocking CSS)
+  // Google Fonts are downloaded at build time and served from this site.
+  // Preload only critical above-the-fold weights to eliminate render-blocking network contention.
   fonts: {
     families: [
-      { name: 'Unbounded', provider: 'google', weights: [400, 600, 800], preload: true },
-      { name: 'Manrope', provider: 'google', weights: [400, 500, 600, 700], preload: true },
+      { name: 'Unbounded', provider: 'google', weights: [400, 600] },
+      { name: 'Unbounded', provider: 'google', weights: [800], preload: true },
+      { name: 'Manrope', provider: 'google', weights: [400, 600], preload: true },
+      { name: 'Manrope', provider: 'google', weights: [500, 700] },
       { name: 'JetBrains Mono', provider: 'google', weights: [400, 500] },
     ],
     defaults: { subsets: ['latin'] },
@@ -30,9 +35,20 @@ export default defineNuxtConfig({
     quality: 80,
   },
 
+  nitro: {
+    compressPublicAssets: true,
+  },
+
+  routeRules: {
+    '/_nuxt/**': { headers: { 'cache-control': 'public, max-age=31536000, immutable' } },
+    '/cursors/**': { headers: { 'cache-control': 'public, max-age=31536000, immutable' } },
+    '/images/**': { headers: { 'cache-control': 'public, max-age=86400, stale-while-revalidate=604800' } },
+    '/favicon*': { headers: { 'cache-control': 'public, max-age=86400' } },
+  },
+
   sitemap: {
     urls: [...projects.map((p) => `/work/${p.slug}`), ...tools.map((t) => `/tools/${t.slug}`)],
-  },
+  },1
 
   css: ['~/assets/css/main.css'],
 

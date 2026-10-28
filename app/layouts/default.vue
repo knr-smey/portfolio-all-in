@@ -11,9 +11,6 @@ import { site } from '~/data/site'
     </main>
     <AppFooter />
     <ToastHost />
-    <ClientOnly>
-      <CustomCursor />
-    </ClientOnly>
   </div>
 </template>
 
