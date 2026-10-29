@@ -48,7 +48,7 @@ export default defineNuxtConfig({
 
   sitemap: {
     urls: [...projects.map((p) => `/work/${p.slug}`), ...tools.map((t) => `/tools/${t.slug}`)],
-  },1
+  },
 
   css: ['~/assets/css/main.css'],
 
