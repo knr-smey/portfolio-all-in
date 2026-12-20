@@ -30,7 +30,7 @@ async function submit() {
 </script>
 
 <template>
-  <form class="form card" novalidate @submit.prevent="submit">
+  <form class="form" novalidate @submit.prevent="submit">
     <div class="row">
       <div class="field">
         <label for="contact-name">{{ text.name }}</label>
@@ -98,21 +98,19 @@ async function submit() {
 <style scoped>
 .form {
   display: grid;
+  align-content: start;
   gap: 20px;
-  max-width: 760px;
-  margin-top: 40px;
-  padding: clamp(20px, 4vw, 32px);
 }
 
 .row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   gap: 20px;
 }
 
 textarea.input {
   resize: vertical;
-  min-height: 140px;
+  min-height: 160px;
 }
 
 .input[aria-invalid='true'] {
@@ -120,8 +118,7 @@ textarea.input {
 }
 
 .error {
-  color: var(--danger);
-  font-size: 0.9rem;
+  font-size: 0.875rem;
 }
 
 .success {
@@ -142,5 +139,6 @@ textarea.input {
   flex-wrap: wrap;
   align-items: center;
   gap: 12px 20px;
+  margin-top: 4px;
 }
 </style>

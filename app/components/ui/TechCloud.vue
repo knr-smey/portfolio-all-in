@@ -3,32 +3,19 @@ import { techStack } from '~/data/techStack'
 
 defineProps<{ label: string }>()
 
-// Fixed "random" offsets (same on server and client) so the tiles look scattered and float out of sync
-const tiles = techStack.map((tech, i) => ({
-  ...tech,
-  hover: tech.color ?? `#${tech.icon.hex}`,
-  offset: `${((i * 37) % 5) - 2}`,
-  delay: `${-((i * 0.53) % 3).toFixed(2)}s`,
-  duration: `${(3 + ((i * 7) % 5) * 0.4).toFixed(1)}s`,
-}))
+const tiles = techStack.map((tech) => ({ ...tech, brand: tech.color ?? `#${tech.icon.hex}` }))
 </script>
 
 <template>
   <div class="tech">
     <p class="eyebrow">{{ label }}</p>
-    <ul class="tech__cloud">
-      <li
-        v-for="tile in tiles"
-        :key="tile.name"
-        class="tile"
-        :style="{ '--brand': tile.hover, '--offset': tile.offset, '--delay': tile.delay, '--duration': tile.duration }"
-        :title="tile.name"
-      >
+    <ul class="tech__list">
+      <li v-for="tile in tiles" :key="tile.name" class="tile" :style="{ '--brand': tile.brand }" :title="tile.name">
         <svg
           v-if="'stroke' in tile.icon"
           viewBox="0 0 24 24"
-          width="26"
-          height="26"
+          width="22"
+          height="22"
           fill="none"
           stroke="currentColor"
           stroke-width="1.8"
@@ -38,7 +25,7 @@ const tiles = techStack.map((tech, i) => ({
         >
           <path :d="tile.icon.path" />
         </svg>
-        <svg v-else viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+        <svg v-else viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
           <path :d="tile.icon.path" fill="currentColor" />
         </svg>
         <span class="visually-hidden">{{ tile.name }}</span>
@@ -50,64 +37,39 @@ const tiles = techStack.map((tech, i) => ({
 <style scoped>
 .tech {
   display: grid;
-  gap: 16px;
-  margin-top: 16px;
+  gap: 20px;
+  margin-top: clamp(48px, 8vw, 72px);
 }
 
-.tech__cloud {
+.tech__list {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px;
-  padding: 8px 0 12px;
+  gap: 10px;
+  padding: 0;
   list-style: none;
 }
 
 .tile {
   display: grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
+  width: 52px;
+  height: 52px;
   border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--surface);
+  border-radius: var(--radius-sm);
   color: var(--muted);
-  translate: 0 calc(var(--offset) * 5px);
-  animation: float var(--duration) ease-in-out var(--delay) infinite alternate;
-  transition: color 0.25s, border-color 0.25s, box-shadow 0.25s, scale 0.25s;
+  transition: color 0.2s, border-color 0.2s;
   cursor: default;
 }
 
 .tile:hover {
   color: var(--brand);
-  border-color: color-mix(in srgb, var(--brand) 60%, transparent);
-  box-shadow: 0 0 24px color-mix(in srgb, var(--brand) 35%, transparent);
-  scale: 1.12;
-}
-
-@keyframes float {
-  from {
-    transform: translateY(-5px) rotate(-2deg);
-  }
-  to {
-    transform: translateY(5px) rotate(2deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tile {
-    animation: none;
-  }
+  border-color: var(--muted);
 }
 
 @media (max-width: 419px) {
-  .tech__cloud {
-    gap: 10px;
-  }
-
   .tile {
-    width: 48px;
-    height: 48px;
-    border-radius: 14px;
+    width: 46px;
+    height: 46px;
   }
 }
 </style>

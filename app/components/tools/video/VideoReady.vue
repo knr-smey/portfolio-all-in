@@ -28,9 +28,9 @@ defineEmits<{ other: [] }>()
   grid-template-columns: auto minmax(0, 1fr);
   gap: 12px 14px;
   padding: 16px;
-  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line));
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--accent) 6%, var(--surface-2));
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
 }
 
 .done__check {
@@ -39,7 +39,7 @@ defineEmits<{ other: [] }>()
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--success);
   color: var(--bg);
   font-weight: 700;
 }

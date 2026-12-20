@@ -102,9 +102,9 @@ const emit = defineEmits<{
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 12px;
-  background: var(--surface-2);
-  color: var(--accent);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--fg);
 }
 
 .file__text {

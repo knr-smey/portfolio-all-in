@@ -10,47 +10,49 @@ defineProps<{ tool: Tool; headingLevel?: 'h2' | 'h3' }>()
     <span class="tool__icon"><ToolIcon :name="tool.icon" /></span>
     <component :is="headingLevel ?? 'h3'" class="tool__name">{{ tool.name }}</component>
     <p class="tool__desc">{{ tool.description }}</p>
-    <span class="tool__more">{{ sections.tools.cardLink }} →</span>
+    <span class="text-link tool__more">{{ sections.tools.cardLink }} <span aria-hidden="true">→</span></span>
   </NuxtLink>
 </template>
 
 <style scoped>
 .tool {
   display: grid;
-  align-content: start;
-  gap: 12px;
-  padding: 24px;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 10px;
+  padding: 28px;
   text-decoration: none;
-  transition: border-color 0.3s, transform 0.3s, background 0.3s;
+  transition: border-color 0.2s;
 }
 
 .tool:hover {
-  border-color: color-mix(in srgb, var(--violet) 50%, transparent);
-  background: var(--surface-2);
-  transform: translateY(-4px);
+  border-color: var(--muted);
 }
 
 .tool__icon {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-  background: var(--surface-2);
-  color: var(--violet);
+  width: 44px;
+  height: 44px;
+  margin-bottom: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--fg);
 }
 
 .tool__name {
-  font-size: 1.15rem;
+  font-size: 1.05rem;
 }
 
 .tool__desc {
   color: var(--muted);
+  font-size: 0.95rem;
 }
 
 .tool__more {
-  margin-top: 4px;
-  font-weight: 600;
-  color: var(--violet);
+  margin-top: 12px;
+}
+
+.tool:hover .tool__more span {
+  transform: translateX(3px);
 }
 </style>

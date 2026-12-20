@@ -102,7 +102,7 @@ function onDrop(e: DragEvent) {
   justify-items: center;
   gap: 8px;
   padding: clamp(40px, 8vw, 80px) 24px;
-  border: 2px dashed var(--line);
+  border: 1px dashed var(--muted);
   border-radius: var(--radius);
   background: var(--surface);
   text-align: center;
@@ -112,8 +112,8 @@ function onDrop(e: DragEvent) {
 
 .drop:hover,
 .drop.is-dragging {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+  border-color: var(--fg);
+  background: var(--surface-2);
 }
 
 .drop:focus-within {
@@ -127,14 +127,14 @@ function onDrop(e: DragEvent) {
   width: 64px;
   height: 64px;
   margin-bottom: 8px;
-  border-radius: 18px;
-  background: var(--surface-2);
-  color: var(--accent);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--fg);
 }
 
 .drop__title {
   font-family: var(--font-display);
-  font-size: 1.3rem;
+  font-size: 1.15rem;
   font-weight: 600;
 }
 
@@ -162,7 +162,7 @@ function onDrop(e: DragEvent) {
   width: 100%;
   padding: 14px 16px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--radius-sm);
   background: var(--surface);
   text-align: left;
   cursor: pointer;
@@ -171,8 +171,7 @@ function onDrop(e: DragEvent) {
 
 .source:hover,
 .source:focus-within {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+  border-color: var(--muted);
 }
 
 .source:focus-within {
@@ -190,9 +189,9 @@ function onDrop(e: DragEvent) {
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 12px;
-  background: var(--surface-2);
-  color: var(--accent);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--fg);
 }
 
 .source__text {

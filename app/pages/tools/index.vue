@@ -12,8 +12,10 @@ useSeoMeta({
 
 <template>
   <section class="tools-page">
-    <h1 class="title">{{ text.title }}</h1>
-    <p class="intro">{{ text.intro }}</p>
+    <header class="head">
+      <h1 class="page-title">{{ text.title }}</h1>
+      <p class="lead">{{ text.intro }}</p>
+    </header>
     <div class="grid">
       <ToolCard v-for="tool in tools" :key="tool.slug" :tool="tool" heading-level="h2" />
     </div>
@@ -22,24 +24,19 @@ useSeoMeta({
 
 <style scoped>
 .tools-page {
-  padding-block: 48px 96px;
+  padding-block: clamp(40px, 8vw, 80px) 112px;
 }
 
-.title {
-  font-size: clamp(2.4rem, 8vw, 4.5rem);
-  font-weight: 800;
-}
-
-.intro {
-  max-width: 600px;
-  margin-block: 16px 40px;
-  color: var(--muted);
-  font-size: 1.1rem;
+.head {
+  display: grid;
+  gap: 16px;
+  max-width: 640px;
+  margin-bottom: clamp(40px, 6vw, 64px);
 }
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 16px;
 }
 </style>

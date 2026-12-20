@@ -110,7 +110,6 @@ const marks = computed(() => {
   z-index: 2;
   width: 2px;
   background: var(--warm);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--warm) 70%, transparent);
   pointer-events: none;
 }
 

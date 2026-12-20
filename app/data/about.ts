@@ -38,7 +38,7 @@ export const about = {
   experienceTitle: 'Experience',
   experience: [
     {
-      period: '2025 — Now',
+      period: '2025 — 2026',
       title: 'Vice Director',
       place: 'ETEC Center · Phnom Penh',
       highlights: [

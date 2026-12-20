@@ -94,7 +94,7 @@ watch(() => props.video.thumbnail, () => (failed.value = false))
   bottom: 10px;
   padding: 3px 9px;
   border-radius: 8px;
-  background: rgb(12 14 24 / 0.75);
+  background: var(--overlay);
   color: #fff;
   font-family: var(--font-mono);
   font-size: 0.75rem;
@@ -113,7 +113,6 @@ watch(() => props.video.thumbnail, () => (failed.value = false))
 
 .ring svg {
   transform: rotate(-90deg);
-  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 50%, transparent));
 }
 
 .ring__track {

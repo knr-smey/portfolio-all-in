@@ -1,12 +1,22 @@
 <script setup lang="ts">
+import type { Component } from 'vue'
 import { findTool } from '~/data/tools'
-import { toolsPageText as text } from '~/data/tools/page'
+import ToolSkeleton from '~/components/tools/ToolSkeleton.vue'
+
+// Each tool's code loads on its own. On a slow connection the page opens straight away with a
+// skeleton while the tool downloads; the delay keeps it from flashing when the code arrives quickly.
+// suspensible: false stops Nuxt from holding the whole page back until the tool has loaded.
+const lazyTool = (loader: () => Promise<Component>) =>
+  defineAsyncComponent({ loader, loadingComponent: ToolSkeleton, delay: 200, suspensible: false })
 
 const components = {
-  'remove-bg': defineAsyncComponent(() => import('~/components/tools/remove-bg/BackgroundRemover.vue')),
-  'video-downloader': defineAsyncComponent(() => import('~/components/tools/video/VideoDownloader.vue')),
-  'subtitle-generator': defineAsyncComponent(() => import('~/components/tools/subtitle/SubtitleGenerator.vue')),
+  'remove-bg': lazyTool(() => import('~/components/tools/remove-bg/BackgroundRemover.vue')),
+  'video-downloader': lazyTool(() => import('~/components/tools/video/VideoDownloader.vue')),
+  'subtitle-generator': lazyTool(() => import('~/components/tools/subtitle/SubtitleGenerator.vue')),
 }
+
+// Own full-screen layout: no site nav or footer, only Back and the tool
+definePageMeta({ layout: 'tool' })
 
 const route = useRoute()
 const found = findTool(String(route.params.slug))
@@ -27,22 +37,14 @@ useSeoMeta({
   ogDescription: tool.description,
   twitterCard: 'summary_large_image',
 })
-
-const { show } = useToast()
-async function copyLink() {
-  if (await copyText(window.location.href)) show(text.linkCopied)
-}
 </script>
 
 <template>
-  <section class="tool-page">
-    <NuxtLink to="/tools" class="back">{{ text.back }}</NuxtLink>
+  <ToolBar :name="tool.name" />
+  <section class="container tool-page">
     <header class="head">
-      <div>
-        <h1 class="title">{{ tool.name }}</h1>
-        <p class="desc">{{ tool.description }}</p>
-      </div>
-      <button type="button" class="btn" @click="copyLink">{{ text.copyLink }}</button>
+      <h1 class="head__title">{{ tool.name }}</h1>
+      <p class="muted">{{ tool.description }}</p>
     </header>
     <component :is="component" />
   </section>
@@ -50,37 +52,18 @@ async function copyLink() {
 
 <style scoped>
 .tool-page {
-  padding-block: 32px 96px;
-}
-
-.back {
-  display: inline-block;
-  margin-bottom: 32px;
-  color: var(--muted);
-  text-decoration: none;
-}
-
-.back:hover {
-  color: var(--fg);
+  display: grid;
+  gap: 28px;
+  padding-top: clamp(28px, 5vw, 48px);
 }
 
 .head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 16px 24px;
-  margin-bottom: 32px;
+  display: grid;
+  gap: 8px;
+  max-width: 640px;
 }
 
-.title {
-  font-size: clamp(2rem, 6vw, 3.4rem);
-  font-weight: 800;
-}
-
-.desc {
-  max-width: 560px;
-  margin-top: 8px;
-  color: var(--muted);
+.head__title {
+  font-size: clamp(1.5rem, 4vw, 2rem);
 }
 </style>

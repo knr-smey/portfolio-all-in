@@ -66,7 +66,7 @@ const stats = computed(() => {
   padding: 18px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 7%, var(--surface-2)), var(--surface-2));
+  background: var(--surface-2);
 }
 
 .progress__head,
@@ -89,13 +89,11 @@ const stats = computed(() => {
   height: 8px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent);
-  animation: beat 1.4s ease-out infinite;
 }
 
 .progress__percent {
   min-width: 4ch;
-  color: var(--accent);
+  color: var(--fg);
   font-family: var(--font-display);
   font-size: clamp(1.6rem, 4vw, 2.1rem);
   font-weight: 700;
@@ -107,31 +105,19 @@ const stats = computed(() => {
 .bar {
   position: relative;
   overflow: hidden;
-  height: 12px;
+  height: 8px;
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--line) 70%, transparent);
-  box-shadow: inset 0 1px 2px var(--shadow);
+  background: var(--line);
 }
 
 .bar__fill {
   position: absolute;
   inset: 0 auto 0 0;
   overflow: hidden;
-  min-width: 12px;
+  min-width: 8px;
   border-radius: inherit;
   background: var(--accent);
-  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 55%, transparent);
   transition: width 0.5s ease;
-}
-
-/* A soft light sweeping along the filled part */
-.bar__fill::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.45), transparent);
-  transform: translateX(-100%);
-  animation: shine 1.6s ease-in-out infinite;
 }
 
 .bar.is-indeterminate .bar__fill {
@@ -152,7 +138,7 @@ const stats = computed(() => {
   min-width: 0;
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--surface);
 }
 
@@ -213,21 +199,6 @@ const stats = computed(() => {
   }
 }
 
-@keyframes shine {
-  to {
-    transform: translateX(100%);
-  }
-}
-
-@keyframes beat {
-  70% {
-    box-shadow: 0 0 0 8px transparent;
-  }
-  100% {
-    box-shadow: 0 0 0 0 transparent;
-  }
-}
-
 /* Small phones: size gets its own row so "120.4 MB / 268 MB" isn't cut off */
 @media (max-width: 479px) {
   .stats {
@@ -240,9 +211,7 @@ const stats = computed(() => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bar.is-indeterminate .bar__fill,
-  .bar__fill::after,
-  .progress__dot {
+  .bar.is-indeterminate .bar__fill {
     animation: none;
   }
 

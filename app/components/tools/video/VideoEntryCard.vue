@@ -136,8 +136,8 @@ defineEmits<{ retry: []; remove: []; cancel: []; other: [] }>()
 .meta__platform {
   padding: 3px 10px;
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
-  color: var(--accent);
+  border: 1px solid var(--line);
+  color: var(--muted);
   font-family: var(--font-mono);
   font-size: 0.75rem;
 }

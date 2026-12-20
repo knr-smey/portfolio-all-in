@@ -95,14 +95,12 @@ const filledCount = computed(() => links.value.filter((l) => l.trim()).length)
 
 .row:focus-within {
   border-color: var(--accent);
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 
 .row__icon {
   display: grid;
   flex: none;
-  color: var(--accent);
+  color: var(--muted);
 }
 
 .row__input {

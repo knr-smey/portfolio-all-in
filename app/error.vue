@@ -12,8 +12,8 @@ useSeoMeta({ title: () => `${notFound.value ? text.notFoundTitle : text.genericT
   <NuxtLayout>
     <section class="error">
       <p class="eyebrow">{{ error.statusCode }}</p>
-      <h1 class="error__title">{{ notFound ? text.notFoundTitle : text.genericTitle }}</h1>
-      <p class="error__body">{{ notFound ? text.notFoundBody : error.statusMessage }}</p>
+      <h1 class="page-title">{{ notFound ? text.notFoundTitle : text.genericTitle }}</h1>
+      <p class="lead">{{ notFound ? text.notFoundBody : error.statusMessage }}</p>
       <button type="button" class="btn btn--primary" @click="clearError({ redirect: '/' })">{{ text.home }}</button>
     </section>
   </NuxtLayout>
@@ -24,15 +24,10 @@ useSeoMeta({ title: () => `${notFound.value ? text.notFoundTitle : text.genericT
   display: grid;
   justify-items: start;
   gap: 16px;
-  padding-block: 120px;
+  padding-block: clamp(80px, 14vw, 160px);
 }
 
-.error__title {
-  font-size: clamp(2rem, 7vw, 4rem);
-  font-weight: 800;
-}
-
-.error__body {
-  color: var(--muted);
+.error .btn {
+  margin-top: 8px;
 }
 </style>

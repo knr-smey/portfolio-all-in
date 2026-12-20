@@ -12,61 +12,89 @@ async function copyEmail() {
 
 <template>
   <section id="contact" class="section contact" aria-labelledby="contact-title">
-    <p class="eyebrow" data-reveal>{{ text.eyebrow }}</p>
-    <h2 id="contact-title" class="contact__title" data-reveal>{{ text.title }}</h2>
+    <div class="contact__info" data-reveal>
+      <p class="eyebrow">{{ text.eyebrow }}</p>
+      <h2 id="contact-title" class="section-title">{{ text.title }}</h2>
 
-    <div class="contact__email" data-reveal>
-      <span class="eyebrow">{{ text.emailLabel }}</span>
-      <a :href="`mailto:${profile.email}`" class="contact__address">{{ profile.email }}</a>
-      <button type="button" class="btn btn--small" @click="copyEmail">{{ text.copyEmail }}</button>
+      <div class="contact__email">
+        <span class="muted">{{ text.emailLabel }}</span>
+        <a :href="`mailto:${profile.email}`" class="contact__address">{{ profile.email }}</a>
+        <button type="button" class="btn btn--small" @click="copyEmail">{{ text.copyEmail }}</button>
+      </div>
+
+      <nav :aria-label="text.socialsLabel">
+        <ul class="socials">
+          <li v-for="social in profile.socials" :key="social.label">
+            <a :href="social.href" target="_blank" rel="noopener noreferrer">{{ social.label }} ↗</a>
+          </li>
+        </ul>
+      </nav>
     </div>
-
-    <nav :aria-label="text.socialsLabel" data-reveal>
-      <ul class="socials">
-        <li v-for="social in profile.socials" :key="social.label">
-          <a :href="social.href" target="_blank" rel="noopener noreferrer" class="btn btn--small">{{ social.label }} ↗</a>
-        </li>
-      </ul>
-    </nav>
 
     <ContactForm data-reveal />
   </section>
 </template>
 
 <style scoped>
-.contact__title {
-  max-width: 820px;
-  margin-block: 8px 40px;
-  font-size: clamp(2rem, 6vw, 4rem);
-  font-weight: 800;
+.contact {
+  display: grid;
+  gap: 56px;
+}
+
+.contact__info {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 12px;
 }
 
 .contact__email {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 16px;
-  margin-bottom: 32px;
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin-top: 24px;
 }
 
 .contact__address {
   font-family: var(--font-display);
-  font-size: clamp(1.1rem, 4vw, 1.6rem);
-  user-select: all;
-  text-decoration-color: var(--line);
-  text-underline-offset: 6px;
+  font-size: clamp(1.05rem, 3vw, 1.35rem);
+  text-decoration: none;
   overflow-wrap: anywhere;
+  transition: color 0.2s;
 }
 
 .contact__address:hover {
-  text-decoration-color: var(--accent);
+  color: var(--accent);
+}
+
+.contact__email .btn {
+  margin-top: 8px;
 }
 
 .socials {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px 24px;
+  margin-top: 24px;
   padding: 0;
   list-style: none;
+}
+
+.socials a {
+  color: var(--muted);
+  font-size: 0.95rem;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.socials a:hover {
+  color: var(--fg);
+}
+
+@media (min-width: 820px) {
+  .contact {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: clamp(40px, 6vw, 80px);
+  }
 }
 </style>

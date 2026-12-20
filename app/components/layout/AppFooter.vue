@@ -8,18 +8,16 @@ const year = new Date().getFullYear()
   <footer class="footer">
     <div class="container footer__inner">
       <p>© {{ year }} {{ site.name }}</p>
-      <p>{{ site.footer.builtWith }}</p>
     </div>
   </footer>
 </template>
 
 <style scoped>
 .footer {
-  position: relative;
   border-top: 1px solid var(--line);
-  padding-block: 28px calc(28px + env(safe-area-inset-bottom));
+  padding-block: 32px calc(32px + env(safe-area-inset-bottom));
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: 0.875rem;
 }
 
 .footer__inner {

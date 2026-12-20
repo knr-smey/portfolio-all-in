@@ -34,44 +34,38 @@ const blocks = [
 
 <template>
   <article class="case" :style="{ '--case-accent-base': project.accent }">
-    <NuxtLink to="/#work" class="back">{{ text.back }}</NuxtLink>
+    <NuxtLink to="/#work" class="back-link">{{ text.back }}</NuxtLink>
 
     <header class="case__header">
-      <div>
-        <p class="eyebrow">{{ project.year }}</p>
-        <h1 class="case__title">{{ project.title }}</h1>
-      </div>
-      <div class="case__intro">
-        <p class="case__summary">{{ project.summary }}</p>
-        <div v-if="project.url || project.repo" class="case__links">
-          <a v-if="project.url" :href="project.url" class="btn btn--primary" target="_blank" rel="noopener noreferrer">
-            {{ text.visit }} ↗
-          </a>
-          <a v-if="project.repo" :href="project.repo" class="btn" :class="{ 'btn--primary': !project.url }" target="_blank" rel="noopener noreferrer">
-            {{ text.repo }} ↗
-          </a>
-        </div>
-        <ul class="case__tags" aria-label="Tags">
-          <li v-for="tag in project.tags" :key="tag" class="tag">{{ tag }}</li>
-        </ul>
+      <p class="eyebrow">{{ project.year }}</p>
+      <h1 class="page-title">{{ project.title }}</h1>
+      <p class="lead case__summary">{{ project.summary }}</p>
+      <p class="case__tags"><span class="visually-hidden">{{ text.tags }}: </span>{{ project.tags.join(' · ') }}</p>
+      <div v-if="project.url || project.repo" class="case__links">
+        <a v-if="project.url" :href="project.url" class="btn btn--primary" target="_blank" rel="noopener noreferrer">
+          {{ text.visit }} ↗
+        </a>
+        <a v-if="project.repo" :href="project.repo" class="btn" :class="{ 'btn--primary': !project.url }" target="_blank" rel="noopener noreferrer">
+          {{ text.repo }} ↗
+        </a>
       </div>
     </header>
 
-    <ProjectShowcase :title="project.title" :screens="screens" :url="(project.url ?? project.repo)?.replace(/^https?:\/\//, '').replace(/\/$/, '')" />
+    <ProjectShowcase :title="project.title" :screens="screens" />
 
     <div class="case__blocks">
-      <section v-for="(block, i) in blocks" :key="block.title" class="card case__block">
-        <div class="case__block-head">
+      <section v-for="(block, i) in blocks" :key="block.title" class="case__block">
+        <h2 class="case__block-title">
           <span class="case__num" aria-hidden="true">0{{ i + 1 }}</span>
-          <h2>{{ block.title }}</h2>
-        </div>
+          {{ block.title }}
+        </h2>
         <p>{{ block.body }}</p>
       </section>
     </div>
 
-    <NuxtLink v-if="next.slug !== project.slug" :to="`/work/${next.slug}`" class="card next">
+    <NuxtLink v-if="next.slug !== project.slug" :to="`/work/${next.slug}`" class="next">
       <span class="eyebrow">{{ text.next }}</span>
-      <span class="next__title">{{ next.title }} →</span>
+      <span class="next__title">{{ next.title }} <span aria-hidden="true">→</span></span>
     </NuxtLink>
   </article>
 </template>
@@ -80,89 +74,64 @@ const blocks = [
 .case {
   --case-accent: var(--case-accent-base);
   display: grid;
-  gap: clamp(40px, 6vw, 64px);
-  padding-block: 32px 96px;
-}
-
-.back {
-  justify-self: start;
-  color: var(--muted);
-  text-decoration: none;
-}
-
-.back:hover {
-  color: var(--fg);
+  gap: clamp(48px, 8vw, 80px);
+  padding-block: 32px 112px;
 }
 
 .case__header {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  align-items: end;
-  gap: 24px 48px;
-  margin-top: -16px;
-}
-
-.case__title {
-  margin-top: 8px;
-  font-size: clamp(1.9rem, 4.6vw, 3.2rem);
-  font-weight: 800;
-  line-height: 1;
-  color: var(--case-accent);
-}
-
-.case__intro {
-  display: grid;
+  justify-items: start;
   gap: 16px;
+  max-width: 760px;
+  margin-top: -24px;
 }
 
 .case__summary {
+  max-width: 60ch;
+}
+
+.case__tags {
   color: var(--muted);
-  font-size: 1.1rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
 }
 
 .case__links {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
+  margin-top: 8px;
 }
 
-.case__tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 0;
-  list-style: none;
-}
-
+/* Challenge / Solution / Result: title on the left, text on the right, a line between */
 .case__blocks {
   display: grid;
-  gap: 16px;
+  border-top: 1px solid var(--line);
 }
 
-/* Full-width cards: number + title on top, text underneath */
 .case__block {
   display: grid;
-  gap: 16px;
-  padding: clamp(24px, 3vw, 36px);
+  gap: 12px;
+  padding-block: clamp(28px, 4vw, 40px);
+  border-bottom: 1px solid var(--line);
 }
 
-.case__block-head {
-  display: grid;
-  align-content: start;
-  gap: 8px;
+.case__block-title {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 1.1rem;
 }
 
 .case__num {
   font-family: var(--font-mono);
-  font-size: 0.8rem;
+  font-size: 0.78rem;
+  font-weight: 400;
   color: var(--case-accent);
 }
 
-.case__block h2 {
-  font-size: 1.25rem;
-}
-
 .case__block p {
+  max-width: 65ch;
   color: var(--muted);
   font-size: 1.05rem;
 }
@@ -170,28 +139,33 @@ const blocks = [
 .next {
   display: grid;
   gap: 8px;
-  padding: 32px;
   text-decoration: none;
-  transition: border-color 0.3s;
-}
-
-.next:hover {
-  border-color: var(--case-accent);
 }
 
 .next__title {
   font-family: var(--font-display);
-  font-size: clamp(1.4rem, 4vw, 2.2rem);
+  font-size: clamp(1.4rem, 4vw, 2rem);
   font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.next__title span {
+  display: inline-block;
+  transition: transform 0.2s;
+}
+
+.next:hover .next__title span {
+  transform: translateX(4px);
 }
 
 :global(:root[data-theme='light']) .case {
   --case-accent: color-mix(in srgb, var(--case-accent-base) 62%, #14162a);
 }
 
-@media (max-width: 819px) {
-  .case__header {
-    grid-template-columns: minmax(0, 1fr);
+@media (min-width: 820px) {
+  .case__block {
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: 24px;
   }
 }
 </style>

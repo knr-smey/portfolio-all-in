@@ -3,29 +3,28 @@ import { about } from '~/data/about'
 </script>
 
 <template>
-  <section id="about" class="section about" aria-labelledby="about-title">
-    <p class="eyebrow" data-reveal>{{ about.eyebrow }}</p>
-    <h2 id="about-title" class="section-title about__title" data-reveal>{{ about.title }}</h2>
+  <section id="about" class="section" aria-labelledby="about-title">
+    <header class="section-head" data-reveal>
+      <p class="eyebrow">{{ about.eyebrow }}</p>
+      <h2 id="about-title" class="section-title">{{ about.title }}</h2>
+    </header>
 
     <div class="about__intro">
       <div class="about__bio" data-reveal>
         <p v-for="(paragraph, i) in about.bio" :key="i">{{ paragraph }}</p>
-        <a v-if="about.cvUrl" :href="about.cvUrl" class="btn btn--primary about__cv" download>
-          {{ about.cvLabel }} ↓
-        </a>
-        <TechCloud :label="about.techTitle" />
+        <a v-if="about.cvUrl" :href="about.cvUrl" class="btn about__cv" download>{{ about.cvLabel }} ↓</a>
       </div>
 
-      <div class="card skills" data-reveal>
-        <h3 class="skills__title">{{ about.skillsTitle }}</h3>
+      <div class="skills" data-reveal>
+        <h3 class="visually-hidden">{{ about.skillsTitle }}</h3>
         <div v-for="group in about.skills" :key="group.title" class="skills__group">
-          <p class="eyebrow">{{ group.title }}</p>
-          <ul class="skills__list">
-            <li v-for="skill in group.skills" :key="skill" class="skill">{{ skill }}</li>
-          </ul>
+          <p class="skills__title">{{ group.title }}</p>
+          <p class="skills__list">{{ group.skills.join(' · ') }}</p>
         </div>
       </div>
     </div>
+
+    <TechCloud :label="about.techTitle" data-reveal />
 
     <div class="about__timelines">
       <TimelineList :title="about.experienceTitle" :entries="about.experience" heading-id="about-experience" />
@@ -35,22 +34,17 @@ import { about } from '~/data/about'
 </template>
 
 <style scoped>
-.about__title {
-  max-width: 820px;
-}
-
 .about__intro {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-  gap: 32px;
-  align-items: start;
+  gap: 48px;
 }
 
 .about__bio {
   display: grid;
   gap: 16px;
+  max-width: 60ch;
   color: var(--muted);
-  font-size: 1.1rem;
+  font-size: 1.05rem;
 }
 
 .about__bio p:first-child {
@@ -64,57 +58,40 @@ import { about } from '~/data/about'
 
 .skills {
   display: grid;
-  gap: 20px;
-  padding: clamp(20px, 3vw, 28px);
-}
-
-.skills__title {
-  font-size: 1.2rem;
+  align-content: start;
 }
 
 .skills__group {
   display: grid;
-  gap: 10px;
+  gap: 4px;
+  padding-block: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.skills__group:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.skills__title {
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 .skills__list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 0;
-  list-style: none;
-}
-
-.skill {
-  padding: 6px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
-  background: var(--surface-2);
-  font-size: 0.9rem;
-  transition: border-color 0.2s, color 0.2s;
-}
-
-.skill:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+  color: var(--muted);
+  font-size: 0.95rem;
 }
 
 .about__timelines {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 48px;
-  margin-top: 64px;
+  gap: 64px;
+  margin-top: clamp(64px, 10vw, 112px);
 }
 
-@media (max-width: 819px) {
-  .about__intro,
-  .about__timelines {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .about__timelines {
-    gap: 40px;
-    margin-top: 48px;
+@media (min-width: 820px) {
+  .about__intro {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: clamp(40px, 6vw, 80px);
   }
 }
 </style>

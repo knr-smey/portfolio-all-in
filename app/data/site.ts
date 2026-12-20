@@ -12,21 +12,12 @@ export const site = {
   skipLink: 'Skip to content',
   themeToLight: 'Switch to light mode',
   themeToDark: 'Switch to dark mode',
-  // Opening intro (plays once per visit)
-  intro: {
-    name: 'Rak Smey',
-    tagline: 'Web developer',
-    loading: 'Loading',
-  },
   nav: [
     { label: 'About', to: '/#about', hideOnSmall: true },
     { label: 'Work', to: '/#work', hideOnSmall: true },
     { label: 'Tools', to: '/tools' },
     { label: 'Contact', to: '/#contact' },
   ] satisfies NavLink[],
-  footer: {
-    builtWith: 'Built with Nuxt & Three.js',
-  },
 }
 
 export const sections = {
@@ -34,6 +25,9 @@ export const sections = {
     eyebrow: 'Selected work',
     title: 'Projects I’m proud of',
     cardLink: 'Read case study',
+    visitLink: 'Visit website',
+    repoLink: 'View code',
+    tagsLabel: 'Tags',
   },
   tools: {
     eyebrow: 'Free tools',
@@ -53,6 +47,7 @@ export const sections = {
 
 export const caseStudyText = {
   back: '← All work',
+  tags: 'Tags',
   challenge: 'Challenge',
   solution: 'Solution',
   result: 'Result',

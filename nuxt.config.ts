@@ -21,8 +21,9 @@ export default defineNuxtConfig({
   // Preload only critical above-the-fold weights to eliminate render-blocking network contention.
   fonts: {
     families: [
-      { name: 'Unbounded', provider: 'google', weights: [400, 600] },
-      { name: 'Unbounded', provider: 'google', weights: [800], preload: true },
+      // Headings use 600 (the hero title), so only that weight is preloaded
+      { name: 'Unbounded', provider: 'google', weights: [600], preload: true },
+      { name: 'Unbounded', provider: 'google', weights: [400] },
       { name: 'Manrope', provider: 'google', weights: [400, 600], preload: true },
       { name: 'Manrope', provider: 'google', weights: [500, 700] },
       { name: 'JetBrains Mono', provider: 'google', weights: [400, 500] },
@@ -70,7 +71,7 @@ export default defineNuxtConfig({
   components: [{ path: '~/components', pathPrefix: false }],
 
   app: {
-    // Page changes are covered by <PageCurtain> instead of a fade
+    // No page transition: pages swap instantly for a calm, simple feel
     pageTransition: false,
     head: {
       htmlAttrs: { lang: 'en' },

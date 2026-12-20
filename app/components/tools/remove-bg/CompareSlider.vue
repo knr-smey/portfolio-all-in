@@ -43,7 +43,6 @@ const split = ref(50)
   overflow: hidden;
   border-radius: 12px;
   background: var(--matte);
-  box-shadow: 0 12px 40px var(--shadow);
   user-select: none;
 }
 
@@ -84,7 +83,6 @@ const split = ref(50)
   left: var(--split);
   width: 2px;
   background: var(--accent);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 60%, transparent);
   pointer-events: none;
 }
 
@@ -99,7 +97,7 @@ const split = ref(50)
   height: 36px;
   border-radius: 50%;
   background: var(--accent);
-  color: #0c0e18;
+  color: var(--bg);
   font-size: 1rem;
   transform: translate(-50%, -50%);
 }
@@ -109,7 +107,7 @@ const split = ref(50)
   top: 12px;
   padding: 4px 10px;
   border-radius: var(--radius-pill);
-  background: rgb(12 14 24 / 0.7);
+  background: var(--overlay);
   color: #fff;
   font-family: var(--font-mono);
   font-size: 0.75rem;

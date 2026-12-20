@@ -15,25 +15,18 @@
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
   --radius: 18px;
+  --radius-sm: 12px;
   --radius-pill: 999px;
-  --gradient: linear-gradient(90deg, var(--accent), var(--violet), var(--warm));
 
   --max: 1120px;
   --gutter: 24px;
-  --nav-h: 72px;
-
-  --grid-size: 64px;
-  --grid-line: rgb(255 255 255 / 0.05);
+  --nav-h: 68px;
 
   /* Theme-dependent extras */
   --accent-hover: #b5ecff;
-  --nav-fade: rgb(12 14 24 / 0.85);
-  --glass: rgb(20 23 41 / 0.6);
-  --glow-1: rgb(185 166 255 / 0.22);
-  --glow-2: rgb(143 227 255 / 0.1);
-  --glow-3: rgb(255 179 138 / 0.06);
-  --shadow: rgb(0 0 0 / 0.4);
-  --text-halo: rgb(12 14 24 / 0.9);
+  --overlay: rgb(12 14 24 / 0.75); /* dark chip on top of images and video */
+  --photo-outline: #ffffff; /* outline around the hero photo, white in both themes */
+  --shadow: rgb(0 0 0 / 0.35);
   --success: #5ee6a0;
   --danger: #ff9e9e;
 
@@ -56,15 +49,8 @@
   --violet: #6a4fd6;
   --warm: #c4581c;
 
-  --grid-line: rgb(20 22 42 / 0.06);
   --accent-hover: #09698f;
-  --nav-fade: rgb(246 245 251 / 0.9);
-  --glass: rgb(255 255 255 / 0.7);
-  --glow-1: rgb(106 79 214 / 0.12);
-  --glow-2: rgb(11 127 174 / 0.08);
-  --glow-3: rgb(196 88 28 / 0.05);
-  --shadow: rgb(20 22 42 / 0.12);
-  --text-halo: rgb(246 245 251 / 0.95);
+  --shadow: rgb(20 22 42 / 0.1);
   --success: #12875a;
   --danger: #c62f2f;
 
@@ -74,15 +60,13 @@
 /* Smooth colour change when switching themes (added briefly by the toggle) */
 .theme-switching,
 .theme-switching * {
-  transition: background-color 0.35s ease, border-color 0.35s ease, color 0.35s ease !important;
+  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease !important;
 }
 
 @media (max-width: 420px) {
-  :root { --gutter: 16px; }
-}
-
-@media (max-width: 819px) {
-  :root { --grid-size: 40px; }
+  :root {
+    --gutter: 20px;
+  }
 }
 
 /* ---------- Reset ---------- */
@@ -108,36 +92,10 @@ body {
   color: var(--fg);
   font-family: var(--font-body);
   font-size: 16px;
-  line-height: 1.6;
+  line-height: 1.65;
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
   cursor: var(--cursor-mac);
-}
-
-/* Background: grid lines that fade out toward the edges, plus soft colour glows.
-   z-index -1 keeps it behind the 3D canvas and the page content. */
-body::before,
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-}
-
-body::before {
-  background-image:
-    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-  background-size: var(--grid-size) var(--grid-size);
-  mask-image: radial-gradient(ellipse at 50% 30%, black 20%, transparent 75%);
-}
-
-body::after {
-  background:
-    radial-gradient(circle at 15% 15%, var(--glow-1), transparent 45%),
-    radial-gradient(circle at 85% 25%, var(--glow-2), transparent 45%),
-    radial-gradient(circle at 50% 80%, var(--glow-3), transparent 55%);
 }
 
 img,
@@ -188,8 +146,8 @@ h3,
 h4 {
   font-family: var(--font-display);
   font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: -0.01em;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
   overflow-wrap: break-word;
 }
 
@@ -202,7 +160,7 @@ p {
 }
 
 ::selection {
-  background: var(--violet);
+  background: var(--accent);
   color: var(--bg);
 }
 
@@ -212,7 +170,7 @@ p {
   border-radius: 6px;
 }
 
-/* ---------- Shared helpers ---------- */
+/* ---------- Layout helpers ---------- */
 .container {
   width: 100%;
   max-width: var(--max);
@@ -232,80 +190,132 @@ p {
   border: 0;
 }
 
+/* Small mono label above a title */
 .eyebrow {
   font-family: var(--font-mono);
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
 }
 
-.gradient-text {
-  background: var(--gradient);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+.muted {
+  color: var(--muted);
 }
 
+/* Home page sections: a thin line on top, lots of space inside */
 .section {
-  --section-pad: clamp(64px, 12vw, 128px);
+  --section-pad: clamp(72px, 10vw, 120px);
   padding-block: var(--section-pad);
+  border-top: 1px solid var(--line);
 }
 
 /* Menu links (/#about, /#work…) scroll so the title lands just under the fixed nav.
    The section's own top padding already gives space, so subtract it from the nav offset. */
 .section[id] {
-  scroll-margin-top: calc(var(--nav-h) + 28px - var(--section-pad));
+  scroll-margin-top: calc(var(--nav-h) + 24px - var(--section-pad));
+}
+
+.section-head {
+  display: grid;
+  gap: 12px;
+  max-width: 720px;
+  margin-bottom: clamp(40px, 6vw, 64px);
 }
 
 .section-title {
-  font-size: clamp(1.8rem, 5vw, 3rem);
-  margin-block: 8px 32px;
+  font-size: clamp(1.6rem, 4vw, 2.4rem);
 }
 
+.page-title {
+  font-size: clamp(1.9rem, 5vw, 2.75rem);
+}
+
+.lead {
+  color: var(--muted);
+  font-size: clamp(1rem, 2vw, 1.125rem);
+}
+
+.back-link {
+  justify-self: start;
+  display: inline-block;
+  color: var(--muted);
+  font-size: 0.95rem;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.back-link:hover {
+  color: var(--fg);
+}
+
+/* ---------- Buttons ---------- */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 48px;
-  padding: 12px 24px;
+  min-height: 46px;
+  padding: 10px 22px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--line);
-  background: var(--surface);
+  background: transparent;
   color: var(--fg);
   font-weight: 600;
+  font-size: 0.95rem;
   text-decoration: none;
   cursor: var(--cursor-mac-pointer);
   transition: background 0.2s, border-color 0.2s, color 0.2s;
 }
 
 .btn:hover {
-  border-color: var(--accent);
+  border-color: var(--muted);
+  background: var(--surface);
 }
 
 .btn--primary {
+  background: var(--fg);
+  border-color: var(--fg);
+  color: var(--bg);
+}
+
+.btn--primary:hover {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--bg);
 }
 
-.btn--primary:hover {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
-}
-
 .btn--small {
-  min-height: 40px;
-  padding: 8px 16px;
-  font-size: 0.9rem;
+  min-height: 38px;
+  padding: 6px 16px;
+  font-size: 0.875rem;
 }
 
 .btn:disabled {
-  opacity: 0.6;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
+/* Text link with an arrow, e.g. "Read case study →" */
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--fg);
+  font-weight: 600;
+  font-size: 0.95rem;
+  text-decoration: none;
+}
+
+.text-link span {
+  transition: transform 0.2s;
+}
+
+.text-link:hover span {
+  transform: translateX(3px);
+}
+
+/* ---------- Surfaces ---------- */
 .card {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -314,34 +324,40 @@ p {
 
 .tag {
   display: inline-block;
-  padding: 4px 10px;
+  padding: 3px 10px;
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   color: var(--muted);
 }
 
+/* ---------- Forms ---------- */
 .field {
   display: grid;
-  gap: 6px;
+  gap: 8px;
 }
 
 .field label,
 .field legend {
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
+  font-size: 0.875rem;
+  font-weight: 500;
   color: var(--muted);
 }
 
 .input {
   width: 100%;
-  min-height: 48px;
+  min-height: 46px;
   padding: 10px 14px;
-  background: var(--surface-2);
+  background: var(--bg);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   cursor: text;
+  transition: border-color 0.2s;
+}
+
+.input:hover {
+  border-color: var(--muted);
 }
 
 .input:focus-visible {
@@ -349,10 +365,8 @@ p {
   outline-offset: 0;
 }
 
-/* ---------- Intro ---------- */
-/* Returning visitors (same session) skip the intro without a flash */
-.intro-seen .intro {
-  display: none;
+.error {
+  color: var(--danger);
 }
 
 /* ---------- Reduced motion ---------- */

@@ -32,6 +32,7 @@ export const projects: Project[] = [
     summary: 'The third version of ETEC’s school platform: classes, attendance, scores and certificates for admins, instructors and students.',
     tags: ['School platform', 'Attendance & scores', 'Dark mode', 'Multi-language'],
     cover: '/images/work/etec-system-v3/cover.webp',
+    url: 'https://etec-center.space',
     accent: '#5b8cff',
     caseStudy: {
       challenge:
@@ -45,46 +46,6 @@ export const projects: Project[] = [
         '/images/work/etec-system-v3/2.webp',
         '/images/work/etec-system-v3/3.webp',
       ],
-    },
-  },
-  {
-    slug: 'top5teamscholarship2026',
-    title: 'Top 5 Team Scholarship 2026',
-    year: 2026,
-    summary: 'An animated, game-style website for revealing the top 5 student teams live on stage at ETEC’s project showcase.',
-    tags: ['Animation', 'Interactive', 'Live event'],
-    cover: '/images/work/top5teamscholarship2026/cover.webp',
-    coverPosition: 'center',
-    url: 'https://top5teamscholarship2026.vercel.app/',
-    accent: '#f5c443',
-    caseStudy: {
-      challenge:
-        'ETEC’s yearly project showcase needed an exciting way to announce the top 5 student teams in front of a live audience: something that builds suspense like a game show, runs smoothly on a big screen, and is simple for the host to control.',
-      solution:
-        'I built an animated presentation website. It opens with a glowing “Top 5 Teams” title and a Start Show button, then moves into a galaxy where five coloured planets float in space, one for each rank. The host presses → or Space to reveal the teams one by one, from #5 up to #1. Each reveal shows the team name, their project and every member’s cut-out photo with their name and role, in a neon outline style. Rank buttons in the corner and on-screen arrows let the host jump between teams at any time.',
-      result:
-        'The reveal turned the announcement into a highlight of the event: the audience could follow each rank as it appeared, and the host ran the whole show with just the keyboard.',
-      gallery: ['/images/work/top5teamscholarship2026/1.webp', '/images/work/top5teamscholarship2026/2.webp'],
-    },
-  },
-  {
-    slug: 'otp-spring-boot',
-    title: 'OTP Two-Factor Auth for Spring Boot',
-    year: 2026,
-    summary: 'An open-source Spring Boot API that shows developers how to add authenticator-app two-factor login (TOTP) the secure way.',
-    tags: ['Java 21', 'Spring Boot', 'Spring Security', 'JWT', 'MySQL', 'Open source'],
-    cover: '/images/work/otp-spring-boot/cover.webp',
-    coverPosition: 'center',
-    repo: 'https://github.com/knr-smey/otp_sprint_boot',
-    accent: '#6db33f',
-    caseStudy: {
-      challenge:
-        'Many Spring Boot developers want to add one-time passwords to their login, but most examples send codes by SMS or email, store secrets in plain text, or skip protections like brute-force limits and backup codes. I wanted a clear, secure reference that anyone can copy into their own project.',
-      solution:
-        'I built a Spring Boot 4 REST API (Java 21, Spring Security, JPA and MySQL) with TOTP two-factor login, using codes from apps like Google Authenticator or Authy instead of SMS. Users scan a QR code to set it up, confirm with a 6-digit code, and receive 10 one-time backup codes. When 2FA is on, login returns a short-lived temporary token that only the verify endpoint accepts, and a correct code exchanges it for a 15-minute access token and a 7-day refresh token. TOTP secrets are encrypted with AES-256-GCM, passwords and backup codes are hashed with BCrypt, each temporary token works only once, and 5 wrong codes in 15 minutes lock verification for 15 minutes. The repo includes Swagger UI, Docker Compose for MySQL, tests and sequence diagrams of every auth flow.',
-      result:
-        'Developers get a working, documented example they can run in a few commands and adapt to their own Spring projects, with the security details already handled.',
-      gallery: ['/images/work/otp-spring-boot/1.webp'],
     },
   },
   {
@@ -115,6 +76,7 @@ export const projects: Project[] = [
     summary: 'Website, sign-in and class attendance system for ETEC Center, the IT training center where I work.',
     tags: ['Web app', 'UI design', 'Authentication'],
     cover: '/images/work/etec-center/cover.webp',
+    url: 'https://etec-system.42web.io/index.php',
     accent: '#9aa0ff',
     caseStudy: {
       challenge:
@@ -133,6 +95,7 @@ export const projects: Project[] = [
     summary: 'A project and task management platform where teams plan projects, assign tasks and track progress.',
     tags: ['Project management', 'Dashboard', 'Team collaboration'],
     cover: '/images/work/kru-it-solution/cover.webp',
+    url: 'https://krusolution.loveslife.biz/',
     accent: '#5b8cff',
     caseStudy: {
       challenge:

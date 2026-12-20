@@ -1,4 +1,3 @@
-import { projects } from './projects'
 import { techStack } from './techStack'
 import { tools } from './tools'
 
@@ -16,25 +15,12 @@ export interface Stat {
   label: string
 }
 
-export interface HeadlineWord {
-  text: string
-  /** solid = filled white, outline = white stroke only */
-  style: 'solid' | 'outline'
-}
-
 export const profile = {
   name: 'Rak Smey',
   role: 'Designer & creative developer',
   availability: 'Open for work',
-  // Hero headline: each inner array is one line
-  headline: [
-    [
-      { text: 'I’M', style: 'solid' },
-      { text: 'A', style: 'outline' },
-      { text: 'CREATIVE', style: 'solid' },
-    ],
-    [{ text: 'DEVELOPER', style: 'outline' }],
-  ] satisfies HeadlineWord[][],
+  // Hero headline: the second part is shown in the muted colour
+  headline: { main: 'I’m a creative developer', soft: 'who builds for the web.' },
   heroIntro: 'I design and build fast, playful websites with motion and 3D that people remember.',
   photo: { src: '/images/hero-photo.webp', alt: 'Portrait of Rak Smey', width: 760, height: 1131 },
   intro:
@@ -49,9 +35,8 @@ export const profile = {
     { label: 'Dribbble', href: 'https://dribbble.com/' },
     { label: 'Behance', href: 'https://www.behance.net/' },
   ] satisfies SocialLink[],
-  // Counted from the site's own data, so they update when you add a project, a logo or a tool
+  // Counted from the site's own data, so they update when you add a logo or a tool
   stats: [
-    { value: projects.length, label: 'Projects built' },
     { value: new Date().getFullYear() - CAREER_START_YEAR, suffix: '+', label: 'Years of experience' },
     { value: techStack.length, label: 'Technologies' },
     { value: tools.length, label: 'Free tools' },

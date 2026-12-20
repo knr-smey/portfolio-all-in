@@ -35,7 +35,6 @@ defineProps<{ imageUrl: string }>()
   max-width: 100%;
   overflow: hidden;
   border-radius: 12px;
-  box-shadow: 0 12px 40px var(--shadow);
 }
 
 .preview {
@@ -73,9 +72,8 @@ defineProps<{ imageUrl: string }>()
   gap: 10px;
   padding: 18px 24px;
   border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--glass);
-  backdrop-filter: blur(10px);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
 }
 
 .label {

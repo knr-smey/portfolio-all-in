@@ -11,7 +11,7 @@ function hashTop(hash: string) {
 }
 
 // Same-page #links glide smoothly. Moving to another page jumps instantly (to the top, or back to
-// the saved position on Back) after the new page has rendered, while <PageCurtain> covers the screen.
+// the saved position on Back) after the new page has rendered.
 export default {
   scrollBehavior(to, from, savedPosition) {
     if (to.path === from.path) {
