@@ -13,10 +13,8 @@ export function useTheme() {
     theme.value = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'
   })
 
-  function set(next: Theme) {
-    const root = document.documentElement
-    root.classList.add('theme-switching')
-    root.dataset.theme = next
+  function apply(next: Theme) {
+    document.documentElement.dataset.theme = next
     theme.value = next
     try {
       localStorage.setItem(STORAGE_KEY, next)
@@ -24,7 +22,22 @@ export function useTheme() {
       // Storage blocked: the choice just won't be remembered
     }
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', next === 'light' ? '#faf9f5' : '#1f1e1d')
-    setTimeout(() => root.classList.remove('theme-switching'), 400)
+  }
+
+  // The browser fades one picture of the old page into the new one. That stays smooth however many
+  // elements there are; animating each element's colours does not. Older browsers switch instantly.
+  async function set(next: Theme) {
+    if (!('startViewTransition' in document) || prefersReducedMotion()) return apply(next)
+
+    const root = document.documentElement
+    root.classList.add('theme-switching')
+    const fade = document.startViewTransition(() => {
+      apply(next)
+      return nextTick() // so the sun / moon icon changes in the same fade
+    })
+    fade.ready.catch(() => {}) // a quick second click skips the first fade: nothing to fix
+    await fade.finished.catch(() => {})
+    root.classList.remove('theme-switching')
   }
 
   function toggle() {

@@ -88,7 +88,7 @@ Every push to `main` that changes `backend-tool-api/` redeploys it. The free pla
 ```
 my-portfolio/
 ├── app/                      Nuxt frontend
-│   ├── pages/                One file per URL: index (home), work/[slug], tools/index, tools/[slug]
+│   ├── pages/                One file per URL: index (home), work/[slug], tools/index, tools/[slug], share/index, share/[slug]
 │   ├── layouts/              Page frame (nav + footer)
 │   ├── components/           Registered by file name, so the folder doesn't change how you use them
 │   │   ├── layout/           Nav, footer, skip link, toasts
@@ -96,6 +96,7 @@ my-portfolio/
 │   │   ├── ui/               Small reusable pieces (tech cloud, timeline)
 │   │   ├── work/             Project card + case study showcase
 │   │   ├── contact/          Contact form
+│   │   ├── share/            Post row + post section for the Share pages
 │   │   └── tools/            Parts all tools share (ToolCard, ToolIcon, FileDropZone…), then one folder per tool:
 │   │       ├── remove-bg/    BackgroundRemover (main) + its parts
 │   │       ├── subtitle/     SubtitleGenerator (main) + its parts
@@ -135,6 +136,7 @@ my-portfolio/
 | Name, intro, email, socials, stats | `app/data/profile.ts` |
 | Projects and case studies | `app/data/projects.ts` + images in `public/images/work/` |
 | Tools list | `app/data/tools/index.ts` |
+| Share page: roadmaps, tips, news | `app/data/share.ts` (copy a post to add one) |
 | Other text (nav, sections, forms) | `app/data/site.ts` |
 | Tool text | `app/data/tools/removeBg.ts`, `app/data/tools/subtitle.ts`, `app/data/tools/video.ts`, `app/data/tools/page.ts` |
 | Hero photo | `public/images/hero-photo.webp` (transparent background), size and alt text in `app/data/profile.ts` |

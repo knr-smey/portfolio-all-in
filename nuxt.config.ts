@@ -2,6 +2,7 @@
 /// <reference types="node" />
 import { defineNuxtConfig } from 'nuxt/config'
 import { projects } from './app/data/projects'
+import { posts } from './app/data/share'
 import { site } from './app/data/site'
 import { tools } from './app/data/tools'
 
@@ -48,7 +49,11 @@ export default defineNuxtConfig({
   },
 
   sitemap: {
-    urls: [...projects.map((p) => `/work/${p.slug}`), ...tools.map((t) => `/tools/${t.slug}`)],
+    urls: [
+      ...projects.map((p) => `/work/${p.slug}`),
+      ...tools.map((t) => `/tools/${t.slug}`),
+      ...posts.map((p) => `/share/${p.slug}`),
+    ],
   },
 
   css: ['~/assets/css/main.css'],

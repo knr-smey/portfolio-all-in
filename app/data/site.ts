@@ -1,7 +1,7 @@
 export interface NavLink {
   label: string
   to: string
-  /** Hide on very small screens (under 420px) */
+  /** Hide on small screens (under 560px) */
   hideOnSmall?: boolean
 }
 
@@ -16,6 +16,7 @@ export const site = {
     { label: 'About', to: '/#about', hideOnSmall: true },
     { label: 'Work', to: '/#work', hideOnSmall: true },
     { label: 'Tools', to: '/tools' },
+    { label: 'Share', to: '/share' },
     { label: 'Contact', to: '/#contact' },
   ] satisfies NavLink[],
 }

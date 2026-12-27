@@ -130,13 +130,29 @@ function onLogoClick(e: MouseEvent) {
   border-color: var(--muted);
 }
 
-@media (max-width: 419px) {
+@media (max-width: 559px) {
   .hide-small {
     display: none;
   }
 
   .links a {
-    padding: 8px 10px;
+    padding: 8px 5px;
+  }
+}
+
+/* Very small phones: everything a little tighter so the menu still fits */
+@media (max-width: 359px) {
+  .nav__inner {
+    gap: 8px;
+  }
+
+  .logo,
+  .links a {
+    font-size: 0.8rem;
+  }
+
+  .links {
+    gap: 0;
   }
 }
 </style>

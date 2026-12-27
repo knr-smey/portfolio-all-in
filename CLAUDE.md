@@ -8,6 +8,7 @@ The site shows my work and offers free tools that visitors can use and share.
 - Impress visitors with a clean, simple design (no 3D, few effects).
 - Show 3–6 projects, each with its own case study page.
 - Offer free tools, each on its own page with a shareable link.
+- Share knowledge on /share (roadmaps, tips, news), each post with its own link.
 - Load fast and work well on phones.
 
 ## Tech stack
@@ -21,7 +22,7 @@ The site shows my work and offers free tools that visitors can use and share.
 ## Folder notes
 - Components are registered by file name only (pathPrefix: false), e.g.
   app/components/sections/HeroSection.vue → <HeroSection />.
-- Component folders: layout/, sections/, ui/, work/, contact/, tools/<tool>/.
+- Component folders: layout/, sections/, ui/, work/, contact/, share/, tools/<tool>/.
   Each tool has a main component plus small parts; its logic lives in a composable (e.g. useVideoDownload).
 - Text content lives in app/data/*.ts, tool text in app/data/tools/<tool>.ts (import with `~/data/...`).
 - Validation shared by client and server lives in shared/utils/.
