@@ -1,6 +1,6 @@
 // Content edited in the dashboard, kept in one SQLite file (NUXT_DATABASE_FILE).
 // Each part of the site is one row: a key such as "experience" and its content as JSON.
-import { mkdirSync } from 'node:fs'
+import { chmodSync, mkdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 
@@ -13,6 +13,7 @@ function database() {
   const opened = new DatabaseSync(file)
   opened.exec('PRAGMA busy_timeout = 3000')
   opened.exec('CREATE TABLE IF NOT EXISTS content (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL)')
+  chmodSync(file, 0o600) // it also holds the dashboard account
   db = opened
   return db
 }

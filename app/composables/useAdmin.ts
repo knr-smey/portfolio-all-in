@@ -7,12 +7,12 @@ export function adminError(err: unknown): string {
 
 /** Login state of the dashboard. The server checks every save itself; this only decides what to show. */
 export function useAdmin() {
-  const status = useState<'checking' | 'out' | 'in' | 'expired'>('admin-status', () => 'checking')
+  const status = useState<'checking' | 'setup' | 'out' | 'in' | 'expired'>('admin-status', () => 'checking')
 
   async function check() {
     try {
-      const { loggedIn } = await $fetch('/api/admin/session')
-      status.value = loggedIn ? 'in' : 'out'
+      const { loggedIn, setup } = await $fetch('/api/admin/session')
+      status.value = loggedIn ? 'in' : setup ? 'setup' : 'out'
     } catch {
       status.value = 'out'
     }
@@ -23,10 +23,16 @@ export function useAdmin() {
     status.value = 'in'
   }
 
+  /** First visit only: creates the one account and logs in. */
+  async function createAccount(user: string, password: string) {
+    await $fetch('/api/admin/setup', { method: 'POST', body: { user, password } })
+    status.value = 'in'
+  }
+
   async function logOut() {
     await $fetch('/api/admin/logout', { method: 'POST' })
     status.value = 'out'
   }
 
-  return { status, check, logIn, logOut }
+  return { status, check, logIn, createAccount, logOut }
 }

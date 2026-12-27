@@ -17,7 +17,7 @@ This starts the website and the tools API in Docker (it opens Docker Desktop on 
 | --- | --- |
 | `./server.sh start` | Start everything. Run it again after changing code or `.env` |
 | `./server.sh update` | Get the newest code from GitHub, rebuild, restart |
-| `./server.sh login` | Set or change your dashboard login |
+| `./server.sh login` | Change your dashboard login, or set it on a VPS |
 | `./server.sh status` / `logs` | See what's running / see the logs |
 | `./server.sh restart` / `stop` | Restart / stop everything |
 | `./server.sh clean` | Free disk space by removing old image layers |
@@ -35,8 +35,10 @@ With `DOMAIN` set in `.env`, Caddy is added (`docker-compose.prod.yml`, `Caddyfi
 
 Edit experience and education in the browser; the site changes as soon as you save.
 
-1. Run `./server.sh login` once and choose your username and password. There is one account and no sign-up. Run it again to change the password (this logs out every device).
-2. Open http://localhost:3000/admin.
+1. Open http://localhost:3000/admin. The first time, it asks you to create your account. There is only one, with no sign-up.
+2. Forgot the password, or want to change it? Run `./server.sh login` (this logs out every device).
+
+Creating the account in the browser only works on your Mac. On the VPS, copy your `.data` folder there (it holds the account and your content) or run `./server.sh login`.
 
 - Saved content is in `.data/portfolio.db`, not in git. **Back up this file.** Until the first save, the site shows the text in `app/data/about.ts`.
 - 5 wrong passwords from one address block it for 15 minutes.

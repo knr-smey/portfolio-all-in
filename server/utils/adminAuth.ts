@@ -1,5 +1,6 @@
-// Login for the dashboard. There is one account, set with `./server.sh login`, and no sign-up.
-import { createHash, scrypt, timingSafeEqual } from 'node:crypto'
+// Login for the dashboard. There is one account and no sign-up. It is created the first time /admin is
+// opened on your own computer (saved in the database), or with `./server.sh login` (saved in .env, which wins).
+import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
 import type { EventHandlerRequest, H3Event } from 'h3'
 
@@ -10,14 +11,35 @@ const MAX_TRIES = 5
 const TRY_WINDOW_MS = 15 * 60 * 1000
 const tries = new Map<string, { count: number; until: number }>()
 
-function settings() {
+const ACCOUNT_KEY = 'admin-account'
+const PASSWORD_MIN = 12
+export const PASSWORD_MAX = 500
+
+interface Account {
+  user: string
+  hash: string
+  /** Signs the login cookie */
+  secret: string
+}
+
+function settings(): Account {
   const { adminUser, adminPasswordHash, sessionSecret } = useRuntimeConfig()
-  return { user: String(adminUser), hash: String(adminPasswordHash), secret: String(sessionSecret) }
+  if (adminUser && adminPasswordHash) {
+    return { user: String(adminUser), hash: String(adminPasswordHash), secret: String(sessionSecret) }
+  }
+  return readContent<Account>(ACCOUNT_KEY) ?? { user: '', hash: '', secret: '' }
 }
 
 function isSetUp() {
   const { user, hash, secret } = settings()
   return !!user && hash.startsWith('scrypt:') && secret.length >= 32
+}
+
+/** Creating the account in the browser: only while there is none, and only on your own computer. */
+export function canCreateAccount(event: H3Event) {
+  const allowed = import.meta.dev || !!useRuntimeConfig().allowSetup
+  const host = getRequestHost(event).replace(/:\d+$/, '')
+  return allowed && ['localhost', '127.0.0.1'].includes(host) && !isSetUp()
 }
 
 const sha256 = (text: string) => createHash('sha256').update(text).digest()
@@ -77,17 +99,19 @@ function countTry(event: H3Event) {
   return () => tries.delete(ip)
 }
 
+const hashPassword = (password: string, salt: Buffer) => promisify(scrypt)(password, salt, 64) as Promise<Buffer>
+
 async function passwordMatches(password: string) {
   const [, salt = '', key = ''] = settings().hash.split(':')
   const expected = Buffer.from(key, 'hex')
-  const actual = (await promisify(scrypt)(password, Buffer.from(salt, 'hex'), 64)) as Buffer
+  const actual = await hashPassword(password, Buffer.from(salt, 'hex'))
   return actual.length === expected.length && timingSafeEqual(actual, expected)
 }
 
 export async function logIn(event: H3Event, user: string, password: string) {
   checkOrigin(event)
   if (!isSetUp()) {
-    throw createError({ statusCode: 503, statusMessage: 'No login yet. Run ./server.sh login on the server.' })
+    throw createError({ statusCode: 503, statusMessage: 'No account yet. Run ./server.sh login on the server.' })
   }
   const resetTries = countTry(event)
 
@@ -97,8 +121,29 @@ export async function logIn(event: H3Event, user: string, password: string) {
   if (!rightPassword || !rightUser) throw createError({ statusCode: 401, statusMessage: 'Wrong username or password.' })
 
   resetTries()
+  await startSession(event)
+}
+
+async function startSession(event: H3Event) {
   const current = await session(event)
   await current.update({ account: accountId() })
+}
+
+export async function createAccount(event: H3Event, user: string, password: string) {
+  checkOrigin(event)
+  const refuse = () => createError({ statusCode: 403, statusMessage: 'An account cannot be created here.' })
+  if (!canCreateAccount(event)) throw refuse()
+  if (!user || user.length > 100) throw createError({ statusCode: 400, statusMessage: 'Please choose a username.' })
+  if (password.length < PASSWORD_MIN || password.length > PASSWORD_MAX) {
+    throw createError({ statusCode: 400, statusMessage: `Please use ${PASSWORD_MIN} characters or more.` })
+  }
+
+  const salt = randomBytes(16)
+  const hash = `scrypt:${salt.toString('hex')}:${(await hashPassword(password, salt)).toString('hex')}`
+  // Hashing takes a moment: check again, so two requests at once can't both create the account
+  if (!canCreateAccount(event)) throw refuse()
+  writeContent(ACCOUNT_KEY, { user, hash, secret: randomBytes(32).toString('hex') } satisfies Account)
+  await startSession(event)
 }
 
 export async function logOut(event: H3Event) {

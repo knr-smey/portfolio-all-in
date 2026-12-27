@@ -18,6 +18,7 @@ services:
       NUXT_ADMIN_USER: ${ADMIN_USER:-}
       NUXT_ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-}
       NUXT_SESSION_SECRET: ${SESSION_SECRET:-}
+      NUXT_ALLOW_SETUP: ${ALLOW_SETUP:-false}
       NUXT_DATABASE_FILE: /data/portfolio.db
     volumes:
       - ./.data:/data # content saved in the dashboard: back up this folder

@@ -1,23 +1,32 @@
 <script setup lang="ts">
+// Log in, or on the very first visit create the one account.
 import { adminText } from '~/data/admin'
 
 const text = adminText.login
-const { status, logIn } = useAdmin()
+const setupText = adminText.setup
+const { status, logIn, createAccount } = useAdmin()
 
+const isSetup = computed(() => status.value === 'setup')
 const user = ref('')
 const password = ref('')
+const again = ref('')
 const error = ref('')
 const working = ref(false)
 
 async function submit() {
   error.value = ''
+  if (isSetup.value && password.value !== again.value) {
+    error.value = setupText.different
+    return
+  }
   working.value = true
   try {
-    await logIn(user.value, password.value)
+    await (isSetup.value ? createAccount : logIn)(user.value, password.value)
   } catch (err) {
     error.value = adminError(err)
   } finally {
     password.value = ''
+    again.value = ''
     working.value = false
   }
 }
@@ -25,18 +34,37 @@ async function submit() {
 
 <template>
   <form class="card login" @submit.prevent="submit">
-    <h1 class="login__title">{{ text.title }}</h1>
-    <p v-if="status === 'expired'" class="muted" role="status">{{ text.expired }}</p>
+    <h1 class="login__title">{{ isSetup ? setupText.title : text.title }}</h1>
+    <p v-if="isSetup" class="muted">{{ setupText.intro }}</p>
+    <p v-else-if="status === 'expired'" class="muted" role="status">{{ text.expired }}</p>
+
     <div class="field">
       <label for="admin-user">{{ text.user }}</label>
       <input id="admin-user" v-model="user" class="input" name="username" autocomplete="username" autocapitalize="none" required />
     </div>
     <div class="field">
-      <label for="admin-password">{{ text.password }}</label>
-      <input id="admin-password" v-model="password" class="input" type="password" name="password" autocomplete="current-password" required />
+      <label for="admin-password">{{ text.password }}<template v-if="isSetup"> ({{ setupText.passwordHint }})</template></label>
+      <input
+        id="admin-password"
+        v-model="password"
+        class="input"
+        type="password"
+        name="password"
+        :autocomplete="isSetup ? 'new-password' : 'current-password'"
+        :minlength="isSetup ? 12 : undefined"
+        required
+      />
     </div>
+    <div v-if="isSetup" class="field">
+      <label for="admin-again">{{ setupText.again }}</label>
+      <input id="admin-again" v-model="again" class="input" type="password" autocomplete="new-password" required />
+    </div>
+
     <p v-if="error" class="error" role="alert">{{ error }}</p>
-    <button type="submit" class="btn btn--primary" :disabled="working">{{ working ? text.working : text.submit }}</button>
+    <button type="submit" class="btn btn--primary" :disabled="working">
+      <template v-if="isSetup">{{ working ? setupText.working : setupText.submit }}</template>
+      <template v-else>{{ working ? text.working : text.submit }}</template>
+    </button>
   </form>
 </template>
 

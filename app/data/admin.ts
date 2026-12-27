@@ -15,6 +15,15 @@ export const adminText = {
     working: 'Checking…',
     expired: 'You were logged out. Log in again: your changes are still here.',
   },
+  setup: {
+    title: 'Create your account',
+    intro: 'Only you can do this, and only once. Save the password in your password manager.',
+    passwordHint: '12 characters or more',
+    again: 'Same password again',
+    submit: 'Create account',
+    working: 'Creating…',
+    different: 'The two passwords are different.',
+  },
   tabs: { experience: 'Experience', education: 'Education' },
   tabsLabel: 'What to edit',
   editor: {

@@ -54,6 +54,10 @@ ensure_docker() {
   fi
 }
 
+# On your own Mac, the dashboard account can be created in the browser. Never on a public server.
+export ALLOW_SETUP=false
+[ "$(uname)" != "Darwin" ] || ALLOW_SETUP=true
+
 compose() {
   local files=(-f docker-compose.yml)
   [ -z "$(setting DOMAIN)" ] || files+=(-f docker-compose.prod.yml)

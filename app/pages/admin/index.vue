@@ -55,7 +55,7 @@ async function onLogOut() {
 <template>
   <div class="container">
     <p v-if="status === 'checking'" class="muted loading" role="status">{{ text.loading }}</p>
-    <AdminLogin v-if="status === 'out' || status === 'expired'" />
+    <AdminLogin v-if="status !== 'checking' && status !== 'in'" />
 
     <div v-show="status === 'in'">
       <header class="top">

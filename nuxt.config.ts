@@ -77,6 +77,8 @@ export default defineNuxtConfig({
     adminUser: process.env.ADMIN_USER || '',
     adminPasswordHash: process.env.ADMIN_PASSWORD_HASH || '',
     sessionSecret: process.env.SESSION_SECRET || '',
+    // true only on your own computer (set by ./server.sh): /admin may create the account
+    allowSetup: false,
     // Content saved in the dashboard. Back up this file.
     databaseFile: '.data/portfolio.db',
     // true behind Caddy: use the visitor address it passes on
