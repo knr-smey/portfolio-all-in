@@ -17,7 +17,7 @@ The site shows my work and offers free tools that visitors can use and share.
 - Styling: plain CSS with CSS variables (no UI library)
 - Images: @nuxt/image (<NuxtImg>), SEO: @nuxtjs/sitemap + @nuxtjs/robots
 - Contact email: Resend (server/api/contact.post.ts)
-- Dashboard (/admin): one login (h3 sealed session), content in SQLite via node:sqlite (server/utils/content.ts)
+- Dashboard (/admin): one login (h3 sealed session), content in PostgreSQL via pg (server/utils/content.ts)
 - Hosting: Docker (./server.sh), VPS planned
 
 ## Folder notes

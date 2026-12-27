@@ -8,14 +8,14 @@ Nuxt 4 + GSAP, with a small Python API for the tools. See `CLAUDE.md` for projec
 ./server.sh start
 ```
 
-This starts the website and the tools API in Docker (it opens Docker Desktop on a Mac if needed). You only run it once: both restart by themselves after a crash or a reboot. On a Mac, also turn on "Start Docker Desktop when you sign in" in Docker's settings.
+This starts the website, PostgreSQL, and the tools API in Docker (it opens Docker Desktop on a Mac if needed). The database is kept in a Docker volume and survives container restarts. On a Mac, also turn on "Start Docker Desktop when you sign in" in Docker's settings.
 
 - **Website**: http://localhost:3000
 - **Tools API**: http://localhost:8000
 
 | Command | What it does |
 | --- | --- |
-| `./server.sh start` | Start everything. Run it again after changing code or `.env` |
+| `./server.sh start` | Start everything, including PostgreSQL. Run it again after changing code or `.env` |
 | `./server.sh update` | Get the newest code from GitHub, rebuild, restart |
 | `./server.sh login` | Change your dashboard login, or set it on a VPS |
 | `./server.sh status` / `logs` | See what's running / see the logs |
@@ -38,15 +38,16 @@ Edit experience and education in the browser; the site changes as soon as you sa
 1. Open http://localhost:3000/admin. The first time, it asks you to create your account. There is only one, with no sign-up.
 2. Forgot the password, or want to change it? Run `./server.sh login` (this logs out every device).
 
-Creating the account in the browser only works on your Mac. On the VPS, copy your `.data` folder there (it holds the account and your content) or run `./server.sh login`.
+Creating the account in the browser only works on your Mac. On the VPS, run `./server.sh login` to create or change the dashboard account.
 
-- Saved content is in `.data/portfolio.db`, not in git. **Back up this file.** Until the first save, the site shows the text in `app/data/about.ts`.
+- Dashboard account and content are stored in PostgreSQL. Docker Compose keeps its data in the `postgres_data` volume. **Back up this volume** before moving servers or doing database maintenance. Until the first save, the site shows the text in `app/data/about.ts`.
+- If you already have `.data/portfolio.db` from the old SQLite setup, keep it and migrate its account and content with `docker compose up -d postgres` followed by `npm run db:migrate-sqlite`. The migration leaves existing PostgreSQL rows unchanged.
 - 5 wrong passwords from one address block it for 15 minutes.
 - It needs a server that keeps its files (Docker or a VPS). On Vercel, saving does not work.
 
 ### Live changes while coding
 
-`npm run docker:dev` runs both parts in Docker and shows code changes without rebuilding.
+`npm run docker:dev` runs the site, PostgreSQL, and tools API in Docker and shows code changes without rebuilding.
 
 ---
 
@@ -60,7 +61,7 @@ npm run preview    # test the production build
 npx nuxt typecheck # TypeScript check
 ```
 
-Copy `.env.example` to `.env` and add your Resend key so the contact form can send email.
+Copy `.env.example` to `.env` and add your Resend key so the contact form can send email. For native `npm run dev`, start the PostgreSQL service with `docker compose up -d postgres` first. Set `NUXT_DATABASE_URL` if your local database uses different credentials; the default expects `postgres://portfolio:portfolio_dev@localhost:5432/portfolio`.
 
 ## Tools API (Docker Only)
 

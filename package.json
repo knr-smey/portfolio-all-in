@@ -14,7 +14,8 @@
     "docker:dev": "docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build",
     "api": "docker compose up -d --build backend-tool-api",
     "api:stop": "docker compose stop backend-tool-api",
-    "api:logs": "docker compose logs -f backend-tool-api"
+    "api:logs": "docker compose logs -f backend-tool-api",
+    "db:migrate-sqlite": "node --experimental-sqlite scripts/migrate-sqlite-to-postgres.mjs"
   },
   "dependencies": {
     "@nuxt/fonts": "^1.0.1",
@@ -23,6 +24,7 @@
     "@nuxtjs/sitemap": "^9.0.2",
     "gsap": "^3.15.0",
     "nuxt": "^4.6.1",
+    "pg": "^8.23.1",
     "resend": "^6.32.1",
     "simple-icons": "^16.35.0",
     "vue": "^3.5.43",
@@ -30,6 +32,7 @@
   },
   "devDependencies": {
     "@types/node": "^24.19.2",
+    "@types/pg": "^8.23.1",
     "typescript": "^5.9.3",
     "vue-tsc": "^3.3.13"
   }

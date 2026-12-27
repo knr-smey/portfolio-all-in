@@ -22,35 +22,35 @@ interface Account {
   secret: string
 }
 
-function settings(): Account {
+async function settings(): Promise<Account> {
   const { adminUser, adminPasswordHash, sessionSecret } = useRuntimeConfig()
   if (adminUser && adminPasswordHash) {
     return { user: String(adminUser), hash: String(adminPasswordHash), secret: String(sessionSecret) }
   }
-  return readContent<Account>(ACCOUNT_KEY) ?? { user: '', hash: '', secret: '' }
+  return (await readContent<Account>(ACCOUNT_KEY)) ?? { user: '', hash: '', secret: '' }
 }
 
-function isSetUp() {
-  const { user, hash, secret } = settings()
+async function isSetUp() {
+  const { user, hash, secret } = await settings()
   return !!user && hash.startsWith('scrypt:') && secret.length >= 32
 }
 
 /** Creating the account in the browser: only while there is none, and only on your own computer. */
-export function canCreateAccount(event: H3Event) {
+export async function canCreateAccount(event: H3Event) {
   const allowed = import.meta.dev || !!useRuntimeConfig().allowSetup
   const host = getRequestHost(event).replace(/:\d+$/, '')
-  return allowed && ['localhost', '127.0.0.1'].includes(host) && !isSetUp()
+  return allowed && ['localhost', '127.0.0.1'].includes(host) && !(await isSetUp())
 }
 
 const sha256 = (text: string) => createHash('sha256').update(text).digest()
 
 /** Changes with the username or password, so changing either one logs out every device. */
-const accountId = () => sha256(`${settings().user}\n${settings().hash}`).toString('hex')
+const accountId = (account: Account) => sha256(`${account.user}\n${account.hash}`).toString('hex')
 
-function session(event: H3Event) {
+function session(event: H3Event, account: Account) {
   return useSession<{ account?: string }>(event, {
     name: COOKIE,
-    password: settings().secret,
+    password: account.secret,
     maxAge: WEEK,
     cookie: {
       httpOnly: true, // page scripts can't read it
@@ -62,8 +62,9 @@ function session(event: H3Event) {
 }
 
 export async function isAdmin(event: H3Event): Promise<boolean> {
-  if (!isSetUp() || !getCookie(event, COOKIE)) return false
-  return (await session(event)).data.account === accountId()
+  const account = await settings()
+  if (!account.user || !account.hash.startsWith('scrypt:') || account.secret.length < 32 || !getCookie(event, COOKIE)) return false
+  return (await session(event, account)).data.account === accountId(account)
 }
 
 function checkOrigin(event: H3Event) {
@@ -101,8 +102,8 @@ function countTry(event: H3Event) {
 
 const hashPassword = (password: string, salt: Buffer) => promisify(scrypt)(password, salt, 64) as Promise<Buffer>
 
-async function passwordMatches(password: string) {
-  const [, salt = '', key = ''] = settings().hash.split(':')
+async function passwordMatches(password: string, account: Account) {
+  const [, salt = '', key = ''] = account.hash.split(':')
   const expected = Buffer.from(key, 'hex')
   const actual = await hashPassword(password, Buffer.from(salt, 'hex'))
   return actual.length === expected.length && timingSafeEqual(actual, expected)
@@ -110,29 +111,30 @@ async function passwordMatches(password: string) {
 
 export async function logIn(event: H3Event, user: string, password: string) {
   checkOrigin(event)
-  if (!isSetUp()) {
+  const account = await settings()
+  if (!(await isSetUp())) {
     throw createError({ statusCode: 503, statusMessage: 'No account yet. Run ./server.sh login on the server.' })
   }
   const resetTries = countTry(event)
 
   // Always check both, so the answer never shows which one was wrong
-  const rightPassword = await passwordMatches(password)
-  const rightUser = timingSafeEqual(sha256(user), sha256(settings().user))
+  const rightPassword = await passwordMatches(password, account)
+  const rightUser = timingSafeEqual(sha256(user), sha256(account.user))
   if (!rightPassword || !rightUser) throw createError({ statusCode: 401, statusMessage: 'Wrong username or password.' })
 
   resetTries()
-  await startSession(event)
+  await startSession(event, account)
 }
 
-async function startSession(event: H3Event) {
-  const current = await session(event)
-  await current.update({ account: accountId() })
+async function startSession(event: H3Event, account: Account) {
+  const current = await session(event, account)
+  await current.update({ account: accountId(account) })
 }
 
 export async function createAccount(event: H3Event, user: string, password: string) {
   checkOrigin(event)
   const refuse = () => createError({ statusCode: 403, statusMessage: 'An account cannot be created here.' })
-  if (!canCreateAccount(event)) throw refuse()
+  if (!(await canCreateAccount(event))) throw refuse()
   if (!user || user.length > 100) throw createError({ statusCode: 400, statusMessage: 'Please choose a username.' })
   if (password.length < PASSWORD_MIN || password.length > PASSWORD_MAX) {
     throw createError({ statusCode: 400, statusMessage: `Please use ${PASSWORD_MIN} characters or more.` })
@@ -141,9 +143,10 @@ export async function createAccount(event: H3Event, user: string, password: stri
   const salt = randomBytes(16)
   const hash = `scrypt:${salt.toString('hex')}:${(await hashPassword(password, salt)).toString('hex')}`
   // Hashing takes a moment: check again, so two requests at once can't both create the account
-  if (!canCreateAccount(event)) throw refuse()
-  writeContent(ACCOUNT_KEY, { user, hash, secret: randomBytes(32).toString('hex') } satisfies Account)
-  await startSession(event)
+  if (!(await canCreateAccount(event))) throw refuse()
+  const account = { user, hash, secret: randomBytes(32).toString('hex') } satisfies Account
+  await writeContent(ACCOUNT_KEY, account)
+  await startSession(event, account)
 }
 
 export async function logOut(event: H3Event) {

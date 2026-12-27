@@ -8,6 +8,6 @@ export default defineAdminHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'Please check the marked fields.', data: { errors } })
   }
 
-  writeContent(kind, entries)
+  await writeContent(kind, entries)
   return { entries }
 })

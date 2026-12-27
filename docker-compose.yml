@@ -19,9 +19,7 @@ services:
       NUXT_ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-}
       NUXT_SESSION_SECRET: ${SESSION_SECRET:-}
       NUXT_ALLOW_SETUP: ${ALLOW_SETUP:-false}
-      NUXT_DATABASE_FILE: /data/portfolio.db
-    volumes:
-      - ./.data:/data # content saved in the dashboard: back up this folder
+      NUXT_DATABASE_URL: postgres://portfolio:${POSTGRES_PASSWORD:-portfolio_dev}@postgres:5432/portfolio
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://localhost:3000/').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
       interval: 30s
@@ -29,8 +27,27 @@ services:
       start_period: 60s
       start_interval: 2s
     depends_on:
+      postgres:
+        condition: service_healthy
       backend-tool-api:
         condition: service_started
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:17-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: portfolio
+      POSTGRES_USER: portfolio
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-portfolio_dev}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U portfolio -d portfolio"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     restart: unless-stopped
 
   backend-tool-api:
@@ -51,3 +68,6 @@ services:
     volumes:
       - ./backend-tool-api/secrets:/app/secrets
     restart: unless-stopped
+
+volumes:
+  postgres_data:

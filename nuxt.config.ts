@@ -80,8 +80,8 @@ export default defineNuxtConfig({
     sessionSecret: process.env.SESSION_SECRET || '',
     // true only on your own computer (set by ./server.sh): /admin may create the account
     allowSetup: false,
-    // Content saved in the dashboard. Back up this file.
-    databaseFile: '.data/portfolio.db',
+    // PostgreSQL connection for content saved in the dashboard.
+    databaseUrl: process.env.NUXT_DATABASE_URL || 'postgres://portfolio:portfolio_dev@localhost:5432/portfolio',
     // true behind Caddy: use the visitor address it passes on
     trustProxy: false,
     public: {
