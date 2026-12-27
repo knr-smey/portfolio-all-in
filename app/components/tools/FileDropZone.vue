@@ -1,8 +1,8 @@
 <script setup lang="ts">
-// Initial drag-and-drop / click-to-choose area, shown before a video is picked.
-import { SUBTITLE_MAX_MB } from '~/composables/useSubtitleGenerator'
-import { subtitleText as text } from '~/data/tools/subtitle'
+// Drag-and-drop / click-to-choose area shared by the tools that take a file.
+import type { ToolIconName } from '~/data/tools'
 
+defineProps<{ icon: ToolIconName; accept: string[]; title: string; hint: string; limits: string }>()
 const emit = defineEmits<{ pick: [file: File] }>()
 
 const dragging = ref(false)
@@ -11,7 +11,7 @@ function onPick(e: Event) {
   const input = e.target as HTMLInputElement
   const file = input.files?.[0]
   if (file) emit('pick', file)
-  input.value = ''
+  input.value = '' // so choosing the same file again still triggers a change
 }
 
 function onDrop(e: DragEvent) {
@@ -29,11 +29,11 @@ function onDrop(e: DragEvent) {
     @dragleave="dragging = false"
     @drop.prevent="onDrop"
   >
-    <input type="file" accept="video/mp4,video/quicktime,video/webm" class="visually-hidden" @change="onPick" />
-    <span class="drop__icon" aria-hidden="true"><ToolIcon name="subtitle" /></span>
-    <span class="drop__title">{{ text.dropTitle }}</span>
-    <span class="drop__hint">{{ text.dropHint }}</span>
-    <span class="drop__limits">{{ text.dropLimits(SUBTITLE_MAX_MB) }}</span>
+    <input type="file" :accept="accept.join(',')" class="visually-hidden" @change="onPick" />
+    <span class="drop__icon" aria-hidden="true"><ToolIcon :name="icon" /></span>
+    <span class="drop__title">{{ title }}</span>
+    <span class="drop__hint">{{ hint }}</span>
+    <span class="drop__limits">{{ limits }}</span>
   </label>
 </template>
 
@@ -42,7 +42,7 @@ function onDrop(e: DragEvent) {
   display: grid;
   justify-items: center;
   gap: 8px;
-  padding: clamp(48px, 10vw, 96px) 24px;
+  padding: clamp(40px, 8vw, 80px) 24px;
   border: 1px dashed var(--muted);
   border-radius: var(--radius);
   background: var(--surface);

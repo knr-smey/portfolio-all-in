@@ -7,37 +7,24 @@ const link = defineModel<string>('link', { required: true })
 defineProps<{ isTouch: boolean; linkLoading: boolean }>()
 const emit = defineEmits<{ pick: [file: File]; paste: []; loadLink: [] }>()
 
-const dragging = ref(false)
-
 function onPick(e: Event) {
   const input = e.target as HTMLInputElement
   const file = input.files?.[0]
   if (file) emit('pick', file)
   input.value = '' // so choosing the same file again still triggers a change
 }
-
-function onDrop(e: DragEvent) {
-  dragging.value = false
-  const file = e.dataTransfer?.files?.[0]
-  if (file) emit('pick', file)
-}
 </script>
 
 <template>
   <div class="start">
-    <label
-      class="drop"
-      :class="{ 'is-dragging': dragging }"
-      @dragover.prevent="dragging = true"
-      @dragleave="dragging = false"
-      @drop.prevent="onDrop"
-    >
-      <input type="file" :accept="ACCEPTED.join(',')" class="visually-hidden" @change="onPick" />
-      <span class="drop__icon" aria-hidden="true"><ToolIcon name="removebg" /></span>
-      <span class="drop__title">{{ text.dropTitle }}</span>
-      <span class="drop__hint">{{ isTouch ? text.dropHintTouch : text.dropHint }}</span>
-      <span class="drop__limits">{{ text.dropLimits(MAX_MB) }}</span>
-    </label>
+    <FileDropZone
+      icon="removebg"
+      :accept="ACCEPTED"
+      :title="text.dropTitle"
+      :hint="isTouch ? text.dropHintTouch : text.dropHint"
+      :limits="text.dropLimits(MAX_MB)"
+      @pick="$emit('pick', $event)"
+    />
 
     <section class="sources" :aria-label="text.sourcesTitle">
       <p class="eyebrow">{{ text.sourcesTitle }}</p>
@@ -94,58 +81,6 @@ function onDrop(e: DragEvent) {
   .start {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-
-/* ---------- Drop zone ---------- */
-.drop {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  padding: clamp(40px, 8vw, 80px) 24px;
-  border: 1px dashed var(--muted);
-  border-radius: var(--radius);
-  background: var(--surface);
-  text-align: center;
-  cursor: pointer;
-  transition: border-color 0.2s, background 0.2s;
-}
-
-.drop:hover,
-.drop.is-dragging {
-  border-color: var(--fg);
-  background: var(--surface-2);
-}
-
-.drop:focus-within {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-}
-
-.drop__icon {
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  margin-bottom: 8px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  color: var(--fg);
-}
-
-.drop__title {
-  font-family: var(--font-display);
-  font-size: 1.15rem;
-  font-weight: 600;
-}
-
-.drop__hint {
-  color: var(--muted);
-}
-
-.drop__limits {
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  color: var(--muted);
 }
 
 /* ---------- Other sources ---------- */

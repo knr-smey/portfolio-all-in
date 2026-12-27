@@ -5,15 +5,14 @@ Personal portfolio for Rak Smey, a designer & creative developer.
 The site shows my work and offers free tools that visitors can use and share.
 
 ## Goals
-- Impress visitors with a 3D particle portrait of my face built with Three.js.
+- Impress visitors with a clean, simple design (no 3D, few effects).
 - Show 3–6 projects, each with its own case study page.
 - Offer free tools, each on its own page with a shareable link.
 - Load fast and work well on phones.
 
 ## Tech stack
 - Nuxt 4 (app/ folder structure), TypeScript, Vue 3 Composition API with <script setup>
-- 3D: three + @tresjs/nuxt (TresJS v5)
-- Animation: GSAP + ScrollTrigger (registered in app/plugins/gsap.client.ts)
+- Animation: GSAP + ScrollTrigger, loaded on demand with $loadGsap() (app/plugins/gsap.client.ts)
 - Styling: plain CSS with CSS variables (no UI library)
 - Images: @nuxt/image (<NuxtImg>), SEO: @nuxtjs/sitemap + @nuxtjs/robots
 - Contact email: Resend (server/api/contact.post.ts)
@@ -22,7 +21,7 @@ The site shows my work and offers free tools that visitors can use and share.
 ## Folder notes
 - Components are registered by file name only (pathPrefix: false), e.g.
   app/components/sections/HeroSection.vue → <HeroSection />.
-- Component folders: layout/, sections/, ui/, work/, contact/, three/, tools/<tool>/.
+- Component folders: layout/, sections/, ui/, work/, contact/, tools/<tool>/.
   Each tool has a main component plus small parts; its logic lives in a composable (e.g. useVideoDownload).
 - Text content lives in app/data/*.ts, tool text in app/data/tools/<tool>.ts (import with `~/data/...`).
 - Validation shared by client and server lives in shared/utils/.
@@ -37,8 +36,7 @@ The site shows my work and offers free tools that visitors can use and share.
 
 ## Rules
 - Mobile first. Must work at 375px wide with no horizontal scroll.
-- Respect prefers-reduced-motion: no big animations, show a still image instead of 3D.
-- 3D scene must load after the page text (lazy, client only), never block first paint.
+- Respect prefers-reduced-motion: no big animations.
 - Keep components small. One component per file.
 - Keep all text content in /data files, not hard-coded in components.
 - Accessible: real buttons and links, visible focus, alt text on images.

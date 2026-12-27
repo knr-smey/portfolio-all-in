@@ -9,7 +9,7 @@
 import { subtitleLanguages, subtitleText as text } from '~/data/tools/subtitle'
 
 export const SUBTITLE_MAX_MB = 300
-const ACCEPTED = ['video/mp4', 'video/quicktime', 'video/webm']
+export const SUBTITLE_ACCEPTED = ['video/mp4', 'video/quicktime', 'video/webm']
 const STAGE_DELAY_MS = 700
 
 export interface SubtitleCue {
@@ -39,7 +39,7 @@ export function useSubtitleGenerator() {
   const cueCount = computed(() => tracks.value[activeTrack.value]?.length ?? 0)
 
   function pickFile(f: File) {
-    if (!ACCEPTED.includes(f.type)) return (error.value = text.errors.type)
+    if (!SUBTITLE_ACCEPTED.includes(f.type)) return (error.value = text.errors.type)
     if (f.size > SUBTITLE_MAX_MB * 1024 * 1024) return (error.value = text.errors.size(SUBTITLE_MAX_MB))
     reset()
     error.value = ''
@@ -115,12 +115,7 @@ export function useSubtitleGenerator() {
 
   function downloadSrt(lang: string) {
     const blob = new Blob([toSrt(lang)], { type: 'text/plain;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `${file.value?.name.replace(/\.[^.]+$/, '') ?? 'subtitles'}.${lang}.srt`
-    a.click()
-    URL.revokeObjectURL(url)
+    saveBlob(blob, `${file.value?.name.replace(/\.[^.]+$/, '') ?? 'subtitles'}.${lang}.srt`)
   }
 
   function seekTo(seconds: number) {

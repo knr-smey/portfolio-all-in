@@ -262,10 +262,7 @@ export function useVideoDownload() {
 
   /** The API sends the file as an attachment, so following the link saves it instead of leaving the page. */
   function save(file: VideoFile) {
-    const a = document.createElement('a')
-    a.href = file.url
-    a.download = file.name
-    a.click()
+    saveUrl(file.url, file.name)
   }
 
   function cancelEntry(entry: VideoEntry) {

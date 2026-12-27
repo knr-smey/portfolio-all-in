@@ -153,11 +153,7 @@ export function useBackgroundRemoval() {
       ctx.drawImage(bitmap, 0, 0)
       blob = await toBlob(canvas, 'image/png')
     }
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = `${fileName.value}-no-bg.png`
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+    saveBlob(blob, `${fileName.value}-no-bg.png`)
   }
 
   onMounted(() => window.addEventListener('paste', onPaste))

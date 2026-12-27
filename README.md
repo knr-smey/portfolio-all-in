@@ -1,6 +1,6 @@
 # Rak Smey Portfolio
 
-Nuxt 4 + Three.js (TresJS) + GSAP. See `docs/build-guide.md` for the step-by-step plan and `CLAUDE.md` for project rules.
+Nuxt 4 + GSAP, with a small Python API for the tools. See `CLAUDE.md` for project rules. (`docs/build-guide.md` is the original plan; some of it, like the 3D face, is no longer used.)
 
 ## Run with Docker (Frontend + Backend)
 
@@ -86,21 +86,21 @@ my-portfolio/
 │   ├── pages/                One file per URL: index (home), work/[slug], tools/index, tools/[slug]
 │   ├── layouts/              Page frame (nav + footer)
 │   ├── components/           Registered by file name, so the folder doesn't change how you use them
-│   │   ├── layout/           Nav, footer, intro loader, page curtain, cursor, toasts
+│   │   ├── layout/           Nav, footer, skip link, toasts
 │   │   ├── sections/         Home page sections (Hero, About, Work, Tools, Contact)
-│   │   ├── ui/               Small reusable pieces (magnetic button, counters, tech cloud, timeline)
+│   │   ├── ui/               Small reusable pieces (tech cloud, timeline)
 │   │   ├── work/             Project card + case study showcase
 │   │   ├── contact/          Contact form
-│   │   ├── three/            3D face particles (TresJS)
-│   │   └── tools/            ToolCard + ToolIcon, then one folder per tool:
+│   │   └── tools/            Parts all tools share (ToolCard, ToolIcon, FileDropZone…), then one folder per tool:
 │   │       ├── remove-bg/    BackgroundRemover (main) + its parts
+│   │       ├── subtitle/     SubtitleGenerator (main) + its parts
 │   │       └── video/        VideoDownloader (main) + its parts
 │   ├── composables/          Logic shared or kept out of components (useVideoDownload, useBackgroundRemoval…)
 │   ├── data/                 All text and content. Edit these, not the components
 │   │   └── tools/            Tools list (index.ts) + one text file per tool
-│   ├── utils/                Small helpers, auto-imported (format, clipboard, url…)
-│   ├── assets/css/main.css   Colours, fonts, shared styles (buttons, inputs)
-│   └── shaders/              GLSL for the face particles
+│   ├── utils/                Small helpers, auto-imported (format, clipboard, download, url…)
+│   ├── plugins/              GSAP, loaded only when a page needs it
+│   └── assets/css/main.css   Colours, fonts, shared styles (buttons, inputs)
 ├── server/api/               Site backend: contact form (Resend)
 ├── shared/utils/             Code used by both browser and server (contact validation)
 ├── public/                   Images and icons served as-is
@@ -128,10 +128,7 @@ my-portfolio/
 | Projects and case studies | `app/data/projects.ts` + images in `public/images/work/` |
 | Tools list | `app/data/tools/index.ts` |
 | Other text (nav, sections, forms) | `app/data/site.ts` |
-| Tool text | `app/data/tools/removeBg.ts`, `app/data/tools/video.ts`, `app/data/tools/page.ts` |
-| Your face | `public/images/face.png` (512×512, transparent PNG) and `public/images/face-still.webp` |
-| Particle density, size, position | `app/components/three/HeroScene.vue` (`DESKTOP` / `MOBILE`) |
-| Particle colours, hair detail | `app/composables/useFaceParticles.ts` (`DARK`, `LIGHT`, `TONE_CURVE`) |
-| Particle motion (intro, repel, scroll) | `app/shaders/face.ts` |
+| Tool text | `app/data/tools/removeBg.ts`, `app/data/tools/subtitle.ts`, `app/data/tools/video.ts`, `app/data/tools/page.ts` |
+| Hero photo | `public/images/hero-photo.webp` (transparent background), size and alt text in `app/data/profile.ts` |
 | Colours and fonts | `app/assets/css/main.css`, fonts in `nuxt.config.ts` |
 | Domain for sitemap / share links | `app/data/site.ts` (`url`) |

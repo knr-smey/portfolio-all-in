@@ -128,7 +128,6 @@ summary,
 [role='button'],
 .btn,
 .card,
-.card--clickable,
 input[type='submit'],
 input[type='button'],
 input[type='reset'],
@@ -320,16 +319,6 @@ p {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-}
-
-.tag {
-  display: inline-block;
-  padding: 3px 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--muted);
 }
 
 /* ---------- Forms ---------- */

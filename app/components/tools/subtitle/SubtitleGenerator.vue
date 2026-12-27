@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { SUBTITLE_ACCEPTED, SUBTITLE_MAX_MB } from '~/composables/useSubtitleGenerator'
+import { subtitleText as text } from '~/data/tools/subtitle'
+
 // Subtitle generator tool: drop a video with voiceover, pick languages, generate timed captions.
 // See useSubtitleGenerator.ts for why generate() is currently a mocked pipeline.
 const {
@@ -27,7 +30,15 @@ const {
   <div class="generator">
     <p v-if="error" class="error" role="alert">{{ error }}</p>
 
-    <SubtitleDropZone v-if="!file" @pick="pickFile" />
+    <FileDropZone
+      v-if="!file"
+      icon="subtitle"
+      :accept="SUBTITLE_ACCEPTED"
+      :title="text.dropTitle"
+      :hint="text.dropHint"
+      :limits="text.dropLimits(SUBTITLE_MAX_MB)"
+      @pick="pickFile"
+    />
 
     <SubtitleEditor
       v-else
