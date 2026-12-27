@@ -22,7 +22,8 @@ export const profile = {
   // Hero headline: the second part is shown in the muted colour
   headline: { main: 'I’m a creative developer', soft: 'who builds for the web.' },
   heroIntro: 'I design and build fast, playful websites with motion and 3D that people remember.',
-  photo: { src: '/images/hero-photo.webp', alt: 'Portrait of Rak Smey', width: 760, height: 1131 },
+  // The white outline is part of the file: made by scripts/hero-outline.mjs
+  photo: { src: '/images/hero-photo-outline.webp', alt: 'Portrait of Rak Smey', width: 808, height: 1155 },
   intro:
     'I design and build fast, playful websites with motion and 3D that people remember. ' +
     'I also make free tools that help designers and developers ship faster.',

@@ -24,7 +24,6 @@
   /* Theme-dependent extras */
   --accent-hover: #e68f72;
   --overlay: rgb(20 20 19 / 0.75); /* dark chip on top of images and video */
-  --photo-outline: #ffffff; /* outline around the hero photo */
   --shadow: rgb(0 0 0 / 0.35);
   --success: #9bc48a;
   --danger: #f39a92;
@@ -51,18 +50,8 @@
   --shadow: rgb(31 30 29 / 0.1);
   --success: #3f7330;
   --danger: #b3261e;
-  --photo-outline: #b04c2a;
 
   color-scheme: light;
-}
-
-/* Separate SVG filters make the portrait outline switch reliably with the theme. */
-.hero-photo-image {
-  filter: url(#photo-outline-dark);
-}
-
-:root[data-theme='light'] .hero-photo-image {
-  filter: url(#photo-outline-light);
 }
 
 /* Switching themes fades the whole page at once (see useTheme.ts), so elements must not also

@@ -1,17 +1,9 @@
 <script setup lang="ts">
 import { profile } from '~/data/profile'
 
-const photoFrame = ref<HTMLElement | null>(null)
-const photoReady = ref(false)
-
-function revealPhoto() {
-  photoReady.value = true
-}
-
-onMounted(() => {
-  // The browser can finish a cached image before Vue attaches the load listener.
-  const image = photoFrame.value?.querySelector('img')
-  if (image?.complete && image.naturalWidth > 0) revealPhoto()
+// Start downloading the photo with the page itself, so both appear together
+useHead({
+  link: [{ rel: 'preload', as: 'image', href: profile.photo.src, fetchpriority: 'high' }],
 })
 </script>
 
@@ -36,41 +28,15 @@ onMounted(() => {
       </div>
     </div>
 
-    <div ref="photoFrame" class="hero__photo">
-      <div v-if="!photoReady" class="hero__photo-skeleton" aria-hidden="true" />
-      <!-- Outline around the cut-out: grows the photo's shape by a few pixels and keeps only that ring.
-           The filter area stops at the bottom edge, so there is no line where the photo is cropped. -->
-      <svg class="visually-hidden" aria-hidden="true" focusable="false">
-        <filter id="photo-outline-dark" x="-5%" y="-5%" width="110%" height="105%" color-interpolation-filters="sRGB">
-          <feMorphology in="SourceAlpha" operator="dilate" radius="3" result="thick" />
-          <feFlood flood-color="#ffffff" />
-          <feComposite in2="thick" operator="in" result="ring" />
-          <feMerge>
-            <feMergeNode in="ring" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
-        <filter id="photo-outline-light" x="-5%" y="-5%" width="110%" height="105%" color-interpolation-filters="sRGB">
-          <feMorphology in="SourceAlpha" operator="dilate" radius="3" result="thick" />
-          <feFlood flood-color="#b04c2a" />
-          <feComposite in2="thick" operator="in" result="ring" />
-          <feMerge>
-            <feMergeNode in="ring" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
-      </svg>
-      <NuxtImg
+    <div class="hero__photo">
+      <!-- A plain <img>: the file is already the right size, so the server has nothing to resize -->
+      <img
         :src="profile.photo.src"
         :alt="profile.photo.alt"
         :width="profile.photo.width"
         :height="profile.photo.height"
-        sizes="xs:90vw md:460px"
         fetchpriority="high"
-        preload
-        :class="{ 'is-ready': photoReady }"
-        class="hero-photo-image"
-        @load="revealPhoto"
+        decoding="sync"
       />
     </div>
 
@@ -147,49 +113,13 @@ onMounted(() => {
   max-height: 560px;
 }
 
-.hero__photo-skeleton {
-  position: absolute;
-  inset: 8% 8% 0;
-  overflow: hidden;
-  border-radius: 48% 48% 10% 10%;
-  background: var(--surface-2);
-  -webkit-mask-image: linear-gradient(to bottom, #000 75%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 75%, transparent 100%);
-}
-
-.hero__photo-skeleton::after {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 8%) 45%, transparent 70%);
-  background-size: 220% 100%;
-  animation: photo-shimmer 1.6s ease-in-out infinite;
-  content: '';
-}
-
 .hero__photo img {
-  position: relative;
-  z-index: 1;
   width: auto;
   height: 100%;
   object-fit: contain;
   object-position: bottom;
-  opacity: 0;
-  transition: opacity 240ms ease;
   -webkit-mask-image: linear-gradient(to bottom, #000 75%, transparent 100%);
   mask-image: linear-gradient(to bottom, #000 75%, transparent 100%);
-}
-
-.hero__photo img.is-ready {
-  opacity: 1;
-}
-
-@keyframes photo-shimmer {
-  to { background-position: -220% 0; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hero__photo-skeleton::after { animation: none; }
-  .hero__photo img { transition: none; }
 }
 
 .hero__stats {

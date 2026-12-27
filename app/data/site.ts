@@ -71,6 +71,33 @@ export const errorText = {
   home: 'Back to home',
 }
 
+export type CodeTokenKind = 'plain' | 'keyword' | 'type' | 'string' | 'number' | 'comment'
+export type CodeToken = [kind: CodeTokenKind, text: string]
+
+/** The 404 page, written as a small C++ program. Each inner array is one line of code. */
+export const notFoundCode = {
+  file: '404.cpp',
+  command: 'g++ 404.cpp -o page && ./page',
+  output: '404: Page not found',
+  lines: (path: string): CodeToken[][] => [
+    [['keyword', '#include '], ['string', '<iostream>']],
+    [['keyword', '#include '], ['string', '"portfolio.h"']],
+    [],
+    [['type', 'int'], ['plain', ' main() {']],
+    [['type', '  auto'], ['plain', ' page = site.find('], ['string', `"${path}"`], ['plain', ');']],
+    [],
+    [['keyword', '  if'], ['plain', ' (page == '], ['keyword', 'nullptr'], ['plain', ') {']],
+    [['comment', '    // It doesn’t exist or has moved']],
+    [['plain', '    std::cerr << '], ['string', '"404: Page not found"'], ['plain', ';']],
+    [['keyword', '    return '], ['number', '404'], ['plain', ';']],
+    [['plain', '  }']],
+    [],
+    [['plain', '  page->open();']],
+    [['keyword', '  return '], ['number', '0'], ['plain', ';']],
+    [['plain', '}']],
+  ],
+}
+
 export const contactFormText = {
   name: 'Your name',
   email: 'Your email',
