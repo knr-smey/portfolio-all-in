@@ -13,6 +13,17 @@ setting() {
   sed -n "s/^$1=//p" .env | tail -1 | tr -d "\"'\r"
 }
 
+# Writes one value to .env, replacing the old one
+save_setting() {
+  local temp
+  temp="$(mktemp)"
+  grep -v "^$1=" .env >"$temp" || true
+  printf '%s=%s\n' "$1" "$2" >>"$temp"
+  cat "$temp" >.env
+  rm -f "$temp"
+  chmod 600 .env
+}
+
 DOCKER=(docker)
 
 install_docker_linux() {
@@ -64,6 +75,28 @@ ensure_env() {
   fi
 }
 
+# Asks for the dashboard username and password. Only a scrambled (hashed) password is stored.
+set_login() {
+  local user password again hash
+  read -r -p "Username: " user
+  [[ "$user" =~ ^[A-Za-z][A-Za-z0-9._@-]*$ ]] || fail "Use letters, numbers and . _ @ - only, starting with a letter."
+  read -r -s -p "Password (12 characters or more, typing is hidden): " password; echo
+  [ "${#password}" -ge 12 ] || fail "Too short: use 12 characters or more."
+  read -r -s -p "Same password again: " again; echo
+  [ "$password" = "$again" ] || fail "The two passwords are different. Nothing was changed."
+
+  hash="$(printf '%s' "$password" | "${DOCKER[@]}" run --rm -i node:22-slim node -e '
+    const { randomBytes, scryptSync } = require("node:crypto")
+    const salt = randomBytes(16)
+    const password = require("node:fs").readFileSync(0, "utf8")
+    console.log(`scrypt:${salt.toString("hex")}:${scryptSync(password, salt, 64).toString("hex")}`)
+  ')"
+  [[ "$hash" == scrypt:* ]] || fail "Could not save the password. Nothing was changed."
+  save_setting ADMIN_USER "$user"
+  save_setting ADMIN_PASSWORD_HASH "$hash"
+  [ -n "$(setting SESSION_SECRET)" ] || save_setting SESSION_SECRET "$(openssl rand -hex 32)"
+}
+
 up() {
   say "Building and starting (the first time takes a few minutes)…"
   if ! compose up -d --build --remove-orphans --wait; then
@@ -85,6 +118,7 @@ up() {
 case "${1:-help}" in
   start) ensure_docker install; ensure_env; up ;;
   update) ensure_docker; say "Getting the newest code…"; git pull --ff-only; up ;;
+  login) ensure_docker install; ensure_env; set_login; up ;;
   stop) ensure_docker; compose down ;;
   restart) ensure_docker; compose restart ;;
   status) ensure_docker; compose ps ;;
@@ -94,6 +128,7 @@ case "${1:-help}" in
     cat <<'HELP'
 ./server.sh start     Start everything (also use it after changing code or .env)
 ./server.sh update    Get the newest code from GitHub, rebuild, restart
+./server.sh login     Set or change your dashboard login (/admin)
 ./server.sh status    Show what's running
 ./server.sh logs      Show logs (add "frontend" or "backend-tool-api" for one part)
 ./server.sh restart   Restart

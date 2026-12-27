@@ -22,6 +22,7 @@ services:
     ports: !reset []
     environment:
       NUXT_PUBLIC_TOOLS_API: https://api.${DOMAIN}
+      NUXT_TRUST_PROXY: "true"
 
   backend-tool-api:
     ports: !reset []

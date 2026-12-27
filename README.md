@@ -17,6 +17,7 @@ This starts the website and the tools API in Docker (it opens Docker Desktop on 
 | --- | --- |
 | `./server.sh start` | Start everything. Run it again after changing code or `.env` |
 | `./server.sh update` | Get the newest code from GitHub, rebuild, restart |
+| `./server.sh login` | Set or change your dashboard login |
 | `./server.sh status` / `logs` | See what's running / see the logs |
 | `./server.sh restart` / `stop` | Restart / stop everything |
 | `./server.sh clean` | Free disk space by removing old image layers |
@@ -29,6 +30,17 @@ The first start creates `.env`. Fill in `RESEND_API_KEY` and `CONTACT_TO_EMAIL` 
 2. On the VPS, `git clone` the project, go into its folder and run `./server.sh start`. It installs Docker if needed and asks for your domain.
 
 With `DOMAIN` set in `.env`, Caddy is added (`docker-compose.prod.yml`, `Caddyfile`): it gets and renews the HTTPS certificates. Only ports 80 and 443 are open to the internet.
+
+### Dashboard (`/admin`)
+
+Edit experience and education in the browser; the site changes as soon as you save.
+
+1. Run `./server.sh login` once and choose your username and password. There is one account and no sign-up. Run it again to change the password (this logs out every device).
+2. Open http://localhost:3000/admin.
+
+- Saved content is in `.data/portfolio.db`, not in git. **Back up this file.** Until the first save, the site shows the text in `app/data/about.ts`.
+- 5 wrong passwords from one address block it for 15 minutes.
+- It needs a server that keeps its files (Docker or a VPS). On Vercel, saving does not work.
 
 ### Live changes while coding
 
@@ -95,6 +107,7 @@ my-portfolio/
 │   │   ├── sections/         Home page sections (Hero, About, Work, Tools, Contact)
 │   │   ├── ui/               Small reusable pieces (tech cloud, timeline)
 │   │   ├── work/             Project card + case study showcase
+│   │   ├── admin/            Dashboard: login form and editors
 │   │   ├── contact/          Contact form
 │   │   ├── share/            Post row + post section for the Share pages
 │   │   └── tools/            Parts all tools share (ToolCard, ToolIcon, FileDropZone…), then one folder per tool:
@@ -107,8 +120,10 @@ my-portfolio/
 │   ├── utils/                Small helpers, auto-imported (format, clipboard, download, url…)
 │   ├── plugins/              GSAP, loaded only when a page needs it
 │   └── assets/css/main.css   Colours, fonts, shared styles (buttons, inputs)
-├── server/api/               Site backend: contact form (Resend)
-├── shared/utils/             Code used by both browser and server (contact validation)
+├── server/                   Site backend
+│   ├── api/                  Contact form (Resend), dashboard login and saving
+│   └── utils/                Login checks (adminAuth), database (content)
+├── shared/utils/             Code used by both browser and server (checks for the contact form and dashboard)
 ├── public/                   Images and icons served as-is
 ├── backend-tool-api/         Python backend for the tools (see "Tools API" above)
 ├── docs/                     Build guide (architecture.md stays local, not in git)
@@ -134,6 +149,7 @@ my-portfolio/
 | What | Where |
 | --- | --- |
 | Name, intro, email, socials, stats | `app/data/profile.ts` |
+| Experience and education | The dashboard: `/admin` |
 | Projects and case studies | `app/data/projects.ts` + images in `public/images/work/` |
 | Tools list | `app/data/tools/index.ts` |
 | Share page: roadmaps, tips, news | `app/data/share.ts` (copy a post to add one) |

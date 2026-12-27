@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import type { TimelineEntry } from '~/data/about'
+import type { TimelineEntry } from '#shared/utils/timeline'
 
 defineProps<{ title: string; entries: TimelineEntry[]; headingId: string }>()
 </script>
 
 <template>
-  <div class="timeline">
+  <div v-if="entries.length" class="timeline">
     <h3 :id="headingId" class="timeline__title">{{ title }}</h3>
     <ol class="timeline__list" :aria-labelledby="headingId">
-      <li v-for="entry in entries" :key="entry.period + entry.title" class="item" data-reveal>
+      <li v-for="(entry, i) in entries" :key="i" class="item" data-reveal>
         <p class="item__period">{{ entry.period }}</p>
         <div class="item__body">
           <h4 class="item__title">{{ entry.title }}</h4>

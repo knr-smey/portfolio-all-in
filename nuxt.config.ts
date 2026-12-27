@@ -42,6 +42,13 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
+    // The dashboard: only in the browser, never cached, hidden from search engines, not usable inside other sites
+    '/admin/**': {
+      ssr: false,
+      robots: false,
+      headers: { 'cache-control': 'no-store', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer' },
+    },
+    '/api/admin/**': { headers: { 'cache-control': 'no-store' } },
     '/_nuxt/**': { headers: { 'cache-control': 'public, max-age=31536000, immutable' } },
     '/cursors/**': { headers: { 'cache-control': 'public, max-age=31536000, immutable' } },
     '/images/**': { headers: { 'cache-control': 'public, max-age=86400, stale-while-revalidate=604800' } },
@@ -49,6 +56,7 @@ export default defineNuxtConfig({
   },
 
   sitemap: {
+    exclude: ['/admin/**'],
     urls: [
       ...projects.map((p) => `/work/${p.slug}`),
       ...tools.map((t) => `/tools/${t.slug}`),
@@ -65,6 +73,14 @@ export default defineNuxtConfig({
     contactToEmail: process.env.CONTACT_TO_EMAIL || '',
     // Use onboarding@resend.dev until you verify your own domain in Resend
     contactFromEmail: process.env.CONTACT_FROM_EMAIL || 'Portfolio <onboarding@resend.dev>',
+    // Dashboard login (/admin). Written to .env by ./server.sh login
+    adminUser: process.env.ADMIN_USER || '',
+    adminPasswordHash: process.env.ADMIN_PASSWORD_HASH || '',
+    sessionSecret: process.env.SESSION_SECRET || '',
+    // Content saved in the dashboard. Back up this file.
+    databaseFile: '.data/portfolio.db',
+    // true behind Caddy: use the visitor address it passes on
+    trustProxy: false,
     public: {
       // Tools API (backend-tool-api/): background remover + video downloader.
       // Set NUXT_PUBLIC_TOOLS_API to its deployed URL.

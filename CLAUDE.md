@@ -17,12 +17,13 @@ The site shows my work and offers free tools that visitors can use and share.
 - Styling: plain CSS with CSS variables (no UI library)
 - Images: @nuxt/image (<NuxtImg>), SEO: @nuxtjs/sitemap + @nuxtjs/robots
 - Contact email: Resend (server/api/contact.post.ts)
-- Hosting: Vercel
+- Dashboard (/admin): one login (h3 sealed session), content in SQLite via node:sqlite (server/utils/content.ts)
+- Hosting: Docker (./server.sh), VPS planned
 
 ## Folder notes
 - Components are registered by file name only (pathPrefix: false), e.g.
   app/components/sections/HeroSection.vue → <HeroSection />.
-- Component folders: layout/, sections/, ui/, work/, contact/, share/, tools/<tool>/.
+- Component folders: admin/, layout/, sections/, ui/, work/, contact/, share/, tools/<tool>/.
   Each tool has a main component plus small parts; its logic lives in a composable (e.g. useVideoDownload).
 - Text content lives in app/data/*.ts, tool text in app/data/tools/<tool>.ts (import with `~/data/...`).
 - Validation shared by client and server lives in shared/utils/.
@@ -41,4 +42,5 @@ The site shows my work and offers free tools that visitors can use and share.
 - Respect prefers-reduced-motion: no big animations.
 - Keep components small. One component per file.
 - Keep all text content in /data files, not hard-coded in components.
+- Every /api/admin endpoint uses defineAdminHandler (server/utils/adminAuth.ts), so it checks the login itself.
 - Accessible: real buttons and links, visible focus, alt text on images.

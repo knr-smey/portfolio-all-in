@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { about } from '~/data/about'
+
+// Edited in the dashboard (/admin)
+const { data: timelines } = await useFetch('/api/timeline')
 </script>
 
 <template>
@@ -27,8 +30,8 @@ import { about } from '~/data/about'
     <TechCloud :label="about.techTitle" data-reveal />
 
     <div class="about__timelines">
-      <TimelineList :title="about.experienceTitle" :entries="about.experience" heading-id="about-experience" />
-      <TimelineList :title="about.educationTitle" :entries="about.education" heading-id="about-education" />
+      <TimelineList :title="about.experienceTitle" :entries="timelines?.experience ?? []" heading-id="about-experience" />
+      <TimelineList :title="about.educationTitle" :entries="timelines?.education ?? []" heading-id="about-education" />
     </div>
   </section>
 </template>

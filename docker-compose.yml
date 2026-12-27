@@ -15,6 +15,12 @@ services:
       NUXT_RESEND_API_KEY: ${RESEND_API_KEY:-}
       NUXT_CONTACT_TO_EMAIL: ${CONTACT_TO_EMAIL:-}
       NUXT_CONTACT_FROM_EMAIL: "${CONTACT_FROM_EMAIL:-Portfolio <onboarding@resend.dev>}"
+      NUXT_ADMIN_USER: ${ADMIN_USER:-}
+      NUXT_ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-}
+      NUXT_SESSION_SECRET: ${SESSION_SECRET:-}
+      NUXT_DATABASE_FILE: /data/portfolio.db
+    volumes:
+      - ./.data:/data # content saved in the dashboard: back up this folder
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://localhost:3000/').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
       interval: 30s

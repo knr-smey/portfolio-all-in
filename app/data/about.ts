@@ -1,17 +1,11 @@
 // About me section. Replace the placeholder text (anything in [brackets]) with your real details.
+// Experience and education here are only the starting text: once saved in the dashboard (/admin),
+// the site shows the saved version.
+import type { TimelineEntry } from '#shared/utils/timeline'
 
 export interface SkillGroup {
   title: string
   skills: string[]
-}
-
-export interface TimelineEntry {
-  /** e.g. "2024 — Now" */
-  period: string
-  title: string
-  place: string
-  description?: string
-  highlights?: string[]
 }
 
 export const about = {
