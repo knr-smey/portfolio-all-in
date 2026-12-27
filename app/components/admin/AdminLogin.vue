@@ -40,7 +40,7 @@ async function submit() {
 
     <div class="field">
       <label for="admin-user">{{ text.user }}</label>
-      <input id="admin-user" v-model="user" class="input" name="username" autocomplete="username" autocapitalize="none" required />
+      <input id="admin-user" v-model="user" class="input" name="username" autocomplete="username" :placeholder="text.userPlaceholder" autocapitalize="none" required />
     </div>
     <div class="field">
       <label for="admin-password">{{ text.password }}<template v-if="isSetup"> ({{ setupText.passwordHint }})</template></label>
@@ -51,13 +51,14 @@ async function submit() {
         type="password"
         name="password"
         :autocomplete="isSetup ? 'new-password' : 'current-password'"
+        :placeholder="isSetup ? setupText.passwordHint : text.passwordPlaceholder"
         :minlength="isSetup ? 12 : undefined"
         required
       />
     </div>
     <div v-if="isSetup" class="field">
       <label for="admin-again">{{ setupText.again }}</label>
-      <input id="admin-again" v-model="again" class="input" type="password" autocomplete="new-password" required />
+      <input id="admin-again" v-model="again" class="input" type="password" autocomplete="new-password" :placeholder="setupText.againPlaceholder" required />
     </div>
 
     <p v-if="error" class="error" role="alert">{{ error }}</p>

@@ -6,6 +6,7 @@ import type { EntryDraft } from './TimelineEntryFields.vue'
 
 const props = defineProps<{ kind: TimelineKind; saved: TimelineEntry[] }>()
 const dirty = defineModel<boolean>('dirty', { default: false })
+const emit = defineEmits<{ saved: [entries: TimelineEntry[]] }>()
 
 const text = adminText.editor
 const toast = useToast()
@@ -87,6 +88,7 @@ async function save() {
       body: checked.entries,
     })
     lastSaved.value = entries
+    emit('saved', entries)
     drafts.value = entries.map(toDraft)
     toast.show(text.saved)
   } catch (err) {
@@ -111,6 +113,7 @@ async function save() {
         v-for="(draft, i) in drafts"
         :key="draft.id"
         v-model="drafts[i]!"
+        :kind="kind"
         :errors="errorsOf(i)"
         :first="i === 0"
         :last="i === drafts.length - 1"
@@ -120,10 +123,10 @@ async function save() {
     </fieldset>
 
     <div class="editor__bar">
-      <button type="submit" class="btn btn--primary" :disabled="saving || !dirty">{{ saving ? text.saving : text.save }}</button>
+      <p v-if="message" class="error editor__message" role="alert">{{ message }}</p>
+      <p v-else-if="dirty" class="muted editor__message">{{ text.unsaved }}</p>
       <button v-if="dirty" type="button" class="btn" :disabled="saving" @click="undo">{{ text.undo }}</button>
-      <p v-if="message" class="error" role="alert">{{ message }}</p>
-      <p v-else-if="dirty" class="muted">{{ text.unsaved }}</p>
+      <button type="submit" class="btn btn--primary" :disabled="saving || !dirty">{{ saving ? text.saving : text.save }}</button>
     </div>
   </form>
 </template>
@@ -153,9 +156,15 @@ async function save() {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 12px;
   padding-block: 16px calc(16px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);
   background: var(--bg);
+}
+
+/* Message on the left, buttons on the right */
+.editor__message {
+  margin-right: auto;
 }
 </style>

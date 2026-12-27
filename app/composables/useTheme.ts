@@ -1,10 +1,8 @@
 export type Theme = 'light' | 'dark'
 
-const STORAGE_KEY = 'theme'
-
 /**
  * Light / dark theme. The first visit follows the system setting; after the visitor toggles,
- * their choice is remembered. An inline script in app.vue applies it before first paint (no flash).
+ * their choice is remembered. An inline script (utils/themeInit.ts) applies it before first paint (no flash).
  */
 export function useTheme() {
   const theme = useState<Theme>('theme', () => 'dark')
@@ -17,7 +15,7 @@ export function useTheme() {
     document.documentElement.dataset.theme = next
     theme.value = next
     try {
-      localStorage.setItem(STORAGE_KEY, next)
+      localStorage.setItem(THEME_KEY, next)
     } catch {
       // Storage blocked: the choice just won't be remembered
     }
@@ -46,6 +44,3 @@ export function useTheme() {
 
   return { theme, toggle }
 }
-
-/** Runs in <head> before the page paints. Keep it tiny and dependency-free. */
-export const themeInitScript = `try{var t=localStorage.getItem('${STORAGE_KEY}');if(t!=='light'&&t!=='dark'){t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='dark'}`

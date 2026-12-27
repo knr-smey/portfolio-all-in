@@ -1,9 +1,6 @@
 <script setup lang="ts">
 import { site } from '~/data/site'
 
-// Apply the saved / system theme before the first paint
-useHead({ script: [{ key: 'theme-init', tagPosition: 'head', innerHTML: themeInitScript }] })
-
 // Defaults for every page; pages override title, description and image.
 useSeoMeta({
   ogSiteName: site.name,

@@ -348,6 +348,12 @@ p {
   transition: border-color 0.2s;
 }
 
+/* Lighter than typed text, but still easy to read */
+.input::placeholder {
+  color: var(--muted);
+  opacity: 0.8;
+}
+
 .input:hover {
   border-color: var(--muted);
 }

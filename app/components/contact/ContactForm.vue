@@ -40,6 +40,7 @@ async function submit() {
           class="input"
           name="name"
           autocomplete="name"
+          :placeholder="text.namePlaceholder"
           :aria-invalid="!!errors.name"
           :aria-describedby="errors.name ? 'contact-name-error' : undefined"
         />
@@ -55,6 +56,7 @@ async function submit() {
           type="email"
           name="email"
           autocomplete="email"
+          :placeholder="text.emailPlaceholder"
           :aria-invalid="!!errors.email"
           :aria-describedby="errors.email ? 'contact-email-error' : undefined"
         />
@@ -70,6 +72,7 @@ async function submit() {
         class="input"
         name="message"
         rows="6"
+        :placeholder="text.messagePlaceholder"
         :maxlength="CONTACT_LIMITS.messageMax"
         :aria-invalid="!!errors.message"
         :aria-describedby="errors.message ? 'contact-message-error' : undefined"

@@ -5,6 +5,7 @@ import { projects } from './app/data/projects'
 import { posts } from './app/data/share'
 import { site } from './app/data/site'
 import { tools } from './app/data/tools'
+import { themeInitScript } from './app/utils/themeInit'
 
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
@@ -104,6 +105,8 @@ export default defineNuxtConfig({
         { name: 'description', content: site.description },
         { name: 'theme-color', content: '#1f1e1d' },
       ],
+      // Apply the saved / system theme before the first paint, on every page (the dashboard too)
+      script: [{ key: 'theme-init', tagPosition: 'head', innerHTML: themeInitScript }],
       link: [
         { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
         { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32.png' },

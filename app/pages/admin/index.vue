@@ -1,13 +1,15 @@
 <script setup lang="ts">
 // The private dashboard. Loaded only in the browser (see routeRules in nuxt.config.ts).
 import { TIMELINE_KINDS, type TimelineKind, type Timelines } from '#shared/utils/timeline'
-import { adminText as text } from '~/data/admin'
+import { adminSections, adminText as text, type AdminSection } from '~/data/admin'
 
-definePageMeta({ layout: 'tool' })
+definePageMeta({ layout: 'admin' })
 useSeoMeta({ title: `${text.title} · Rak Smey`, robots: 'noindex, nofollow' })
 
 const { status, check, logOut } = useAdmin()
-const active = ref<TimelineKind>('experience')
+// The open section is in the address (?section=experience), so refresh and Back work
+const route = useRoute()
+const active = computed<AdminSection>(() => adminSections.find((s) => s === route.query.section) ?? 'overview')
 const dirty = reactive<Record<TimelineKind, boolean>>({ experience: false, education: false })
 const hasChanges = computed(() => Object.values(dirty).some(Boolean))
 
@@ -53,33 +55,24 @@ async function onLogOut() {
 </script>
 
 <template>
-  <div class="container">
-    <p v-if="status === 'checking'" class="muted loading" role="status">{{ text.loading }}</p>
-    <AdminLogin v-if="status !== 'checking' && status !== 'in'" />
+  <p v-if="status === 'checking'" class="container muted loading" role="status">{{ text.loading }}</p>
+  <div v-else-if="status !== 'in'" class="container">
+    <AdminLogin />
+  </div>
 
-    <div v-show="status === 'in'">
-      <header class="top">
-        <h1 class="top__title">{{ text.title }}</h1>
-        <NuxtLink to="/" class="btn btn--small">{{ text.viewSite }}</NuxtLink>
-        <button type="button" class="btn btn--small" @click="onLogOut">{{ text.logOut }}</button>
+  <!-- Hidden, not removed, when the login expires: unsaved work stays -->
+  <div v-show="status === 'in'" class="dashboard">
+    <AdminSidebar :active="active" :unsaved="dirty" @log-out="onLogOut" />
+
+    <div class="content">
+      <header class="head">
+        <h1 class="head__title">{{ text.sections[active].title }}</h1>
+        <p class="muted">{{ text.sections[active].intro }}</p>
       </header>
-
-      <div class="tabs" role="group" :aria-label="text.tabsLabel">
-        <button
-          v-for="kind in TIMELINE_KINDS"
-          :key="kind"
-          type="button"
-          class="btn btn--small"
-          :class="{ 'btn--primary': active === kind }"
-          :aria-pressed="active === kind"
-          @click="active = kind"
-        >
-          {{ text.tabs[kind] }}<span v-if="dirty[kind]" :title="text.editor.unsaved"> •</span>
-        </button>
-      </div>
 
       <p v-if="loadError" class="error" role="alert">{{ loadError }}</p>
       <template v-if="timelines">
+        <AdminOverview v-if="active === 'overview'" :timelines="timelines" />
         <TimelineEditor
           v-for="kind in TIMELINE_KINDS"
           v-show="active === kind"
@@ -87,6 +80,7 @@ async function onLogOut() {
           v-model:dirty="dirty[kind]"
           :kind="kind"
           :saved="timelines[kind]"
+          @saved="timelines[kind] = $event"
         />
       </template>
     </div>
@@ -98,29 +92,31 @@ async function onLogOut() {
   padding-top: 64px;
 }
 
-.top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding-block: 24px;
+.content {
+  width: 100%;
+  min-width: 0;
+  padding: 28px var(--gutter) 0;
 }
 
-.top__title {
-  flex: 1;
-  font-size: clamp(1.3rem, 4vw, 1.8rem);
+.head {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 28px;
 }
 
-@media (max-width: 559px) {
-  .top__title {
-    flex-basis: 100%;
+.head__title {
+  font-size: clamp(1.4rem, 4vw, 1.9rem);
+}
+
+@media (min-width: 900px) {
+  .dashboard {
+    display: grid;
+    grid-template-columns: 256px minmax(0, 1fr);
+    align-items: start;
   }
-}
 
-.tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 24px;
+  .content {
+    padding: 40px clamp(24px, 4vw, 56px) 0;
+  }
 }
 </style>

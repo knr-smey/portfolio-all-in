@@ -1,0 +1,24 @@
+<script setup lang="ts">
+const paths = {
+  overview: 'M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z',
+  experience: 'M4 8h16v11H4zM9 8V5h6v3M4 13h16',
+  education: 'm2 9 10-5 10 5-10 5zM6 11.5V17c3 2.5 9 2.5 12 0v-5.5',
+  profile: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 20c1-4 4-5.500 8-5.500s7 1.500 8 5.500',
+  skills: 'm8 7-5 5 5 5M16 7l5 5-5 5',
+  posts: 'M6 3h9l4 4v14H6zM9 12h7M9 16h7',
+  projects: 'M3 6h6l2 2h10v11H3z',
+  site: 'M14 4h6v6M20 4l-9 9M19 14v5H5V5h5',
+  theme: 'M21 12.800A9 9 0 1 1 11.200 3a7 7 0 0 0 9.800 9.800Z',
+  logout: 'M10 4H5v16h5M15 8l4 4-4 4M19 12H9',
+  menu: 'M4 7h16M4 12h16M4 17h16',
+} as const
+
+defineProps<{ name: keyof typeof paths }>()
+</script>
+
+<template>
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"
+    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path :d="paths[name]" />
+  </svg>
+</template>

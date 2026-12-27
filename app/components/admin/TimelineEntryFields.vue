@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { TimelineKind } from '#shared/utils/timeline'
 import { adminText } from '~/data/admin'
 
 /** Same as a TimelineEntry, but every field is plain text; highlights are one per line. */
@@ -12,16 +13,17 @@ export interface EntryDraft {
 }
 
 const entry = defineModel<EntryDraft>({ required: true })
-defineProps<{ /** Error messages by field name */ errors: Record<string, string>; first: boolean; last: boolean }>()
+const props = defineProps<{ kind: TimelineKind; /** Error messages by field name */ errors: Record<string, string>; first: boolean; last: boolean }>()
 defineEmits<{ move: [step: -1 | 1]; remove: [] }>()
 
 const text = adminText.editor
+const placeholders = computed(() => text.placeholders[props.kind])
 const uid = useId()
 
 const lines = [
   { name: 'title', label: text.entryTitle },
   { name: 'place', label: text.place },
-  { name: 'period', label: text.period, hint: text.periodHint },
+  { name: 'period', label: text.period },
 ] as const
 const areas = [
   { name: 'description', label: text.description, rows: 3 },
@@ -47,7 +49,7 @@ const areas = [
           :id="`${uid}-${line.name}`"
           v-model="entry[line.name]"
           class="input"
-          :placeholder="'hint' in line ? line.hint : undefined"
+          :placeholder="placeholders[line.name]"
           :aria-invalid="!!errors[line.name]"
           :aria-describedby="errors[line.name] ? `${uid}-${line.name}-error` : undefined"
         />
@@ -62,6 +64,7 @@ const areas = [
         v-model="entry[area.name]"
         class="input"
         :rows="area.rows"
+        :placeholder="placeholders[area.name]"
         :aria-invalid="!!errors[area.name]"
         :aria-describedby="errors[area.name] ? `${uid}-${area.name}-error` : undefined"
       />
