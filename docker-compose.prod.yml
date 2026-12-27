@@ -1,0 +1,33 @@
+# VPS only: adds HTTPS. ./server.sh uses this file when DOMAIN is set in .env.
+services:
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data # HTTPS certificates
+      - caddy_config:/config
+    depends_on:
+      - frontend
+      - backend-tool-api
+    restart: unless-stopped
+
+  # Visitors only reach the site and the API through Caddy, so their own ports are closed
+  frontend:
+    ports: !reset []
+    environment:
+      NUXT_PUBLIC_TOOLS_API: https://api.${DOMAIN}
+
+  backend-tool-api:
+    ports: !reset []
+    environment:
+      ALLOWED_ORIGINS: https://${DOMAIN}
+
+volumes:
+  caddy_data:
+  caddy_config:

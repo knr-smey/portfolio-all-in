@@ -2,32 +2,37 @@
 
 Nuxt 4 + GSAP, with a small Python API for the tools. See `CLAUDE.md` for project rules. (`docs/build-guide.md` is the original plan; some of it, like the 3D face, is no longer used.)
 
-## Run with Docker (Frontend + Backend)
-
-You can run both the Nuxt frontend and Python backend together using Docker (no local Node.js or Python required):
+## Run everything (one command)
 
 ```bash
-# Start both frontend and backend
-docker compose up -d --build
-
-# View logs
-docker compose logs -f
-
-# Stop both services
-docker compose down
+./server.sh start
 ```
 
-Once started:
-- **Frontend**: http://localhost:3000
-- **Backend API**: http://localhost:8000
+This starts the website and the tools API in Docker (it opens Docker Desktop on a Mac if needed). You only run it once: both restart by themselves after a crash or a reboot. On a Mac, also turn on "Start Docker Desktop when you sign in" in Docker's settings.
 
-### Live Development with Docker (Hot Reloading)
+- **Website**: http://localhost:3000
+- **Tools API**: http://localhost:8000
 
-If you want live code changes reflected inside the containers without rebuilding:
+| Command | What it does |
+| --- | --- |
+| `./server.sh start` | Start everything. Run it again after changing code or `.env` |
+| `./server.sh update` | Get the newest code from GitHub, rebuild, restart |
+| `./server.sh status` / `logs` | See what's running / see the logs |
+| `./server.sh restart` / `stop` | Restart / stop everything |
+| `./server.sh clean` | Free disk space by removing old image layers |
 
-```bash
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
-```
+The first start creates `.env`. Fill in `RESEND_API_KEY` and `CONTACT_TO_EMAIL` there so the contact form can send email.
+
+### On a VPS (with your domain and HTTPS)
+
+1. In your domain's DNS, point `raksmey.dev`, `www.raksmey.dev` and `api.raksmey.dev` to the VPS IP.
+2. On the VPS, `git clone` the project, go into its folder and run `./server.sh start`. It installs Docker if needed and asks for your domain.
+
+With `DOMAIN` set in `.env`, Caddy is added (`docker-compose.prod.yml`, `Caddyfile`): it gets and renews the HTTPS certificates. Only ports 80 and 443 are open to the internet.
+
+### Live changes while coding
+
+`npm run docker:dev` runs both parts in Docker and shows code changes without rebuilding.
 
 ---
 
@@ -66,7 +71,7 @@ npm run api:stop   # stop it
 3. Copy its URL into the site's Vercel project (Settings → Environment Variables) as `NUXT_PUBLIC_TOOLS_API`, then redeploy the site.
 4. If the site isn't on `https://raksmey.dev`, change `ALLOWED_ORIGINS` on Render.
 
-Every push to `main` that changes `backend-tool-api/` redeploys it. The free plan sleeps when idle (the first request then takes ~1 min) and has little CPU and disk: use a paid plan for long or 4K videos. The same `docker-compose.yml` also works on any VPS (`docker compose up -d --build`).
+Every push to `main` that changes `backend-tool-api/` redeploys it. The free plan sleeps when idle (the first request then takes ~1 min) and has little CPU and disk: use a paid plan for long or 4K videos. Or run everything on one VPS: see "On a VPS" above.
 
 ### Video downloader notes
 
@@ -107,7 +112,10 @@ my-portfolio/
 ├── backend-tool-api/         Python backend for the tools (see "Tools API" above)
 ├── docs/                     Build guide (architecture.md stays local, not in git)
 ├── Dockerfile                Multi-stage Dockerfile for Nuxt frontend
+├── server.sh                 One command to start, update or stop everything
 ├── docker-compose.yml        Runs both frontend & backend together
+├── docker-compose.prod.yml   VPS only: adds Caddy (HTTPS)
+├── Caddyfile                 VPS only: which domain goes to which part
 ├── docker-compose.dev.yml    Live development override with hot-reloading
 └── render.yaml               Optional: deploy backend-tool-api on Render
 ```

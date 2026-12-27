@@ -11,9 +11,16 @@ services:
       HOST: "0.0.0.0"
       NODE_ENV: production
       NUXT_PUBLIC_TOOLS_API: ${NUXT_PUBLIC_TOOLS_API:-http://localhost:8000}
-      RESEND_API_KEY: ${RESEND_API_KEY:-}
-      CONTACT_TO_EMAIL: ${CONTACT_TO_EMAIL:-}
-      CONTACT_FROM_EMAIL: ${CONTACT_FROM_EMAIL:-}
+      # The built site only reads settings that start with NUXT_ (your .env keeps the short names)
+      NUXT_RESEND_API_KEY: ${RESEND_API_KEY:-}
+      NUXT_CONTACT_TO_EMAIL: ${CONTACT_TO_EMAIL:-}
+      NUXT_CONTACT_FROM_EMAIL: "${CONTACT_FROM_EMAIL:-Portfolio <onboarding@resend.dev>}"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 2s
     depends_on:
       backend-tool-api:
         condition: service_started
@@ -28,6 +35,12 @@ services:
     environment:
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000,https://raksmey.dev}
       MIN_FREE_DISK_MB: 1024
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 2s
     volumes:
       - ./backend-tool-api/secrets:/app/secrets
     restart: unless-stopped
