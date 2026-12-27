@@ -116,7 +116,7 @@ watch(() => props.video.thumbnail, () => (failed.value = false))
 }
 
 .ring__track {
-  fill: rgb(12 14 24 / 0.55);
+  fill: rgb(20 20 19 / 0.55);
   stroke: rgb(255 255 255 / 0.18);
   stroke-width: 4;
 }

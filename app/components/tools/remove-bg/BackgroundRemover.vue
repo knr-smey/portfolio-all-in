@@ -10,7 +10,7 @@ const { status, error, originalUrl, resultUrl, link, linkLoading, process, reset
   useBackgroundRemoval()
 
 const background = ref<Background>('transparent')
-const customColor = ref('#8fe3ff')
+const customColor = ref('#d97757')
 const bgColor = computed(() => {
   if (background.value === 'transparent') return ''
   if (background.value === 'custom') return customColor.value

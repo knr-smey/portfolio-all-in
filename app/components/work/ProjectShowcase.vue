@@ -165,7 +165,7 @@ onBeforeUnmount(() => {
 }
 
 .arrow:hover {
-  background: rgb(12 14 24 / 0.92);
+  background: rgb(20 20 19 / 0.92);
 }
 
 .arrow--prev {
@@ -233,7 +233,7 @@ onBeforeUnmount(() => {
   display: grid;
   place-items: center;
   padding: 64px 72px;
-  background: rgb(5 6 11 / 0.94);
+  background: rgb(15 15 14 / 0.94);
 }
 
 .lightbox img {

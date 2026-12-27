@@ -23,7 +23,7 @@ export function useTheme() {
     } catch {
       // Storage blocked: the choice just won't be remembered
     }
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', next === 'light' ? '#f6f5fb' : '#0c0e18')
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', next === 'light' ? '#faf9f5' : '#1f1e1d')
     setTimeout(() => root.classList.remove('theme-switching'), 400)
   }
 

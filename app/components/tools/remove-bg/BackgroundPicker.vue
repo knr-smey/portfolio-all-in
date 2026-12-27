@@ -69,7 +69,7 @@ const color = defineModel<string>('color', { required: true }) // used when back
 }
 
 .bg-option__swatch.is-transparent {
-  background: repeating-conic-gradient(#d9d9e3 0 25%, #fff 0 50%) 0 0 / 10px 10px;
+  background: repeating-conic-gradient(#dedbd0 0 25%, #fff 0 50%) 0 0 / 10px 10px;
 }
 
 .bg-option__swatch.is-white {

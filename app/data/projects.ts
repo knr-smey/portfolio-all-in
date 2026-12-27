@@ -18,8 +18,6 @@ export interface Project {
   url?: string
   /** Source code, shown as a "View on GitHub" button */
   repo?: string
-  /** Accent colour used for highlights on the case study page */
-  accent: string
   caseStudy: CaseStudy
 }
 
@@ -33,7 +31,6 @@ export const projects: Project[] = [
     tags: ['School platform', 'Attendance & scores', 'Dark mode', 'Multi-language'],
     cover: '/images/work/etec-system-v3/cover.webp',
     url: 'https://etec-center.space',
-    accent: '#5b8cff',
     caseStudy: {
       challenge:
         'Instructors needed more than a paper-free attendance sheet. They had to score students, spot who was falling behind, handle certificate requests and keep their own teaching schedule up to date, and all of it had to follow the center’s attendance rules without manual checking.',
@@ -58,7 +55,6 @@ export const projects: Project[] = [
     coverPosition: 'center',
     url: 'https://structure-project-front-vue3.vercel.app/preview',
     repo: 'https://github.com/knr-smey/structure_project_front_vue3',
-    accent: '#42b883',
     caseStudy: {
       challenge:
         'Every new Vue project started with the same question: where should things go? Without a clear structure, components, API calls and state ended up mixed together, and projects became hard to grow and hard for a team to share.',
@@ -77,7 +73,6 @@ export const projects: Project[] = [
     tags: ['Web app', 'UI design', 'Authentication'],
     cover: '/images/work/etec-center/cover.webp',
     url: 'https://etec-system.42web.io/index.php',
-    accent: '#9aa0ff',
     caseStudy: {
       challenge:
         'The hardest part was attendance tracking: turning the center’s attendance rules into logic the system could check automatically, and updating attendance in real time so staff always see the latest status. Real-time updates need a server that stays connected, which the free hosting I was using doesn’t allow, so I couldn’t turn that part on in the live version.',
@@ -96,7 +91,6 @@ export const projects: Project[] = [
     tags: ['Project management', 'Dashboard', 'Team collaboration'],
     cover: '/images/work/kru-it-solution/cover.webp',
     url: 'https://krusolution.loveslife.biz/',
-    accent: '#5b8cff',
     caseStudy: {
       challenge:
         'Development teams were tracking projects, tasks and schedules in chats and spreadsheets, so it was hard to see who was doing what, what was late and how the team was performing.',

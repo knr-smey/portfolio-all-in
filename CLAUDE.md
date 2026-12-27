@@ -28,9 +28,10 @@ The site shows my work and offers free tools that visitors can use and share.
 - The tools' Python backend is backend-tool-api/ (one FastAPI app: main.py + one router per tool), run with `npm run api`.
 
 ## Design tokens
-- Background #0c0e18, surface #141729, surface-2 #1b1f35, line #2a2f4b
-- Text #eceaf4, muted text #9c9cb8
-- Accent cyan #8fe3ff, violet #b9a6ff, warm peach #ffb38a
+- Warm neutrals with one orange accent. Dark / light values:
+- Background #1f1e1d / #faf9f5, surface #282725 / #ffffff, surface-2 #2b2a27 / #f0eee6, line #403e3a / #dedbd0
+- Text #f5f4ee / #1f1e1d, muted text #aba89e / #65635b
+- Accent orange #d97757 / #b04c2a (links, main buttons, selected), amber #e5b567 / #8a5a0c (small notes)
 - Fonts (Google Fonts, self-hosted by @nuxt/fonts): Unbounded (headings), Manrope (body), JetBrains Mono (labels, code)
 - Dark and light themes (tokens in main.css; light overrides under :root[data-theme="light"]). Use CSS variables, never hard-coded colours. Rounded corners 18px for cards, 999px for buttons.
 
