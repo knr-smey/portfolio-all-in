@@ -76,7 +76,7 @@ ensure_env() {
   # On a server, ask for the domain once
   if [ "$(uname)" != "Darwin" ] && [ -t 0 ]; then
     local domain
-    read -r -p "Your domain, e.g. raksmey.dev (empty = no HTTPS): " domain
+    read -r -p "Your domain, e.g. raksmey.tech (empty = no HTTPS): " domain
     domain="${domain#http*://}"
     domain="${domain%%/*}"
     [ -z "$domain" ] || echo "DOMAIN=$domain" >>.env
@@ -123,9 +123,23 @@ up() {
   fi
 }
 
+# Without a commit: the newest code. GitHub Actions gives the exact commit it has tested.
+get_code() {
+  if [ -z "$1" ]; then
+    say "Getting the newest code…"
+    git pull --ff-only
+    return
+  fi
+  [[ "$1" =~ ^[0-9a-f]{40}$ ]] || fail "Not a commit: use the full 40-character id."
+  say "Getting commit ${1:0:7}…"
+  git fetch origin main
+  git merge-base --is-ancestor "$1" origin/main || fail "This commit is not on main."
+  git merge --ff-only "$1"
+}
+
 case "${1:-help}" in
   start) ensure_docker install; ensure_env; up ;;
-  update) ensure_docker; say "Getting the newest code…"; git pull --ff-only; up ;;
+  update) ensure_docker; get_code "${2:-}"; up ;;
   login) ensure_docker install; ensure_env; set_login; up ;;
   stop) ensure_docker; compose down ;;
   restart) ensure_docker; compose restart ;;

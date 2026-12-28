@@ -19,6 +19,7 @@ The site shows my work and offers free tools that visitors can use and share.
 - Contact email: Resend (server/api/contact.post.ts)
 - Dashboard (/admin): one login (h3 sealed session), content in PostgreSQL via pg (server/utils/content.ts)
 - Hosting: Docker (./server.sh), VPS planned
+- CI/CD: .github/workflows/ci-cd.yml (checks, then deploys main to the VPS once VPS_HOST is set on GitHub)
 
 ## Folder notes
 - Components are registered by file name only (pathPrefix: false), e.g.

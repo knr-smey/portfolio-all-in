@@ -70,7 +70,7 @@ services:
     ports:
       - "8000:8000"
     environment:
-      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000,https://raksmey.dev}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000,https://raksmey.tech}
       MIN_FREE_DISK_MB: 1024
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/', timeout=4)"]

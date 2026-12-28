@@ -489,7 +489,7 @@ Prepare the site for launch:
 2. Go to https://vercel.com, sign in with GitHub, click **Add New → Project**, and import the repository. Vercel detects Nuxt automatically.
 3. In the Vercel project **Settings → Environment Variables**, add `RESEND_API_KEY` and `CONTACT_TO_EMAIL`.
 4. Deploy. Every `git push` to `main` now updates the live site.
-5. Optional: buy a domain (for example `raksmey.dev`) and add it in **Settings → Domains**.
+5. Optional: buy a domain (for example `raksmey.tech`) and add it in **Settings → Domains**.
 
 ### Checklist
 - [ ] Site works on the live URL

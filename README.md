@@ -26,10 +26,38 @@ The first start creates `.env`. Fill in `RESEND_API_KEY` and `CONTACT_TO_EMAIL` 
 
 ### On a VPS (with your domain and HTTPS)
 
-1. In your domain's DNS, point `raksmey.dev`, `www.raksmey.dev` and `api.raksmey.dev` to the VPS IP.
+1. In your domain's DNS, point `raksmey.tech`, `www.raksmey.tech` and `api.raksmey.tech` to the VPS IP.
 2. On the VPS, `git clone` the project, go into its folder and run `./server.sh start`. It installs Docker if needed and asks for your domain.
 
 With `DOMAIN` set in `.env`, Caddy is added (`docker-compose.prod.yml`, `Caddyfile`): it gets and renews the HTTPS certificates. Only ports 80 and 443 are open to the internet.
+
+### Automatic deploy (GitHub Actions)
+
+`.github/workflows/ci-cd.yml` runs on every push to `main` and every pull request:
+
+1. **Checks** (at the same time): website types and build, chart tests, the tools API builds and removes the background of a photo, `server.sh` and Docker Compose files are valid.
+2. **Deploy**: only for `main`, and only if every check passed. GitHub logs in to the VPS and runs `./server.sh update <commit>`.
+
+If a check fails, the live site stays as it is. The deploy is skipped until you do this once, after the VPS setup above works:
+
+1. On your Mac, make a key only for this: `ssh-keygen -t ed25519 -N "" -C github-deploy -f ~/.ssh/portfolio_deploy`
+2. On the VPS, add this as **one line** to `~/.ssh/authorized_keys`. Change the path to your project folder, and paste the content of `portfolio_deploy.pub` at the end. The key can then only update the site, nothing else:
+
+   ```
+   restrict,command="/root/portfolio/server.sh update \"$SSH_ORIGINAL_COMMAND\"" ssh-ed25519 AAAA... github-deploy
+   ```
+
+3. On GitHub, in **Settings → Secrets and variables → Actions**:
+
+   | Tab | Name | Value |
+   | --- | --- | --- |
+   | Secrets | `VPS_SSH_KEY` | Everything in `~/.ssh/portfolio_deploy` (the file without `.pub`) |
+   | Secrets | `VPS_KNOWN_HOSTS` | What `ssh-keyscan -t ed25519 YOUR_VPS_IP` prints on your Mac |
+   | Variables | `VPS_HOST` | The VPS IP. This turns deploying on; delete it to turn deploying off |
+   | Variables | `VPS_USER` | Only if it isn't `root`. This user must be able to run Docker without a password |
+
+- Settings in `.env` never go through GitHub. Change them on the VPS, then run `./server.sh start`.
+- To undo a bad change: `git revert <commit>` and push. The old version is checked and deployed the same way.
 
 ### Dashboard (`/admin`)
 
@@ -100,7 +128,7 @@ Live Bitcoin and gold charts, moved here from the S_vipheas project. `backend-ch
 1. Push the repo to GitHub.
 2. On [Render](https://render.com): **New → Blueprint**, pick the repo. `render.yaml` creates the API.
 3. Copy its URL into the site's Vercel project (Settings → Environment Variables) as `NUXT_PUBLIC_TOOLS_API`, then redeploy the site.
-4. If the site isn't on `https://raksmey.dev`, change `ALLOWED_ORIGINS` on Render.
+4. If the site isn't on `https://raksmey.tech`, change `ALLOWED_ORIGINS` on Render.
 
 Every push to `main` that changes `backend-tool-api/` redeploys it. The free plan sleeps when idle (the first request then takes ~1 min) and has little CPU and disk: use a paid plan for long or 4K videos. Or run everything on one VPS: see "On a VPS" above.
 
@@ -149,6 +177,7 @@ my-portfolio/
 ├── backend-chart-api/        Python backend for the chart (see "Chart" above)
 ├── docs/                     Build guide (architecture.md stays local, not in git)
 ├── Dockerfile                Multi-stage Dockerfile for Nuxt frontend
+├── .github/workflows/        Automatic checks and deploy (see "Automatic deploy" above)
 ├── server.sh                 One command to start, update or stop everything
 ├── docker-compose.yml        Runs both frontend & backend together
 ├── docker-compose.prod.yml   VPS only: adds Caddy (HTTPS)

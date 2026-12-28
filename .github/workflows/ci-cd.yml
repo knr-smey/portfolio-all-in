@@ -1,0 +1,107 @@
+# Checks every push and pull request. When a push to main passes everything, the VPS updates itself.
+# Deploying stays off until VPS_HOST is set in the repo's settings (see "Automatic deploy" in README.md).
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: # the "Run workflow" button
+
+permissions:
+  contents: read
+
+jobs:
+  website:
+    name: Website (types + build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22 # same as Dockerfile
+          cache: npm
+      - run: npm ci
+      - run: npx nuxt typecheck
+      - run: npm run build
+
+  chart:
+    name: Chart backend (tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: # a throwaway database, only for this run
+          POSTGRES_DB: portfolio
+          POSTGRES_USER: portfolio
+          POSTGRES_PASSWORD: portfolio_dev
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U portfolio -d portfolio"
+          --health-interval 2s
+          --health-retries 15
+    defaults:
+      run:
+        working-directory: backend-chart-api
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11" # same as backend-chart-api/Dockerfile
+          cache: pip
+          cache-dependency-path: backend-chart-api/requirements.txt
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+
+  tools-api:
+    name: Tools API (Docker image + one photo)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t tools-api backend-tool-api
+      - name: Start it and remove the background of a photo
+        run: |
+          docker run -d --name tools-api -p 8000:8000 tools-api
+          curl -fsS --retry 30 --retry-delay 1 --retry-all-errors http://localhost:8000/
+          curl -fsS --max-time 120 -o cutout.png --data-binary @public/images/hero-photo.webp http://localhost:8000/remove-bg
+          file cutout.png | grep "PNG image"
+      - if: failure()
+        run: docker logs tools-api
+
+  server-files:
+    name: Server files (server.sh + Docker Compose)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash -n server.sh
+      - run: docker compose --profile alerts config --quiet
+      - run: docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile alerts config --quiet
+        env:
+          DOMAIN: example.com
+
+  deploy:
+    name: Deploy to the VPS
+    needs: [website, chart, tools-api, server-files]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.VPS_HOST != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency: deploy # one at a time
+    steps:
+      - name: Update the server to this commit
+        env:
+          VPS_HOST: ${{ vars.VPS_HOST }}
+          VPS_USER: ${{ vars.VPS_USER || 'root' }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # This key can do one thing on the server: run ./server.sh update. We only send the commit.
+          ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=20 -o ServerAliveInterval=30 "$VPS_USER@$VPS_HOST" "$GITHUB_SHA"
