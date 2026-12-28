@@ -90,7 +90,7 @@ detect_nginx() {
   if [ -z "$(setting DOMAIN)" ] || [ -n "$(setting WEB_SERVER)" ]; then return 0; fi
   if command -v systemctl >/dev/null && systemctl is-active --quiet nginx; then
     save_setting WEB_SERVER nginx
-    say "Nginx is running on this server, so it stays in front. Set it up once: see README.md, \"If the VPS already uses Nginx\"."
+    say "Nginx is running on this server, so it stays in front. Set it up once: see docs/setup.md, \"If the VPS already uses Nginx\"."
   fi
 }
 

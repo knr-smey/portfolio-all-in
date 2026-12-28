@@ -1,5 +1,5 @@
 # Checks every push and pull request. When a push to main passes everything, the VPS updates itself.
-# Deploying stays off until VPS_HOST is set in the repo's settings (see "Automatic deploy" in README.md).
+# Deploying stays off until VPS_HOST is set in the repo's settings (see "Automatic deploy" in docs/setup.md).
 name: CI/CD
 
 on:
