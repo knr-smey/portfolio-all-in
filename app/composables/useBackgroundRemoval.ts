@@ -1,15 +1,15 @@
 // State and API calls for the background remover (components/tools/remove-bg/).
-// Talks to backend-tool-api/remove_bg.py (OpenCV GrabCut, no AI model): a small copy of the photo is
-// uploaded, the API sends back a mask, which is applied here to the full-size photo.
+// Talks to backend-tool-api/remove_bg.py (a small AI model on our own server): a small copy of the
+// photo is uploaded, the API sends back the cut-out, which is applied here to the full-size photo.
 import { removeBgText as text } from '~/data/tools/removeBg'
 
 export const MAX_MB = 15
 export const ACCEPTED = ['image/png', 'image/jpeg', 'image/webp']
-// Upload size: the API works at 640px, so 1024px keeps detail while the upload stays ~200 KB
+// Upload size: the AI model works at 1024px, so a bigger upload would not give a better cut-out
 const UPLOAD_SIZE = 1024
 // Largest canvas iPhones allow (16.7 million pixels): bigger photos are scaled down to fit
 const MAX_PIXELS = 16_000_000
-const TIMEOUT_MS = 30_000
+const TIMEOUT_MS = 60_000 // photos wait their turn when several people use the tool
 
 /** Draws the image scaled so its longest side is at most `maxSide` (and its area at most MAX_PIXELS). */
 function drawScaled(image: ImageBitmap, maxSide: number) {
@@ -77,14 +77,17 @@ export function useBackgroundRemoval() {
         signal: AbortSignal.timeout(TIMEOUT_MS),
       })
       if (!res.ok) throw new Error(`API ${res.status}`)
-      // The mask is a PNG whose transparency is the cut-out: keep the photo only where the mask is solid
-      const mask = await createImageBitmap(await res.blob())
+      const cutout = await createImageBitmap(await res.blob())
 
       const { canvas, ctx } = drawScaled(photo, Infinity)
+      // Keep the full-size photo where the cut-out is solid. Repeating it fades the photo out of the soft edges…
       ctx.globalCompositeOperation = 'destination-in'
-      ctx.drawImage(mask, 0, 0, canvas.width, canvas.height)
+      for (let i = 0; i < 4; i++) ctx.drawImage(cutout, 0, 0, canvas.width, canvas.height)
+      // …where the cut-out goes underneath instead: its edges have no background colour left in them
+      ctx.globalCompositeOperation = 'destination-over'
+      ctx.drawImage(cutout, 0, 0, canvas.width, canvas.height)
       photo.close()
-      mask.close()
+      cutout.close()
 
       resultBlob = await toBlob(canvas, 'image/png')
       resultUrl.value = URL.createObjectURL(resultBlob)

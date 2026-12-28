@@ -8,6 +8,7 @@ services:
     dockerContext: ./backend-tool-api
     dockerfilePath: ./backend-tool-api/Dockerfile
     # Free plan sleeps when idle and has little CPU and disk: fine to try, use a paid plan for long / 4K videos
+    # The background remover needs about 1.5 GB of memory: more than the free plan has (512 MB)
     plan: free
     healthCheckPath: /
     autoDeploy: true

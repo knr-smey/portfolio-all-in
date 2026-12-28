@@ -6,7 +6,7 @@ export const removeBgText = {
   dropHintTouch: 'or tap to choose a photo',
   dropLimits: (mb: number) => `PNG, JPG or WebP · up to ${mb} MB`,
   privacy: 'A small copy of your image is sent to our server to find the subject, then deleted. Nothing is stored.',
-  bestFor: 'Works best with a clear subject on a plain background.',
+  bestFor: 'Works best when the subject is clear and in focus.',
   working: 'Removing background…',
   errorType: 'Please choose a PNG, JPG or WebP image.',
   errorSize: (mb: number) => `That image is too big. Please use one under ${mb} MB.`,

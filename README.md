@@ -76,7 +76,7 @@ npm run api:stop   # stop it
 | File | What |
 | --- | --- |
 | `backend-tool-api/main.py` | The app: CORS + both tools |
-| `backend-tool-api/remove_bg.py` | Background remover, `POST /remove-bg` (OpenCV, no AI model) |
+| `backend-tool-api/remove_bg.py` | Background remover, `POST /remove-bg` (ISNet AI model on the CPU, needs about 1.5 GB of free memory) |
 | `backend-tool-api/video_dl.py` | Video downloader, `/video/...` (yt-dlp + ffmpeg) |
 
 ### Deploy the API (Render)

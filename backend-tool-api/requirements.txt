@@ -3,6 +3,7 @@ uvicorn==0.34.0
 # Background remover
 opencv-python-headless==4.10.0.84
 numpy==2.0.2
+onnxruntime==1.32.0
 # Video downloader: bump when downloads start failing (sites change often)
 yt-dlp==2026.8.19
 # Solves YouTube's JavaScript challenge (needed with cookies). Keep the version yt-dlp's [default] extra pins.
