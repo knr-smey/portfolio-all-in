@@ -21,8 +21,7 @@ NY = "America/New_York"
 
 
 @pytest.fixture
-def store(tmp_path, monkeypatch):
-    monkeypatch.setattr(config, "CACHE_DB_PATH", tmp_path / "live.db")
+def store(database):
     return get_store()
 
 

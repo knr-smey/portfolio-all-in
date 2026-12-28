@@ -1,11 +1,12 @@
-# The chart page's backend: one image, three services sharing one volume
+# The chart page's backend: one image, three services
 x-chart: &chart
   build:
     context: ./backend-chart-api
   image: portfolio-chart
   restart: unless-stopped
-  volumes:
-    - chart_data:/data
+  depends_on:
+    postgres:
+      condition: service_healthy
 
 services:
   frontend:
@@ -28,7 +29,7 @@ services:
       NUXT_ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-}
       NUXT_SESSION_SECRET: ${SESSION_SECRET:-}
       NUXT_ALLOW_SETUP: ${ALLOW_SETUP:-false}
-      NUXT_DATABASE_URL: postgres://portfolio:${POSTGRES_PASSWORD:-portfolio_dev}@postgres:5432/portfolio
+      NUXT_DATABASE_URL: &database postgres://portfolio:${POSTGRES_PASSWORD:-portfolio_dev}@postgres:5432/portfolio
       NUXT_CHART_API: http://chart-api:8000
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://localhost:3000/').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
@@ -48,7 +49,7 @@ services:
   postgres:
     image: postgres:17-alpine
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432" # only this computer: for `npm run dev` and database apps
     environment:
       POSTGRES_DB: portfolio
       POSTGRES_USER: portfolio
@@ -84,6 +85,8 @@ services:
   # Prices, signals and analysis for /tools/chart. Visitors reach it through the website only.
   chart-api:
     <<: *chart
+    environment:
+      NUXT_DATABASE_URL: *database
     ports:
       - "127.0.0.1:8001:8000" # for `npm run dev` on this computer
     healthcheck:
@@ -98,6 +101,7 @@ services:
     <<: *chart
     command: ["python", "worker.py"]
     environment:
+      NUXT_DATABASE_URL: *database
       FINNHUB_API_KEY: ${FINNHUB_API_KEY:-}
 
   # Your private Telegram alerts. ./server.sh starts it when TELEGRAM_TOKEN is set in .env
@@ -106,11 +110,11 @@ services:
     profiles: [alerts]
     command: ["sh", "-c", "exec python alert_bot.py --timeframe $$ALERT_TIMEFRAME"]
     environment:
+      NUXT_DATABASE_URL: *database
       TELEGRAM_TOKEN: ${TELEGRAM_TOKEN:-}
       TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
       ALERT_LANGUAGE: ${ALERT_LANGUAGE:-km}
       ALERT_TIMEFRAME: ${ALERT_TIMEFRAME:-1h}
 
 volumes:
-  chart_data:
   postgres_data:

@@ -33,6 +33,9 @@ services:
   chart-api:
     ports: !reset []
 
+  postgres:
+    ports: !reset []
+
 volumes:
   caddy_data:
   caddy_config:

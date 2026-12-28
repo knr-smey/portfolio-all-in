@@ -12,8 +12,7 @@ import config  # noqa: E402
 import market_service  # noqa: E402
 
 
-def make_client(monkeypatch, tmp_path):
-    monkeypatch.setattr(config, "CACHE_DB_PATH", tmp_path / "cache.db")
+def make_client(database):
     import app as appmod
     flask_app = appmod.create_app()
     flask_app.add_url_rule("/api/test-big", "big", lambda: jsonify({"rows": list(range(5000))}))
@@ -21,15 +20,15 @@ def make_client(monkeypatch, tmp_path):
     return flask_app.test_client()
 
 
-def test_big_json_is_gzipped(monkeypatch, tmp_path):
-    client = make_client(monkeypatch, tmp_path)
+def test_big_json_is_gzipped(database):
+    client = make_client(database)
     r = client.get("/api/test-big", headers={"Accept-Encoding": "gzip, deflate"})
     assert r.headers["Content-Encoding"] == "gzip"
     assert json.loads(gzip.decompress(r.data))["rows"][-1] == 4999
 
 
-def test_no_gzip_when_not_asked_or_small(monkeypatch, tmp_path):
-    client = make_client(monkeypatch, tmp_path)
+def test_no_gzip_when_not_asked_or_small(database):
+    client = make_client(database)
     assert "Content-Encoding" not in client.get("/api/test-big").headers
     small = client.get("/api/test-small", headers={"Accept-Encoding": "gzip"})
     assert "Content-Encoding" not in small.headers

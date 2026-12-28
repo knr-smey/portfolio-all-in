@@ -152,10 +152,9 @@ def main():
     if not args.once and not args.no_live:
         live_feed.start_in_thread(stop_event)
     log.info(
-        "Starting cache worker (symbols=%s, timeframes=%s, db=%s)",
+        "Starting cache worker (symbols=%s, timeframes=%s)",
         ",".join(config.PREFETCH_SYMBOLS),
         ",".join(config.PREFETCH_TIMEFRAMES),
-        cache.db_path,
     )
 
     while not stop_event.is_set():

@@ -120,7 +120,10 @@ async def run_feed(stop: threading.Event, store: LiveStore | None = None) -> Non
     store = store or get_store()
     builder = CandleBuilder(store)
     for asset in ASSETS.values():
-        builder.seed(asset.symbol)
+        try:
+            builder.seed(asset.symbol)
+        except Exception as exc:
+            log.warning("Could not continue the last candle of %s: %s", asset.symbol, exc)
     delay, last_prune = 2.0, 0.0
     while not stop.is_set():
         if time.time() - last_prune > 3600:

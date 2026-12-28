@@ -1,11 +1,9 @@
 """
-Tests for shared SQLite cache, background worker, market_service,
+Tests for the shared cache, background worker, market_service,
 and the public Flask endpoints. Synthetic/mocked data only (no internet).
 """
 from concurrent.futures import ThreadPoolExecutor
-import os
 import sys
-import tempfile
 import threading
 import time
 from pathlib import Path
@@ -15,13 +13,14 @@ import pandas as pd
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-os.environ.setdefault("CACHE_DB_PATH", str(Path(tempfile.gettempdir()) / "gold_terminal_test_init.db"))
 
 import app as app_module  # noqa: E402
+import alert_bot  # noqa: E402
 import analysis  # noqa: E402
 from cache import SharedCache  # noqa: E402
 import config  # noqa: E402
 from data import DataError  # noqa: E402
+from db import connect  # noqa: E402
 import market_service  # noqa: E402
 import worker  # noqa: E402
 
@@ -84,10 +83,9 @@ def _mock_loaders(monkeypatch, calls=None):
 
 
 # ---------------------------------------------------------------- SharedCache
-def test_shared_cache_across_worker_instances(tmp_path):
-    db = tmp_path / "shared.db"
-    worker1 = SharedCache(db)
-    worker2 = SharedCache(db)
+def test_shared_cache_across_worker_instances(database):
+    worker1 = SharedCache()
+    worker2 = SharedCache()
 
     df = _ohlcv(50)
     worker1.set("prices:GC=F:1h", df)
@@ -97,16 +95,13 @@ def test_shared_cache_across_worker_instances(tmp_path):
     assert len(got) == 50
     assert got["Close"].iloc[-1] == pytest.approx(df["Close"].iloc[-1])
 
-    assert worker1.get_or_create_secret_key() == worker2.get_or_create_secret_key()
 
-
-def test_shared_cache_stale_while_revalidate(tmp_path):
-    db = tmp_path / "swr.db"
-    cache = SharedCache(db)
+def test_shared_cache_stale_while_revalidate(database):
+    cache = SharedCache()
     cache.set("k", "old-value")
-    # Age entry by 10 seconds directly in SQLite
-    conn = cache._connect()
-    conn.execute("UPDATE cache SET created_at = ? WHERE key = 'k'", (time.time() - 10,))
+    # Age entry by 10 seconds directly in the database
+    with connect() as conn:
+        conn.execute("UPDATE cache SET created_at = %s WHERE key = 'k'", (time.time() - 10,))
 
     started = threading.Event()
     release = threading.Event()
@@ -134,8 +129,8 @@ def test_shared_cache_stale_while_revalidate(tmp_path):
     assert cache.get("k", max_age=5) == "new-value"
 
 
-def test_shared_cache_single_flight_cold_miss(tmp_path):
-    cache = SharedCache(tmp_path / "single.db")
+def test_shared_cache_single_flight_cold_miss(database):
+    cache = SharedCache()
     count = 0
     lock = threading.Lock()
 
@@ -153,24 +148,27 @@ def test_shared_cache_single_flight_cold_miss(tmp_path):
     assert count == 1
 
 
-def test_shared_cache_rate_limit(tmp_path):
-    cache = SharedCache(tmp_path / "rl.db")
-    for _ in range(3):
-        allowed, retry = cache.check_rate_limit("ip:1", max_attempts=3, window_seconds=60)
-        assert allowed and retry == 0
+def test_only_one_process_refreshes_a_key(database):
+    first, second = SharedCache(), SharedCache()
+    assert first._claim_inflight("k")
+    assert not second._claim_inflight("k")
+    with connect() as conn:  # the first one crashed long ago
+        conn.execute("UPDATE inflight SET started_at = started_at - 1000")
+    assert second._claim_inflight("k")
+    second._release_inflight("k")
+    assert first._claim_inflight("k")
 
-    allowed, retry = cache.check_rate_limit("ip:1", max_attempts=3, window_seconds=60)
-    assert not allowed and retry >= 1
 
-    cache.reset_rate_limit("ip:1")
-    allowed, _ = cache.check_rate_limit("ip:1", max_attempts=3, window_seconds=60)
-    assert allowed
+def test_sent_alerts_are_remembered(database):
+    assert alert_bot.load_sent() == {}
+    alert_bot.save_sent({"BTCUSD_1h_entry": "2026-12-28T01:00:00+00:00", "BTCUSD_1h_status": "WAIT_UP"})
+    alert_bot.save_sent({"BTCUSD_1h_status": "NO_TREND"})
+    assert alert_bot.load_sent() == {"BTCUSD_1h_entry": "2026-12-28T01:00:00+00:00", "BTCUSD_1h_status": "NO_TREND"}
 
 
 # ---------------------------------------------------- worker & market_service
-def test_worker_warms_cache_and_web_serves_without_yahoo(tmp_path, monkeypatch):
-    cache = SharedCache(tmp_path / "worker.db")
-    monkeypatch.setattr(config, "CACHE_DB_PATH", cache.db_path)
+def test_worker_warms_cache_and_web_serves_without_yahoo(database, monkeypatch):
+    cache = SharedCache()
     calls = _mock_loaders(monkeypatch)
 
     state = {}
@@ -197,8 +195,8 @@ def test_worker_warms_cache_and_web_serves_without_yahoo(tmp_path, monkeypatch):
     assert "close" in live_payload
 
 
-def test_worker_survives_partial_download_error(tmp_path, monkeypatch):
-    cache = SharedCache(tmp_path / "worker_err.db")
+def test_worker_survives_partial_download_error(database, monkeypatch):
+    cache = SharedCache()
     _mock_loaders(monkeypatch)
 
     def fail_markets(symbols, period="1y"):
@@ -222,8 +220,7 @@ def test_validate_symbol():
 
 # --------------------------------------------------------- Flask app
 @pytest.fixture
-def client(tmp_path, monkeypatch):
-    monkeypatch.setattr(config, "CACHE_DB_PATH", tmp_path / "web.db")
+def client(database, monkeypatch):
     _mock_loaders(monkeypatch)
     return app_module.create_app().test_client()
 
@@ -252,7 +249,8 @@ def test_other_settings_are_ignored(client):
     normal = client.get("/api/data?timeframe=1h").get_json()
     custom = client.get("/api/data?timeframe=1h&account=5&sl=9&refresh=1").get_json()
     assert custom["metrics"]["lots_now"] == normal["metrics"]["lots_now"]
-    keys = [k for (k,) in market_service.get_cache()._connect().execute("SELECT key FROM cache")]
+    with connect() as conn:
+        keys = [k for (k,) in conn.execute("SELECT key FROM cache")]
     assert len([k for k in keys if k.startswith("data:")]) == 1
 
 

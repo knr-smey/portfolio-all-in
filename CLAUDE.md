@@ -29,6 +29,7 @@ The site shows my work and offers free tools that visitors can use and share.
 - Validation shared by client and server lives in shared/utils/.
 - The tools' Python backend is backend-tool-api/ (one FastAPI app: main.py + one router per tool), run with `npm run api`.
 - The chart's Python backend is backend-chart-api/ (Flask API + price worker + Telegram bot), run with `npm run chart`.
+  Its data is in the same PostgreSQL, in the `chart` schema (backend-chart-api/db.py).
   The browser reaches it only through server/api/chart/[view].get.ts.
 
 ## Design tokens

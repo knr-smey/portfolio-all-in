@@ -19,8 +19,9 @@ PROJECT_DIR = BASE_DIR.parent
 # Without Docker, secrets come from the portfolio's .env (Docker passes them in itself)
 load_dotenv(PROJECT_DIR / ".env")
 
-# Prices, recorded candles and sent alerts. In Docker this is a volume (/data).
-DATA_DIR = Path(os.getenv("DATA_DIR", str(PROJECT_DIR / ".data" / "chart")))
+# The website's PostgreSQL. The chart keeps its tables in their own schema there (see db.py).
+DATABASE_URL = os.getenv("NUXT_DATABASE_URL") or "postgres://portfolio:portfolio_dev@localhost:5432/portfolio"
+DB_SCHEMA = "chart"
 
 # ---------------------------------------------------------------------------
 # Secrets (from .env)
@@ -64,12 +65,6 @@ TIMEFRAMES = {
     "1d":  {"label": "1 day",      "interval": "1d",  "period": "2y",   "candle": timedelta(days=1)},
     "1w":  {"label": "1 week",     "interval": "1d",  "period": "10y",  "candle": timedelta(weeks=1),    "resample": "W-MON"},
 }
-
-# File where the alert bot remembers which candle it already sent
-LAST_ALERT_FILE = Path(os.getenv("LAST_ALERT_FILE", str(DATA_DIR / "last_alert.json")))
-
-# Shared SQLite WAL cache database (shared across gunicorn workers and worker.py)
-CACHE_DB_PATH = Path(os.getenv("CACHE_DB_PATH", str(DATA_DIR / "cache.db")))
 
 # How often the alert bot checks for new signals (seconds)
 CHECK_INTERVAL_SECONDS = 60

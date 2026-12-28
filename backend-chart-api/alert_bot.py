@@ -12,7 +12,6 @@ If TELEGRAM_TOKEN / TELEGRAM_CHAT_ID are not set in .env, messages are only
 printed to the screen instead of being sent.
 """
 import argparse
-import json
 import logging
 import signal
 import threading
@@ -20,6 +19,7 @@ import threading
 import requests
 
 import config
+from db import connect
 import market_service
 from assets import short_name
 import messages
@@ -68,18 +68,18 @@ def send_telegram(text: str) -> bool:
 # Remember which candle was already sent (so restarts don't send duplicates)
 # ---------------------------------------------------------------------------
 def load_sent() -> dict:
-    try:
-        return json.loads(config.LAST_ALERT_FILE.read_text())
-    except FileNotFoundError:
-        return {}
-    except (ValueError, OSError) as exc:
-        log.warning("Could not read %s (%s) - starting fresh", config.LAST_ALERT_FILE.name, exc)
-        return {}
+    with connect() as conn:
+        return dict(conn.execute("SELECT key, value FROM sent_alerts").fetchall())
 
 
 def save_sent(sent: dict) -> None:
-    config.LAST_ALERT_FILE.parent.mkdir(parents=True, exist_ok=True)
-    config.LAST_ALERT_FILE.write_text(json.dumps(sent, indent=2))
+    with connect() as conn, conn.transaction():
+        for key, value in sent.items():
+            conn.execute(
+                "INSERT INTO sent_alerts (key, value) VALUES (%s, %s) "
+                "ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+                (key, value),
+            )
 
 
 # ---------------------------------------------------------------------------

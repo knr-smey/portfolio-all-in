@@ -1,23 +1,18 @@
 """
-cache.py - Multi-process shared cache, rate limiter, and secret key store.
+cache.py - Cache shared by the web workers, the price worker and the alert bot.
 
-Backed by SQLite in WAL mode so multiple Gunicorn workers and the background
-prefetch worker share cached prices, analysis payloads, and rate-limit state
-with sub-millisecond reads and zero extra infrastructure.
+Kept in PostgreSQL (see db.py), so prices and analysis prepared by the worker
+are ready for every web request.
 """
 from concurrent.futures import ThreadPoolExecutor
 import logging
-import os
 import pickle
-import secrets
-import sqlite3
 import threading
 import time
 import zlib
-from pathlib import Path
 from typing import Any, Callable
 
-import config
+from db import connect
 
 log = logging.getLogger("cache")
 
@@ -25,83 +20,12 @@ _INFLIGHT_TTL_SECONDS = 90.0
 
 
 class SharedCache:
-    """Thread-safe and multi-process-safe SQLite WAL cache."""
+    """Thread-safe and multi-process-safe cache."""
 
-    def __init__(self, db_path: Path | str | None = None, max_bg_workers: int = 4):
-        self.db_path = Path(db_path) if db_path is not None else Path(config.CACHE_DB_PATH)
-        self._local = threading.local()
+    def __init__(self, max_bg_workers: int = 4):
         self._locks_guard = threading.Lock()
         self._key_locks: dict[str, threading.Lock] = {}
         self._executor = ThreadPoolExecutor(max_workers=max_bg_workers, thread_name_prefix="cache-bg")
-        self._init_lock = threading.Lock()
-        self._initialized = False
-
-    def _connect(self) -> sqlite3.Connection:
-        pid = os.getpid()
-        conn = getattr(self._local, "conn", None)
-        conn_pid = getattr(self._local, "pid", None)
-        if conn is not None and conn_pid == pid:
-            return conn
-
-        if conn is not None:
-            try:
-                conn.close()
-            except Exception:
-                pass
-
-        self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        conn = sqlite3.connect(str(self.db_path), timeout=10.0, isolation_level=None)
-        conn.execute("PRAGMA busy_timeout=5000")
-        conn.execute("PRAGMA synchronous=NORMAL")
-        if not self._initialized:
-            with self._init_lock:
-                if not self._initialized:
-                    for attempt in range(5):
-                        try:
-                            conn.execute("PRAGMA journal_mode=WAL")
-                            break
-                        except sqlite3.OperationalError:
-                            if attempt == 4:
-                                raise
-                            time.sleep(0.05)
-                    conn.execute(
-                        """
-                        CREATE TABLE IF NOT EXISTS cache (
-                            key TEXT PRIMARY KEY,
-                            payload BLOB NOT NULL,
-                            created_at REAL NOT NULL
-                        )
-                        """
-                    )
-                    conn.execute(
-                        """
-                        CREATE TABLE IF NOT EXISTS inflight (
-                            key TEXT PRIMARY KEY,
-                            started_at REAL NOT NULL
-                        )
-                        """
-                    )
-                    conn.execute(
-                        """
-                        CREATE TABLE IF NOT EXISTS rate_limits (
-                            key TEXT PRIMARY KEY,
-                            count INTEGER NOT NULL,
-                            reset_at REAL NOT NULL
-                        )
-                        """
-                    )
-                    conn.execute(
-                        """
-                        CREATE TABLE IF NOT EXISTS kv_store (
-                            key TEXT PRIMARY KEY,
-                            value TEXT NOT NULL
-                        )
-                        """
-                    )
-                    self._initialized = True
-        self._local.conn = conn
-        self._local.pid = pid
-        return conn
 
     def _key_lock(self, key: str) -> threading.Lock:
         with self._locks_guard:
@@ -113,16 +37,16 @@ class SharedCache:
 
     def ping(self) -> bool:
         """Verify the cache database is readable/writable."""
-        conn = self._connect()
-        conn.execute("SELECT 1").fetchone()
+        with connect() as conn:
+            conn.execute("SELECT 1")
         return True
 
     def get_with_ts(self, key: str) -> tuple[Any, float, float] | None:
         """Return (value, age_seconds, created_at) or None if missing."""
-        conn = self._connect()
-        row = conn.execute(
-            "SELECT payload, created_at FROM cache WHERE key = ?", (key,)
-        ).fetchone()
+        with connect() as conn:
+            row = conn.execute(
+                "SELECT payload, created_at FROM cache WHERE key = %s", (key,)
+            ).fetchone()
         if row is None:
             return None
         payload, created_at = row
@@ -156,55 +80,43 @@ class SharedCache:
         """Serialize and store value; returns the stored timestamp."""
         blob = zlib.compress(pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL), level=1)
         now = time.time()
-        conn = self._connect()
-        conn.execute(
-            """
-            INSERT INTO cache (key, payload, created_at) VALUES (?, ?, ?)
-            ON CONFLICT(key) DO UPDATE SET payload = excluded.payload, created_at = excluded.created_at
-            """,
-            (key, blob, now),
-        )
+        with connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO cache (key, payload, created_at) VALUES (%s, %s, %s)
+                ON CONFLICT (key) DO UPDATE SET payload = excluded.payload, created_at = excluded.created_at
+                """,
+                (key, blob, now),
+            )
         return now
 
     def delete(self, key: str) -> None:
-        conn = self._connect()
-        conn.execute("DELETE FROM cache WHERE key = ?", (key,))
+        with connect() as conn:
+            conn.execute("DELETE FROM cache WHERE key = %s", (key,))
 
     def clear(self) -> None:
-        conn = self._connect()
-        conn.execute("DELETE FROM cache")
-        conn.execute("DELETE FROM inflight")
+        with connect() as conn:
+            conn.execute("TRUNCATE cache, inflight")
 
     def _claim_inflight(self, key: str) -> bool:
         """Claim cross-process permission to refresh `key` in the background."""
         now = time.time()
-        stale_before = now - _INFLIGHT_TTL_SECONDS
-        conn = self._connect()
-        conn.execute("BEGIN IMMEDIATE")
-        try:
+        with connect() as conn:
             row = conn.execute(
-                "SELECT started_at FROM inflight WHERE key = ?", (key,)
-            ).fetchone()
-            if row is not None and float(row[0]) > stale_before:
-                conn.execute("COMMIT")
-                return False
-            conn.execute(
                 """
-                INSERT INTO inflight (key, started_at) VALUES (?, ?)
-                ON CONFLICT(key) DO UPDATE SET started_at = excluded.started_at
+                INSERT INTO inflight (key, started_at) VALUES (%s, %s)
+                ON CONFLICT (key) DO UPDATE SET started_at = excluded.started_at
+                WHERE inflight.started_at <= %s
+                RETURNING key
                 """,
-                (key, now),
-            )
-            conn.execute("COMMIT")
-            return True
-        except Exception:
-            conn.execute("ROLLBACK")
-            raise
+                (key, now, now - _INFLIGHT_TTL_SECONDS),
+            ).fetchone()
+        return row is not None  # no row: another process is already on it
 
     def _release_inflight(self, key: str) -> None:
         try:
-            conn = self._connect()
-            conn.execute("DELETE FROM inflight WHERE key = ?", (key,))
+            with connect() as conn:
+                conn.execute("DELETE FROM inflight WHERE key = %s", (key,))
         except Exception:
             pass
 
@@ -259,73 +171,6 @@ class SharedCache:
             self.set(key, value)
             return value
 
-    def check_rate_limit(self, key: str, max_attempts: int, window_seconds: int) -> tuple[bool, int]:
-        """
-        Increment rate-limit counter for `key`.
-        Returns (allowed, retry_after_seconds).
-        """
-        now = time.time()
-        conn = self._connect()
-        conn.execute("BEGIN IMMEDIATE")
-        try:
-            row = conn.execute(
-                "SELECT count, reset_at FROM rate_limits WHERE key = ?", (key,)
-            ).fetchone()
-            if row is None or float(row[1]) <= now:
-                reset_at = now + window_seconds
-                conn.execute(
-                    """
-                    INSERT INTO rate_limits (key, count, reset_at) VALUES (?, 1, ?)
-                    ON CONFLICT(key) DO UPDATE SET count = 1, reset_at = excluded.reset_at
-                    """,
-                    (key, reset_at),
-                )
-                conn.execute("COMMIT")
-                return True, 0
-
-            count, reset_at = int(row[0]), float(row[1])
-            if count >= max_attempts:
-                conn.execute("COMMIT")
-                return False, max(1, int(round(reset_at - now)))
-
-            conn.execute(
-                "UPDATE rate_limits SET count = count + 1 WHERE key = ?", (key,)
-            )
-            conn.execute("COMMIT")
-            return True, 0
-        except Exception:
-            conn.execute("ROLLBACK")
-            raise
-
-    def reset_rate_limit(self, key: str) -> None:
-        conn = self._connect()
-        conn.execute("DELETE FROM rate_limits WHERE key = ?", (key,))
-
-    def get_or_create_secret_key(self) -> str:
-        """
-        Return a persistent Flask SECRET_KEY shared across all workers.
-        Only used when SECRET_KEY is not explicitly provided via .env.
-        """
-        conn = self._connect()
-        conn.execute("BEGIN IMMEDIATE")
-        try:
-            row = conn.execute(
-                "SELECT value FROM kv_store WHERE key = 'flask_secret_key'"
-            ).fetchone()
-            if row is not None:
-                conn.execute("COMMIT")
-                return str(row[0])
-            secret = secrets.token_hex(32)
-            conn.execute(
-                "INSERT INTO kv_store (key, value) VALUES ('flask_secret_key', ?)",
-                (secret,),
-            )
-            conn.execute("COMMIT")
-            return secret
-        except Exception:
-            conn.execute("ROLLBACK")
-            raise
-
 
 _default_cache: SharedCache | None = None
 _default_cache_lock = threading.Lock()
@@ -335,6 +180,6 @@ def get_cache() -> SharedCache:
     """Return the process-wide SharedCache instance."""
     global _default_cache
     with _default_cache_lock:
-        if _default_cache is None or _default_cache.db_path != Path(config.CACHE_DB_PATH):
-            _default_cache = SharedCache(config.CACHE_DB_PATH)
+        if _default_cache is None:
+            _default_cache = SharedCache()
         return _default_cache

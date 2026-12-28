@@ -81,7 +81,7 @@ npm run api:stop   # stop it
 
 ## Chart (`/tools/chart`)
 
-Live Bitcoin and gold charts, moved here from the S_vipheas project. `backend-chart-api/` runs as three Docker services that share the `chart_data` volume:
+Live Bitcoin and gold charts, moved here from the S_vipheas project. `backend-chart-api/` runs as three Docker services. They keep their data in the site's PostgreSQL, in its own `chart` schema:
 
 | Service | What it does |
 | --- | --- |
@@ -92,7 +92,7 @@ Live Bitcoin and gold charts, moved here from the S_vipheas project. `backend-ch
 - `./server.sh start` runs all of it. With `npm run dev`, start the chart's backend with `npm run chart`.
 - `FINNHUB_API_KEY` (free) allows **one** connection: don't run the worker on your Mac and the VPS at the same time.
 - Visitors can only choose the market and timeframe. Strategy settings are in `backend-chart-api/config.py`.
-- Tests: `pip install -r requirements.txt` in a Python environment, then `pytest` inside `backend-chart-api/`.
+- Tests: `pip install -r requirements.txt` in a Python environment, then `docker compose up -d postgres` and `pytest` inside `backend-chart-api/`. Each test uses its own temporary schema, never your data.
 
 ### Deploy the API (Render)
 
