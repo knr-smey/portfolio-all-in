@@ -30,6 +30,9 @@ services:
     environment:
       ALLOWED_ORIGINS: https://${DOMAIN}
 
+  chart-api:
+    ports: !reset []
+
 volumes:
   caddy_data:
   caddy_config:

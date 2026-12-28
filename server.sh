@@ -61,6 +61,8 @@ export ALLOW_SETUP=false
 compose() {
   local files=(-f docker-compose.yml)
   [ -z "$(setting DOMAIN)" ] || files+=(-f docker-compose.prod.yml)
+  # The Telegram alerts only run once your bot is set up
+  [ -z "$(setting TELEGRAM_TOKEN)" ] || files+=(--profile alerts)
   "${DOCKER[@]}" compose "${files[@]}" "$@"
 }
 
@@ -134,7 +136,7 @@ case "${1:-help}" in
 ./server.sh update    Get the newest code from GitHub, rebuild, restart
 ./server.sh login     Set or change your dashboard login (/admin)
 ./server.sh status    Show what's running
-./server.sh logs      Show logs (add "frontend" or "backend-tool-api" for one part)
+./server.sh logs      Show logs (add "frontend", "backend-tool-api" or "chart-worker" for one part)
 ./server.sh restart   Restart
 ./server.sh stop      Stop everything
 ./server.sh clean     Free disk space by removing old image layers

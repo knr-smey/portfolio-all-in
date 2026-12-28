@@ -28,6 +28,8 @@ The site shows my work and offers free tools that visitors can use and share.
 - Text content lives in app/data/*.ts, tool text in app/data/tools/<tool>.ts (import with `~/data/...`).
 - Validation shared by client and server lives in shared/utils/.
 - The tools' Python backend is backend-tool-api/ (one FastAPI app: main.py + one router per tool), run with `npm run api`.
+- The chart's Python backend is backend-chart-api/ (Flask API + price worker + Telegram bot), run with `npm run chart`.
+  The browser reaches it only through server/api/chart/[view].get.ts.
 
 ## Design tokens
 - Warm neutrals with one orange accent. Dark / light values:

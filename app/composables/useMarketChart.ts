@@ -1,0 +1,167 @@
+// State and API calls for the chart tool (components/tools/chart/).
+// Full data (candles, signal, backtest) loads every minute; the live price moves the last candle in between.
+import type { Candle, ChartAnalysis, ChartData, LivePrice } from '~/types/chart'
+import { markets, timeframes } from '~/data/tools/chart'
+
+const LIVE_MS = 2_000
+const DATA_MS = 60_000
+const ANALYSIS_MS = 5 * 60_000
+
+export function useMarketChart() {
+  const route = useRoute()
+  const router = useRouter()
+
+  // Kept in the link, so a shared link opens the same chart
+  const symbol = ref(markets.find((m) => m.symbol === route.query.market)?.symbol ?? 'BTCUSD')
+  const timeframe = ref(timeframes.find((t) => t.value === route.query.timeframe)?.value ?? '1h')
+
+  const data = shallowRef<ChartData | null>(null)
+  const bar = shallowRef<Candle | null>(null) // the newest candle, moved by the live price
+  const live = shallowRef<LivePrice | null>(null)
+  const liveFailed = ref(false)
+  const loading = ref(false)
+  const failed = ref(false)
+
+  const analysis = shallowRef<ChartAnalysis | null>(null)
+  const analysisLoading = ref(false)
+  const analysisFailed = ref(false)
+  let analysisAt = 0
+
+  let request = 0 // a newer request (other market or timeframe) makes older answers useless
+  let reloadTimer: ReturnType<typeof setTimeout> | undefined
+  let catchUps = 0
+  let stopReloadAt = 0
+
+  async function load() {
+    const id = ++request
+    clearTimeout(reloadTimer)
+    reloadTimer = undefined
+    loading.value = true
+    try {
+      const next = await $fetch<ChartData>('/api/chart/data', { query: { symbol: symbol.value, timeframe: timeframe.value } })
+      if (id !== request) return
+      data.value = next
+      bar.value = next.chart.candles.at(-1) ?? null
+      failed.value = false
+      if (live.value) moveBar(live.value)
+    } catch {
+      if (id === request) failed.value = true
+    } finally {
+      if (id === request) loading.value = false
+    }
+  }
+
+  function reloadIn(ms: number) {
+    reloadTimer ??= setTimeout(load, ms)
+  }
+
+  /** Puts the live price into the last candle, or starts a new one. */
+  function moveBar(price: LivePrice) {
+    const last = data.value?.chart.candles.at(-1)
+    const current = bar.value
+    if (!data.value || !last || !current || price.time < current.time) return
+    const length = data.value.candle_seconds
+
+    if (price.time < current.time + length) {
+      bar.value = {
+        ...current,
+        high: Math.max(current.high, price.high),
+        low: Math.min(current.low, price.low),
+        close: price.close,
+      }
+    } else {
+      const steps = Math.floor((price.time - current.time) / length)
+      bar.value = { time: current.time + steps * length, open: price.open, high: price.high, low: price.low, close: price.close }
+    }
+
+    // A candle closed: get its signal. The server can need a few seconds to have it.
+    if (price.time >= last.time + length) {
+      if (catchUps < 6 && !reloadTimer) reloadIn(catchUps++ ? 5_000 : 1_500)
+    } else {
+      catchUps = 0
+    }
+
+    // The price touched the open trade's stop loss or take profit: reload so the trade closes on screen
+    const open = data.value.signal?.active ? data.value.signal : null
+    if (open?.sl && open.tp && Date.now() - stopReloadAt > 10_000) {
+      const buy = open.side === 'BUY'
+      const hit = buy ? price.low <= open.sl || price.high >= open.tp : price.high >= open.sl || price.low <= open.tp
+      if (hit) {
+        stopReloadAt = Date.now()
+        reloadIn(300)
+      }
+    }
+  }
+
+  let liveBusy = false
+  async function loadLive() {
+    if (liveBusy || document.hidden) return
+    liveBusy = true
+    const asked = symbol.value
+    try {
+      const price = await $fetch<LivePrice>('/api/chart/live', { query: { symbol: asked } })
+      if (asked !== symbol.value) return
+      live.value = price
+      liveFailed.value = false
+      if (!loading.value) moveBar(price)
+    } catch {
+      liveFailed.value = true
+    } finally {
+      liveBusy = false
+    }
+  }
+
+  async function loadAnalysis() {
+    const asked = symbol.value
+    const fresh = analysis.value?.symbol === asked && Date.now() - analysisAt < ANALYSIS_MS
+    if (fresh || analysisLoading.value) return
+    if (analysis.value?.symbol !== asked) analysis.value = null
+    analysisLoading.value = true
+    analysisFailed.value = false
+    try {
+      const next = await $fetch<ChartAnalysis>('/api/chart/analysis', { query: { symbol: asked } })
+      if (asked === symbol.value) {
+        analysis.value = next
+        analysisAt = Date.now()
+      }
+    } catch {
+      analysisFailed.value = true
+    } finally {
+      analysisLoading.value = false
+      if (asked !== symbol.value) loadAnalysis() // the market changed while loading
+    }
+  }
+
+  watch([symbol, timeframe], ([newSymbol], [oldSymbol]) => {
+    if (newSymbol !== oldSymbol) live.value = null // the old market's price must not move this chart
+    data.value = null
+    bar.value = null
+    catchUps = 0
+    router.replace({ query: { market: symbol.value, timeframe: timeframe.value } })
+    load()
+  })
+
+  let timers: ReturnType<typeof setInterval>[] = []
+  const onVisible = () => {
+    if (!document.hidden) load()
+  }
+  onMounted(async () => {
+    document.addEventListener('visibilitychange', onVisible)
+    timers = [
+      setInterval(loadLive, LIVE_MS),
+      setInterval(() => !document.hidden && load(), DATA_MS),
+    ]
+    await load()
+    loadLive()
+  })
+  onBeforeUnmount(() => {
+    request++
+    document.removeEventListener('visibilitychange', onVisible)
+    clearTimeout(reloadTimer)
+    timers.forEach(clearInterval)
+  })
+
+  const price = computed(() => bar.value?.close ?? null)
+
+  return { symbol, timeframe, data, bar, price, live, liveFailed, loading, failed, load, analysis, analysisLoading, analysisFailed, loadAnalysis }
+}

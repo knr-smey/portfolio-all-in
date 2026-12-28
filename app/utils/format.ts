@@ -16,3 +16,20 @@ export function formatBytes(bytes: number): string {
 export function formatDate(date: string): string {
   return new Date(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 }
+
+/** 4210.5 → "4,210.50". Missing values become a dash. */
+export function formatNumber(value: number | null | undefined, digits = 2): string {
+  if (value == null) return '—'
+  return value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })
+}
+
+/** 1.5 → "+1.50", -1.5 → "−1.50". */
+export function formatSigned(value: number | null | undefined, digits = 2): string {
+  if (value == null) return '—'
+  return `${value > 0 ? '+' : value < 0 ? '−' : ''}${formatNumber(Math.abs(value), digits)}`
+}
+
+/** CSS class for a gain or a loss (styled in ChartTool.vue). */
+export function gainClass(value: number | null | undefined): string {
+  return !value ? '' : value > 0 ? 'is-up' : 'is-down'
+}

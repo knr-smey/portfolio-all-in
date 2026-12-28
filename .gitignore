@@ -29,6 +29,7 @@ assets-src/
 # Python
 .venv
 __pycache__
+.pytest_cache
 
 # Cookies for the video downloader (logged-in account: never commit)
 backend-tool-api/secrets/

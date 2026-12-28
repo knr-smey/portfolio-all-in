@@ -79,6 +79,21 @@ npm run api:stop   # stop it
 | `backend-tool-api/remove_bg.py` | Background remover, `POST /remove-bg` (ISNet AI model on the CPU, needs about 1.5 GB of free memory) |
 | `backend-tool-api/video_dl.py` | Video downloader, `/video/...` (yt-dlp + ffmpeg) |
 
+## Chart (`/tools/chart`)
+
+Live Bitcoin and gold charts, moved here from the S_vipheas project. `backend-chart-api/` runs as three Docker services that share the `chart_data` volume:
+
+| Service | What it does |
+| --- | --- |
+| `chart-api` | Prices, signals, backtest and analysis. Only the website talks to it (`server/api/chart/`) |
+| `chart-worker` | Real-time prices from Finnhub, and keeps the data fresh |
+| `chart-alerts` | Your private Telegram alerts. Only runs when `TELEGRAM_TOKEN` is in `.env` |
+
+- `./server.sh start` runs all of it. With `npm run dev`, start the chart's backend with `npm run chart`.
+- `FINNHUB_API_KEY` (free) allows **one** connection: don't run the worker on your Mac and the VPS at the same time.
+- Visitors can only choose the market and timeframe. Strategy settings are in `backend-chart-api/config.py`.
+- Tests: `pip install -r requirements.txt` in a Python environment, then `pytest` inside `backend-chart-api/`.
+
 ### Deploy the API (Render)
 
 1. Push the repo to GitHub.
@@ -116,6 +131,7 @@ my-portfolio/
 │   │   └── tools/            Parts all tools share (ToolCard, ToolIcon, FileDropZone…), then one folder per tool:
 │   │       ├── remove-bg/    BackgroundRemover (main) + its parts
 │   │       ├── subtitle/     SubtitleGenerator (main) + its parts
+│   │       ├── chart/        ChartTool (main) + its parts
 │   │       └── video/        VideoDownloader (main) + its parts
 │   ├── composables/          Logic shared or kept out of components (useVideoDownload, useBackgroundRemoval…)
 │   ├── data/                 All text and content. Edit these, not the components
@@ -129,6 +145,7 @@ my-portfolio/
 ├── shared/utils/             Code used by both browser and server (checks for the contact form and dashboard)
 ├── public/                   Images and icons served as-is
 ├── backend-tool-api/         Python backend for the tools (see "Tools API" above)
+├── backend-chart-api/        Python backend for the chart (see "Chart" above)
 ├── docs/                     Build guide (architecture.md stays local, not in git)
 ├── Dockerfile                Multi-stage Dockerfile for Nuxt frontend
 ├── server.sh                 One command to start, update or stop everything
@@ -157,7 +174,7 @@ my-portfolio/
 | Tools list | `app/data/tools/index.ts` |
 | Share page: roadmaps, tips, news | `app/data/share.ts` (copy a post to add one) |
 | Other text (nav, sections, forms) | `app/data/site.ts` |
-| Tool text | `app/data/tools/removeBg.ts`, `app/data/tools/subtitle.ts`, `app/data/tools/video.ts`, `app/data/tools/page.ts` |
+| Tool text | `app/data/tools/removeBg.ts`, `app/data/tools/subtitle.ts`, `app/data/tools/video.ts`, `app/data/tools/chart.ts`, `app/data/tools/page.ts` |
 | Hero photo | `public/images/hero-photo.webp` (transparent background), size and alt text in `app/data/profile.ts` |
 | Colours and fonts | `app/assets/css/main.css`, fonts in `nuxt.config.ts` |
 | Domain for sitemap / share links | `app/data/site.ts` (`url`) |

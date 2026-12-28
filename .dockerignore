@@ -17,5 +17,6 @@ logs
 .env.*
 !.env.example
 backend-tool-api/
+backend-chart-api/
 docs/
 

@@ -82,6 +82,8 @@ export default defineNuxtConfig({
     allowSetup: false,
     // PostgreSQL connection for content saved in the dashboard.
     databaseUrl: process.env.NUXT_DATABASE_URL || 'postgres://portfolio:portfolio_dev@localhost:5432/portfolio',
+    // backend-chart-api/ (prices for /tools/chart). Only this server talks to it, never the browser.
+    chartApi: process.env.NUXT_CHART_API || 'http://localhost:8001',
     // true behind Caddy: use the visitor address it passes on
     trustProxy: false,
     public: {

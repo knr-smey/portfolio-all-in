@@ -1,3 +1,12 @@
+# The chart page's backend: one image, three services sharing one volume
+x-chart: &chart
+  build:
+    context: ./backend-chart-api
+  image: portfolio-chart
+  restart: unless-stopped
+  volumes:
+    - chart_data:/data
+
 services:
   frontend:
     build:
@@ -20,6 +29,7 @@ services:
       NUXT_SESSION_SECRET: ${SESSION_SECRET:-}
       NUXT_ALLOW_SETUP: ${ALLOW_SETUP:-false}
       NUXT_DATABASE_URL: postgres://portfolio:${POSTGRES_PASSWORD:-portfolio_dev}@postgres:5432/portfolio
+      NUXT_CHART_API: http://chart-api:8000
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://localhost:3000/').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
       interval: 30s
@@ -30,6 +40,8 @@ services:
       postgres:
         condition: service_healthy
       backend-tool-api:
+        condition: service_started
+      chart-api:
         condition: service_started
     restart: unless-stopped
 
@@ -69,5 +81,36 @@ services:
       - ./backend-tool-api/secrets:/app/secrets
     restart: unless-stopped
 
+  # Prices, signals and analysis for /tools/chart. Visitors reach it through the website only.
+  chart-api:
+    <<: *chart
+    ports:
+      - "127.0.0.1:8001:8000" # for `npm run dev` on this computer
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 2s
+
+  # Real-time prices (needs FINNHUB_API_KEY), and keeps the data fresh
+  chart-worker:
+    <<: *chart
+    command: ["python", "worker.py"]
+    environment:
+      FINNHUB_API_KEY: ${FINNHUB_API_KEY:-}
+
+  # Your private Telegram alerts. ./server.sh starts it when TELEGRAM_TOKEN is set in .env
+  chart-alerts:
+    <<: *chart
+    profiles: [alerts]
+    command: ["sh", "-c", "exec python alert_bot.py --timeframe $$ALERT_TIMEFRAME"]
+    environment:
+      TELEGRAM_TOKEN: ${TELEGRAM_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      ALERT_LANGUAGE: ${ALERT_LANGUAGE:-km}
+      ALERT_TIMEFRAME: ${ALERT_TIMEFRAME:-1h}
+
 volumes:
+  chart_data:
   postgres_data:

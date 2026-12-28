@@ -13,6 +13,7 @@ const components = {
   'remove-bg': lazyTool(() => import('~/components/tools/remove-bg/BackgroundRemover.vue')),
   'video-downloader': lazyTool(() => import('~/components/tools/video/VideoDownloader.vue')),
   'subtitle-generator': lazyTool(() => import('~/components/tools/subtitle/SubtitleGenerator.vue')),
+  chart: lazyTool(() => import('~/components/tools/chart/ChartTool.vue')),
 }
 
 // Own full-screen layout: no site nav or footer, only Back and the tool

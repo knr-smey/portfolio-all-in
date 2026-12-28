@@ -1,5 +1,6 @@
 # HTTPS certificates are created and renewed automatically.
 {$DOMAIN} {
+	encode zstd gzip
 	reverse_proxy frontend:3000
 }
 

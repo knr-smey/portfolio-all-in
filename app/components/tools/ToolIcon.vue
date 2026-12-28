@@ -16,6 +16,11 @@ defineProps<{ name: ToolIconName }>()
       <rect x="3" y="5" width="18" height="14" rx="3" />
       <path d="M7 14h4M13 14h4M7 10.5h10" />
     </template>
+    <template v-else-if="name === 'chart'">
+      <path d="M7 4v3M7 16v4M17 4v2M17 14v5" />
+      <rect x="4.5" y="7" width="5" height="9" rx="1.2" />
+      <rect x="14.5" y="6" width="5" height="8" rx="1.2" />
+    </template>
     <template v-else>
       <rect x="3" y="4" width="18" height="13" rx="3" />
       <path d="m10.5 8 4 2.5-4 2.5zM12 19v2M9 20l3 1.5 3-1.5" />
