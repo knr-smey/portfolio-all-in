@@ -8,11 +8,30 @@ defineProps<{ view: ChartView; status: { label: string; color: string } }>()
 
 const route = useRoute()
 const linkTo = (view: ChartView) => ({ query: { ...route.query, view: view === 'chart' ? undefined : view } })
+
+// Coming from the home page or the tools list, their links here go back to that same visit, so the
+// page is where the visitor left it (scroll position). Otherwise they are normal links.
+const router = useRouter()
+let cameFrom = ''
+let entry = 0 // place of the chart in the browser history; opening views adds more after it
+onMounted(() => {
+  const { back, position } = window.history.state ?? {}
+  if (typeof back !== 'string' || typeof position !== 'number') return
+  cameFrom = back.split(/[?#]/)[0]!
+  entry = position
+})
+function leave(e: MouseEvent, path: string) {
+  const newTab = e.metaKey || e.ctrlKey || e.shiftKey || e.altKey
+  const steps = entry - 1 - Number(window.history.state?.position)
+  if (newTab || cameFrom !== path || !(steps < 0)) return
+  e.preventDefault()
+  router.go(steps)
+}
 </script>
 
 <template>
   <div class="sidebar">
-    <NuxtLink to="/" class="brand" :aria-label="text.homeLabel(site.name)">
+    <NuxtLink to="/" class="brand" @click="leave($event, '/')" :aria-label="text.homeLabel(site.name)">
       <img src="/favicon.svg" alt="" width="34" height="34" />
       <span class="brand__name">{{ site.name }}<small>{{ text.tagline }}</small></span>
     </NuxtLink>
@@ -28,7 +47,7 @@ const linkTo = (view: ChartView) => ({ query: { ...route.query, view: view === '
       >
         <ChartViewIcon :name="key" />{{ label }}
       </NuxtLink>
-      <NuxtLink to="/tools" class="item item--back"><ChartViewIcon name="back" />{{ text.back }}</NuxtLink>
+      <NuxtLink to="/tools" class="item item--back" @click="leave($event, '/tools')"><ChartViewIcon name="back" />{{ text.back }}</NuxtLink>
     </nav>
 
     <div class="foot">

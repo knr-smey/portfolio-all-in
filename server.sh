@@ -71,6 +71,8 @@ ensure_env() {
   cp .env.example .env
   chmod 600 .env
   say "Created .env. Add your Resend key and email there so the contact form can send."
+  # A new server gets its own database password (it can't be changed here after the first start)
+  [ "$(uname)" = "Darwin" ] || save_setting POSTGRES_PASSWORD "$(openssl rand -hex 24)"
   # On a server, ask for the domain once
   if [ "$(uname)" != "Darwin" ] && [ -t 0 ]; then
     local domain

@@ -6,6 +6,28 @@ import { markets, timeframes } from '~/data/tools/chart'
 const LIVE_MS = 2_000
 const DATA_MS = 60_000
 const ANALYSIS_MS = 5 * 60_000
+const CHOICE_KEY = 'chart-choice'
+
+type Choice = { symbol: string; timeframe: string }
+
+/** The market and timeframe last chosen in this browser tab. */
+function readChoice(): Choice | null {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(CHOICE_KEY) ?? 'null')
+    const known = markets.some((m) => m.symbol === saved?.symbol) && timeframes.some((t) => t.value === saved?.timeframe)
+    return known ? saved : null
+  } catch {
+    return null // storage blocked
+  }
+}
+
+function saveChoice(choice: Choice) {
+  try {
+    sessionStorage.setItem(CHOICE_KEY, JSON.stringify(choice))
+  } catch {
+    // Storage blocked: the choice just won't be remembered
+  }
+}
 
 export function useMarketChart() {
   const route = useRoute()
@@ -137,6 +159,7 @@ export function useMarketChart() {
     data.value = null
     bar.value = null
     catchUps = 0
+    saveChoice({ symbol: symbol.value, timeframe: timeframe.value })
     router.replace({ query: { ...route.query, market: symbol.value, timeframe: timeframe.value } })
     load()
   })
@@ -151,7 +174,14 @@ export function useMarketChart() {
       setInterval(loadLive, LIVE_MS),
       setInterval(() => !document.hidden && load(), DATA_MS),
     ]
-    await load()
+    // A link with its own market or timeframe wins over the remembered choice
+    const choice = route.query.market || route.query.timeframe ? null : readChoice()
+    if (choice && (choice.symbol !== symbol.value || choice.timeframe !== timeframe.value)) {
+      symbol.value = choice.symbol
+      timeframe.value = choice.timeframe // the watcher above loads it
+    } else {
+      await load()
+    }
     loadLive()
   })
   onBeforeUnmount(() => {
