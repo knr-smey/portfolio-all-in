@@ -39,6 +39,26 @@ The first start creates `.env`. Fill in `RESEND_API_KEY` and `CONTACT_TO_EMAIL` 
 
 With `DOMAIN` set in `.env`, Caddy gets and renews the HTTPS certificates (`docker-compose.prod.yml`, `caddy/vps.caddy`). Only ports 80 and 443 are open to the internet.
 
+### If the VPS already uses Nginx
+
+Keep it. Nginx does the domain and HTTPS, and passes visitors on to this project. Your other websites on the server are not touched.
+
+1. Do the two steps above. `./server.sh start` sees that Nginx is running and saves `WEB_SERVER=nginx` in `.env`. The site then listens only inside the server, on ports 13000 (site) and 18000 (tools).
+2. In the project folder, add the site to Nginx and check the config:
+
+   ```bash
+   cp nginx/raksmey.tech.conf /etc/nginx/sites-available/raksmey.tech
+   ln -s /etc/nginx/sites-available/raksmey.tech /etc/nginx/sites-enabled/
+   nginx -t && systemctl reload nginx
+   ```
+
+3. Get the HTTPS certificate (renews by itself):
+
+   ```bash
+   apt install -y certbot python3-certbot-nginx
+   certbot --nginx -d raksmey.tech -d www.raksmey.tech -d api.raksmey.tech
+   ```
+
 ### Automatic deploy (GitHub Actions)
 
 `.github/workflows/ci-cd.yml` runs on every push to `main` and every pull request:
@@ -204,6 +224,7 @@ my-portfolio/
 ├── docker-compose.yml        Runs all parts together
 ├── docker-compose.prod.yml   VPS only: domain and HTTPS
 ├── caddy/                    Web server: which address goes to which part
+├── docker-compose.nginx.yml  VPS that already uses Nginx (with nginx/raksmey.tech.conf)
 ├── docker-compose.dev.yml    Live development override with hot-reloading
 └── render.yaml               Optional: deploy backend-tool-api on Render
 ```

@@ -60,7 +60,9 @@ export ALLOW_SETUP=false
 
 compose() {
   local files=(-f docker-compose.yml)
-  [ -z "$(setting DOMAIN)" ] || files+=(-f docker-compose.prod.yml)
+  if [ -n "$(setting DOMAIN)" ]; then
+    if [ "$(setting WEB_SERVER)" = "nginx" ]; then files+=(-f docker-compose.nginx.yml); else files+=(-f docker-compose.prod.yml); fi
+  fi
   # The Telegram alerts only run once your bot is set up
   [ -z "$(setting TELEGRAM_TOKEN)" ] || files+=(--profile alerts)
   "${DOCKER[@]}" compose "${files[@]}" "$@"
@@ -83,6 +85,15 @@ ensure_env() {
   fi
 }
 
+# A server that already runs Nginx keeps it: Nginx does the domain and HTTPS, Caddy stays behind it.
+detect_nginx() {
+  if [ -z "$(setting DOMAIN)" ] || [ -n "$(setting WEB_SERVER)" ]; then return 0; fi
+  if command -v systemctl >/dev/null && systemctl is-active --quiet nginx; then
+    save_setting WEB_SERVER nginx
+    say "Nginx is running on this server, so it stays in front. Set it up once: see README.md, \"If the VPS already uses Nginx\"."
+  fi
+}
+
 # Laravel signs the login cookie with this key. Made once, then kept.
 ensure_app_key() {
   [ -n "$(setting APP_KEY)" ] || save_setting APP_KEY "base64:$(openssl rand -base64 32)"
@@ -90,6 +101,7 @@ ensure_app_key() {
 
 up() {
   ensure_app_key
+  detect_nginx
   say "Building and starting (the first time takes a few minutes)…"
   if ! compose up -d --build --remove-orphans --wait; then
     fail "Something did not start. See why with: ./server.sh logs"

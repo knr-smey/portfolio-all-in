@@ -97,6 +97,9 @@ jobs:
       - run: docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile alerts config --quiet
         env:
           DOMAIN: example.com
+      - run: docker compose -f docker-compose.yml -f docker-compose.nginx.yml --profile alerts config --quiet
+        env:
+          DOMAIN: example.com
 
   deploy:
     name: Deploy to the VPS

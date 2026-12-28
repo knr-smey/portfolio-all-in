@@ -12,6 +12,7 @@
 	# Contact form and dashboard: Laravel
 	handle /api/* {
 		reverse_proxy laravel:8000 {
+			header_up X-Forwarded-For {client_ip} # only the visitor's own address, also behind Nginx
 			header_down -Server
 			header_down -X-Powered-By
 		}

@@ -1,0 +1,13 @@
+# On a VPS where Nginx is already running: Nginx has the domain and HTTPS, and passes visitors on to here.
+{
+	# Nginx (on the same server) says who the visitor is and that they use HTTPS
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+import site.caddy
+
+:3000 {
+	import site
+}

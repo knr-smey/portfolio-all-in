@@ -1,0 +1,28 @@
+# VPS where Nginx is already running: Nginx does the domain and HTTPS (nginx/raksmey.tech.conf).
+# ./server.sh uses this file when DOMAIN and WEB_SERVER=nginx are set in .env.
+services:
+  frontend:
+    build:
+      args:
+        NUXT_PUBLIC_TOOLS_API: https://api.${DOMAIN:?Set DOMAIN in .env}
+    command: ["caddy", "run", "--config", "/etc/caddy/behind-nginx.caddy", "--adapter", "caddyfile"]
+    ports: !override
+      - "127.0.0.1:13000:3000" # only Nginx on this server can reach it
+
+  backend-tool-api:
+    ports: !override
+      - "127.0.0.1:18000:8000"
+    environment:
+      ALLOWED_ORIGINS: https://${DOMAIN}
+
+  # Nobody outside Docker needs these
+  laravel:
+    ports: !reset []
+    environment:
+      ALLOW_SETUP: "false"
+
+  chart-api:
+    ports: !reset []
+
+  postgres:
+    ports: !reset []
