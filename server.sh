@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the whole project (website + tools API) in Docker, on your Mac or on a VPS.
+# Runs the whole project (website, Laravel, Python, database) in Docker, on your Mac or on a VPS.
 # Run `./server.sh start` once: it restarts by itself after a crash or a reboot.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -60,7 +60,9 @@ export ALLOW_SETUP=false
 
 compose() {
   local files=(-f docker-compose.yml)
-  [ -z "$(setting DOMAIN)" ] || files+=(-f docker-compose.prod.yml)
+  if [ -n "$(setting DOMAIN)" ]; then
+    if [ "$(setting WEB_SERVER)" = "nginx" ]; then files+=(-f docker-compose.nginx.yml); else files+=(-f docker-compose.prod.yml); fi
+  fi
   # The Telegram alerts only run once your bot is set up
   [ -z "$(setting TELEGRAM_TOKEN)" ] || files+=(--profile alerts)
   "${DOCKER[@]}" compose "${files[@]}" "$@"
@@ -76,36 +78,30 @@ ensure_env() {
   # On a server, ask for the domain once
   if [ "$(uname)" != "Darwin" ] && [ -t 0 ]; then
     local domain
-    read -r -p "Your domain, e.g. raksmey.dev (empty = no HTTPS): " domain
+    read -r -p "Your domain, e.g. raksmey.tech (empty = no HTTPS): " domain
     domain="${domain#http*://}"
     domain="${domain%%/*}"
     [ -z "$domain" ] || echo "DOMAIN=$domain" >>.env
   fi
 }
 
-# Asks for the dashboard username and password. Only a scrambled (hashed) password is stored.
-set_login() {
-  local user password again hash
-  read -r -p "Username: " user
-  [[ "$user" =~ ^[A-Za-z][A-Za-z0-9._@-]*$ ]] || fail "Use letters, numbers and . _ @ - only, starting with a letter."
-  read -r -s -p "Password (12 characters or more, typing is hidden): " password; echo
-  [ "${#password}" -ge 12 ] || fail "Too short: use 12 characters or more."
-  read -r -s -p "Same password again: " again; echo
-  [ "$password" = "$again" ] || fail "The two passwords are different. Nothing was changed."
+# A server that already runs Nginx keeps it: Nginx does the domain and HTTPS, Caddy stays behind it.
+detect_nginx() {
+  if [ -z "$(setting DOMAIN)" ] || [ -n "$(setting WEB_SERVER)" ]; then return 0; fi
+  if command -v systemctl >/dev/null && systemctl is-active --quiet nginx; then
+    save_setting WEB_SERVER nginx
+    say "Nginx is running on this server, so it stays in front. Set it up once: see README.md, \"If the VPS already uses Nginx\"."
+  fi
+}
 
-  hash="$(printf '%s' "$password" | "${DOCKER[@]}" run --rm -i node:22-slim node -e '
-    const { randomBytes, scryptSync } = require("node:crypto")
-    const salt = randomBytes(16)
-    const password = require("node:fs").readFileSync(0, "utf8")
-    console.log(`scrypt:${salt.toString("hex")}:${scryptSync(password, salt, 64).toString("hex")}`)
-  ')"
-  [[ "$hash" == scrypt:* ]] || fail "Could not save the password. Nothing was changed."
-  save_setting ADMIN_USER "$user"
-  save_setting ADMIN_PASSWORD_HASH "$hash"
-  [ -n "$(setting SESSION_SECRET)" ] || save_setting SESSION_SECRET "$(openssl rand -hex 32)"
+# Laravel signs the login cookie with this key. Made once, then kept.
+ensure_app_key() {
+  [ -n "$(setting APP_KEY)" ] || save_setting APP_KEY "base64:$(openssl rand -base64 32)"
 }
 
 up() {
+  ensure_app_key
+  detect_nginx
   say "Building and starting (the first time takes a few minutes)…"
   if ! compose up -d --build --remove-orphans --wait; then
     fail "Something did not start. See why with: ./server.sh logs"
@@ -123,10 +119,24 @@ up() {
   fi
 }
 
+# Without a commit: the newest code. GitHub Actions gives the exact commit it has tested.
+get_code() {
+  if [ -z "$1" ]; then
+    say "Getting the newest code…"
+    git pull --ff-only
+    return
+  fi
+  [[ "$1" =~ ^[0-9a-f]{40}$ ]] || fail "Not a commit: use the full 40-character id."
+  say "Getting commit ${1:0:7}…"
+  git fetch origin main
+  git merge-base --is-ancestor "$1" origin/main || fail "This commit is not on main."
+  git merge --ff-only "$1"
+}
+
 case "${1:-help}" in
   start) ensure_docker install; ensure_env; up ;;
-  update) ensure_docker; say "Getting the newest code…"; git pull --ff-only; up ;;
-  login) ensure_docker install; ensure_env; set_login; up ;;
+  update) ensure_docker; get_code "${2:-}"; up ;;
+  login) ensure_docker install; ensure_env; up; compose exec laravel php artisan admin:login ;;
   stop) ensure_docker; compose down ;;
   restart) ensure_docker; compose restart ;;
   status) ensure_docker; compose ps ;;
@@ -138,7 +148,7 @@ case "${1:-help}" in
 ./server.sh update    Get the newest code from GitHub, rebuild, restart
 ./server.sh login     Set or change your dashboard login (/admin)
 ./server.sh status    Show what's running
-./server.sh logs      Show logs (add "frontend", "backend-tool-api" or "chart-worker" for one part)
+./server.sh logs      Show logs (add "frontend", "laravel", "backend-tool-api" or "chart-worker" for one part)
 ./server.sh restart   Restart
 ./server.sh stop      Stop everything
 ./server.sh clean     Free disk space by removing old image layers

@@ -1,10 +1,8 @@
 """Tests for the speed changes: gzip of big JSON answers and refresh timings."""
-import gzip
-import json
 import sys
 from pathlib import Path
 
-from flask import jsonify
+from fastapi.testclient import TestClient
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -14,22 +12,22 @@ import market_service  # noqa: E402
 
 def make_client(database):
     import app as appmod
-    flask_app = appmod.create_app()
-    flask_app.add_url_rule("/api/test-big", "big", lambda: jsonify({"rows": list(range(5000))}))
-    flask_app.add_url_rule("/api/test-small", "small", lambda: jsonify({"ok": True}))
-    return flask_app.test_client()
+    api = appmod.create_app()
+    api.add_api_route("/api/test-big", lambda: {"rows": list(range(5000))})
+    api.add_api_route("/api/test-small", lambda: {"ok": True})
+    return TestClient(api)
 
 
 def test_big_json_is_gzipped(database):
-    client = make_client(database)
-    r = client.get("/api/test-big", headers={"Accept-Encoding": "gzip, deflate"})
+    r = make_client(database).get("/api/test-big", headers={"Accept-Encoding": "gzip, deflate"})
     assert r.headers["Content-Encoding"] == "gzip"
-    assert json.loads(gzip.decompress(r.data))["rows"][-1] == 4999
+    assert int(r.headers["Content-Length"]) < len(r.content) / 2
+    assert r.json()["rows"][-1] == 4999
 
 
 def test_no_gzip_when_not_asked_or_small(database):
     client = make_client(database)
-    assert "Content-Encoding" not in client.get("/api/test-big").headers
+    assert "Content-Encoding" not in client.get("/api/test-big", headers={"Accept-Encoding": "identity"}).headers
     small = client.get("/api/test-small", headers={"Accept-Encoding": "gzip"})
     assert "Content-Encoding" not in small.headers
 

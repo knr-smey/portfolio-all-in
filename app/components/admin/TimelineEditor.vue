@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Edits one list (experience or education). Nothing changes on the site until "Save changes".
-import { validateTimeline, type TimelineEntry, type TimelineErrors, type TimelineKind } from '#shared/utils/timeline'
+import { validateTimeline, type TimelineEntry, type TimelineErrors, type TimelineKind } from '~/utils/timeline'
 import { adminText } from '~/data/admin'
 import type { EntryDraft } from './TimelineEntryFields.vue'
 
@@ -83,18 +83,18 @@ async function save() {
 
   saving.value = true
   try {
-    const { entries } = await $fetch<{ entries: TimelineEntry[] }>(`/api/admin/timeline/${props.kind}`, {
+    const { entries } = await adminFetch<{ entries: TimelineEntry[] }>(`timeline/${props.kind}`, {
       method: 'PUT',
-      body: checked.entries,
+      body: { entries: checked.entries },
     })
     lastSaved.value = entries
     emit('saved', entries)
     drafts.value = entries.map(toDraft)
     toast.show(text.saved)
   } catch (err) {
-    const e = err as { statusCode?: number; data?: { data?: { errors?: TimelineErrors } } }
-    if (e.statusCode === 401) status.value = 'expired'
-    else if (e.data?.data?.errors) await showErrors(e.data.data.errors)
+    const e = apiError(err)
+    if (e.status === 401 || e.status === 419) status.value = 'expired'
+    else if (e.errors) await showErrors(fieldErrors(e.errors))
     else message.value = adminError(err)
   } finally {
     saving.value = false

@@ -6,11 +6,28 @@ services:
       target: development
     environment:
       NODE_ENV: development
+      # The other containers (outside Docker, `npm run dev` uses localhost)
+      DEV_CHART_API: http://chart-api:8000
+      DEV_LARAVEL_API: http://laravel:8000
+    healthcheck:
+      disable: true
     volumes:
       - .:/app
       - /app/node_modules
       - /app/.nuxt
       - /app/.output
+
+  laravel:
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+    volumes:
+      - ./backend-laravel/app:/app/app
+      - ./backend-laravel/config:/app/config
+      - ./backend-laravel/database:/app/database
+      - ./backend-laravel/resources:/app/resources
+      - ./backend-laravel/routes:/app/routes
+    command: ["sh", "-c", "php artisan migrate --force && exec frankenphp php-server --root public/ --listen :8000"]
 
   backend-tool-api:
     volumes:

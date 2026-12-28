@@ -1,0 +1,6 @@
+# On your own computer: http://localhost:3000, no HTTPS
+import site.caddy
+
+:3000 {
+	import site
+}

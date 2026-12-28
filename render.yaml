@@ -17,6 +17,6 @@ services:
         - backend-tool-api/**
     envVars:
       - key: ALLOWED_ORIGINS
-        value: https://raksmey.dev
+        value: https://raksmey.tech
       - key: MIN_FREE_DISK_MB
         value: "1024"

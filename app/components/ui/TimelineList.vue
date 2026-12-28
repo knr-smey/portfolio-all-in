@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { TimelineEntry } from '#shared/utils/timeline'
+import type { TimelineEntry } from '~/utils/timeline'
 
 defineProps<{ title: string; entries: TimelineEntry[]; headingId: string }>()
 </script>

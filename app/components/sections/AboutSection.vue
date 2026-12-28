@@ -1,8 +1,16 @@
 <script setup lang="ts">
 import { about } from '~/data/about'
+import type { Timelines } from '~/utils/timeline'
 
-// Edited in the dashboard (/admin)
-const { data: timelines } = await useFetch('/api/timeline')
+// The page is built with the text in about.ts, then shows what was saved in the dashboard (/admin)
+const timelines = ref<Timelines>({ experience: about.experience, education: about.education })
+onMounted(async () => {
+  try {
+    timelines.value = await fetchTimelines()
+  } catch {
+    // Keep the built-in text
+  }
+})
 </script>
 
 <template>
@@ -30,8 +38,8 @@ const { data: timelines } = await useFetch('/api/timeline')
     <TechCloud :label="about.techTitle" data-reveal />
 
     <div class="about__timelines">
-      <TimelineList :title="about.experienceTitle" :entries="timelines?.experience ?? []" heading-id="about-experience" />
-      <TimelineList :title="about.educationTitle" :entries="timelines?.education ?? []" heading-id="about-education" />
+      <TimelineList :title="about.experienceTitle" :entries="timelines.experience" heading-id="about-experience" />
+      <TimelineList :title="about.educationTitle" :entries="timelines.education" heading-id="about-education" />
     </div>
   </section>
 </template>

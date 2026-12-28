@@ -18,5 +18,6 @@ logs
 !.env.example
 backend-tool-api/
 backend-chart-api/
+backend-laravel/
 docs/
 

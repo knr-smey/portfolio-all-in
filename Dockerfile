@@ -17,24 +17,18 @@ COPY . .
 EXPOSE 3000
 CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
 
-# Stage 4: Builder (builds production output)
+# Stage 4: Builder (makes the plain website files)
 FROM base AS builder
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+# Written into the pages, so it has to be known now
 ARG NUXT_PUBLIC_TOOLS_API=http://localhost:8000
 ENV NUXT_PUBLIC_TOOLS_API=${NUXT_PUBLIC_TOOLS_API}
 RUN npm run build
 
-# Stage 5: Production Runner (lean final image)
-FROM node:22-slim AS runner
-WORKDIR /app
-
-ENV NODE_ENV=production
-ENV HOST=0.0.0.0
-ENV PORT=3000
-
-COPY --from=builder /app/.output ./.output
-
+# Stage 5: the finished files, served by Caddy (see caddy/). No Node.js here.
+FROM caddy:2-alpine AS runner
+COPY caddy/ /etc/caddy/
+COPY --from=builder /app/.output/public /srv
 EXPOSE 3000
-
-CMD ["node", ".output/server/index.mjs"]
+CMD ["caddy", "run", "--config", "/etc/caddy/local.caddy", "--adapter", "caddyfile"]

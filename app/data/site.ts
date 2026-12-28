@@ -7,7 +7,7 @@ export interface NavLink {
 
 export const site = {
   name: 'Rak Smey',
-  url: 'https://raksmey.dev',
+  url: 'https://raksmey.tech',
   description: 'Designer & creative developer. Portfolio and free tools.',
   skipLink: 'Skip to content',
   themeToLight: 'Switch to light mode',

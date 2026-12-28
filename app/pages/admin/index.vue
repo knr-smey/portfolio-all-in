@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// The private dashboard. Loaded only in the browser (see routeRules in nuxt.config.ts).
-import { TIMELINE_KINDS, type TimelineKind, type Timelines } from '#shared/utils/timeline'
+// The private dashboard. Loaded only in the browser (see routeRules in nuxt.config.ts); the API behind it is backend-laravel/.
+import { TIMELINE_KINDS, type TimelineKind, type Timelines } from '~/utils/timeline'
 import { adminSections, adminText as text, type AdminSection } from '~/data/admin'
 
 definePageMeta({ layout: 'admin' })
@@ -25,7 +25,7 @@ watch(status, async (now) => {
   if (now !== 'in' || timelines.value) return
   try {
     loadError.value = ''
-    timelines.value = await $fetch<Timelines>('/api/timeline')
+    timelines.value = await fetchTimelines()
   } catch {
     loadError.value = text.editor.loadError
   }

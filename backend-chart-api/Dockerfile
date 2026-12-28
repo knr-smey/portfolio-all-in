@@ -2,8 +2,7 @@
 FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
-    PORT=8000
+    PYTHONUNBUFFERED=1
 
 WORKDIR /app
 COPY requirements.txt .
@@ -14,4 +13,5 @@ COPY *.py ./
 RUN useradd -r -s /usr/sbin/nologin appuser
 USER appuser
 
-CMD ["gunicorn", "-c", "gunicorn.conf.py", "app:app"]
+# No access log: visitors ask for the live price every 2 seconds
+CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2", "--no-access-log"]

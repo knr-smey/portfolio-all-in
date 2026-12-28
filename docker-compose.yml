@@ -9,30 +9,47 @@ x-chart: &chart
       condition: service_healthy
 
 services:
+  # The website's files and the front door: sends /api/... to Laravel or the chart (see caddy/)
   frontend:
     build:
       context: .
       dockerfile: Dockerfile
       target: runner
+      args:
+        NUXT_PUBLIC_TOOLS_API: ${NUXT_PUBLIC_TOOLS_API:-http://localhost:8000}
     ports:
       - "3000:3000"
-    environment:
-      PORT: 3000
-      HOST: "0.0.0.0"
-      NODE_ENV: production
-      NUXT_PUBLIC_TOOLS_API: ${NUXT_PUBLIC_TOOLS_API:-http://localhost:8000}
-      # The built site only reads settings that start with NUXT_ (your .env keeps the short names)
-      NUXT_RESEND_API_KEY: ${RESEND_API_KEY:-}
-      NUXT_CONTACT_TO_EMAIL: ${CONTACT_TO_EMAIL:-}
-      NUXT_CONTACT_FROM_EMAIL: "${CONTACT_FROM_EMAIL:-Portfolio <onboarding@resend.dev>}"
-      NUXT_ADMIN_USER: ${ADMIN_USER:-}
-      NUXT_ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-}
-      NUXT_SESSION_SECRET: ${SESSION_SECRET:-}
-      NUXT_ALLOW_SETUP: ${ALLOW_SETUP:-false}
-      NUXT_DATABASE_URL: &database postgres://portfolio:${POSTGRES_PASSWORD:-portfolio_dev}@postgres:5432/portfolio
-      NUXT_CHART_API: http://chart-api:8000
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      start_interval: 2s
+    depends_on:
+      laravel:
+        condition: service_healthy
+      backend-tool-api:
+        condition: service_started
+      chart-api:
+        condition: service_started
+    restart: unless-stopped
+
+  # Contact form and dashboard login/saving
+  laravel:
+    build:
+      context: ./backend-laravel
+    ports:
+      - "127.0.0.1:8002:8000" # for `npm run dev` on this computer
+    environment:
+      APP_KEY: ${APP_KEY:-}
+      DB_CONNECTION: pgsql
+      DB_URL: &database postgres://portfolio:${POSTGRES_PASSWORD:-portfolio_dev}@postgres:5432/portfolio
+      ALLOW_SETUP: ${ALLOW_SETUP:-false}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      CONTACT_TO_EMAIL: ${CONTACT_TO_EMAIL:-}
+      CONTACT_FROM_EMAIL: ${CONTACT_FROM_EMAIL:-}
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8000/up"]
       interval: 30s
       timeout: 5s
       start_period: 60s
@@ -40,10 +57,6 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      backend-tool-api:
-        condition: service_started
-      chart-api:
-        condition: service_started
     restart: unless-stopped
 
   postgres:
@@ -70,7 +83,7 @@ services:
     ports:
       - "8000:8000"
     environment:
-      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000,https://raksmey.dev}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000,https://raksmey.tech}
       MIN_FREE_DISK_MB: 1024
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/', timeout=4)"]
@@ -82,7 +95,7 @@ services:
       - ./backend-tool-api/secrets:/app/secrets
     restart: unless-stopped
 
-  # Prices, signals and analysis for /tools/chart. Visitors reach it through the website only.
+  # Prices, signals and analysis for /tools/chart. The website sends /api/chart/... here.
   chart-api:
     <<: *chart
     environment:

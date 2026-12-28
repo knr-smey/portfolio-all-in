@@ -1,0 +1,14 @@
+# On the VPS. HTTPS certificates are created and renewed automatically.
+import site.caddy
+
+{$DOMAIN} {
+	import site
+}
+
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}
+
+api.{$DOMAIN} {
+	reverse_proxy backend-tool-api:8000
+}

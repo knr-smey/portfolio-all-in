@@ -1,24 +1,24 @@
 """
-app.py - The chart API behind /tools/chart.
+app.py - The chart API behind /tools/chart (FastAPI).
 
 Routes (all read-only, no login: the page is public):
-  - "/health"         healthcheck for Docker
-  - "/api/data"       candles, indicators, signal and backtest
-  - "/api/analysis"   ratings, key levels, statistics, related markets
-  - "/api/live"       newest price
+  - "/health"              healthcheck for Docker (not reachable from the internet)
+  - "/api/chart/data"      candles, indicators, signal and backtest
+  - "/api/chart/analysis"  ratings, key levels, statistics, related markets
+  - "/api/chart/live"      newest price
 
-Visitors never reach this server directly: the website passes requests on
-(server/api/chart/[view].get.ts). Only the known markets and timeframes are
-accepted, so visitors can't fill the cache or make us download anything else.
+The web server (caddy/site.caddy) sends /api/chart/... here. Only the known
+markets and timeframes are accepted, so visitors can't fill the cache or make
+us download anything else.
 
-Run in production:  gunicorn -c gunicorn.conf.py app:app
-Run locally:        python app.py
+Run in production:  uvicorn app:app --host 0.0.0.0 --port 8000 --workers 2
+Run locally:        uvicorn app:app --port 8001 --reload
 """
-import gzip
 import logging
-import os
 
-from flask import Flask, jsonify, request
+from fastapi import APIRouter, Depends, FastAPI, Request
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import JSONResponse
 
 from assets import ASSETS
 from cache import get_cache
@@ -26,85 +26,73 @@ from config import DEFAULT_SETTINGS, TIMEFRAMES
 from data import DataError
 import market_service
 
-PORT = int(os.getenv("PORT", "8001"))
 log = logging.getLogger("app")
+router = APIRouter(prefix="/api/chart")
 
 
-def read_symbol() -> str:
-    symbol = request.args.get("symbol", DEFAULT_SETTINGS.symbol).strip().upper()
+def read_symbol(symbol: str = DEFAULT_SETTINGS.symbol) -> str:
+    symbol = symbol.strip().upper()
     if symbol not in ASSETS:
         raise ValueError("Unknown market")
     return symbol
 
 
-def read_settings():
+def read_settings(symbol: str = Depends(read_symbol), timeframe: str = DEFAULT_SETTINGS.timeframe):
     """Market and timeframe from the query string; everything else is fixed."""
-    timeframe = request.args.get("timeframe", DEFAULT_SETTINGS.timeframe)
     if timeframe not in TIMEFRAMES:
         raise ValueError("Unknown timeframe")
-    return DEFAULT_SETTINGS.with_changes(symbol=read_symbol(), timeframe=timeframe)
+    return DEFAULT_SETTINGS.with_changes(symbol=symbol, timeframe=timeframe)
 
 
-def _gzip(response):
-    """Compress big JSON answers (the 1-minute chart is ~1.7 MB, about 10x smaller gzipped)."""
-    if (response.status_code != 200 or response.direct_passthrough
-            or "gzip" not in request.headers.get("Accept-Encoding", "")
-            or response.headers.get("Content-Encoding")
-            or response.mimetype != "application/json"):
-        return response
-    body = response.get_data()
-    if len(body) < 2048:
-        return response
-    response.set_data(gzip.compress(body, compresslevel=5))
-    response.headers["Content-Encoding"] = "gzip"
-    response.headers["Vary"] = "Accept-Encoding"
-    return response
+# Plain `def`: FastAPI runs these in threads, so a slow one never blocks the others.
+# They return JSONResponse themselves: checking 1.7 MB of candles field by field would be slow.
+@router.get("/data")
+def chart_data(settings=Depends(read_settings)):
+    return JSONResponse(market_service.get_data_payload(settings))
 
 
-def create_app() -> Flask:
-    flask_app = Flask(__name__, static_folder=None)
+@router.get("/analysis")
+def chart_analysis(settings=Depends(read_settings)):
+    return JSONResponse(market_service.get_analysis_payload(settings))
 
-    @flask_app.after_request
-    def _finish(response):
+
+@router.get("/live")
+def chart_live(symbol: str = Depends(read_symbol)):
+    return JSONResponse(market_service.get_live_payload(symbol))
+
+
+def create_app() -> FastAPI:
+    api = FastAPI(title="Chart API", docs_url=None, redoc_url=None, openapi_url=None)
+    # Big JSON answers get about 10x smaller
+    api.add_middleware(GZipMiddleware, minimum_size=2048, compresslevel=5)
+
+    @api.middleware("http")
+    async def headers(request: Request, call_next):
+        response = await call_next(request)
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("Cache-Control", "no-store")
-        return _gzip(response)
+        return response
 
-    @flask_app.errorhandler(ValueError)
-    def _bad_request(exc):
-        return jsonify({"error": str(exc)}), 400
+    @api.exception_handler(ValueError)
+    def bad_request(_request: Request, exc: ValueError):
+        return JSONResponse({"error": str(exc)}, status_code=400)
 
-    @flask_app.errorhandler(DataError)
-    def _no_data(exc):
+    @api.exception_handler(DataError)
+    def no_data(request: Request, exc: DataError):
         # The reason can name our data sources: keep it in the log only
-        log.warning("No data for %s: %s", request.full_path, exc)
-        return jsonify({"error": "Market data is not available right now"}), 503
+        log.warning("No data for %s: %s", request.url, exc)
+        return JSONResponse({"error": "Market data is not available right now"}, status_code=503)
 
-    @flask_app.get("/health")
+    @api.get("/health")
     def health():
         try:
             get_cache().ping()
-            return jsonify({"status": "ok"})
+            return {"status": "ok"}
         except Exception:
-            return jsonify({"status": "error"}), 503
+            return JSONResponse({"status": "error"}, status_code=503)
 
-    @flask_app.get("/api/data")
-    def api_data():
-        return jsonify(market_service.get_data_payload(read_settings()))
-
-    @flask_app.get("/api/analysis")
-    def api_analysis():
-        return jsonify(market_service.get_analysis_payload(read_settings()))
-
-    @flask_app.get("/api/live")
-    def api_live():
-        return jsonify(market_service.get_live_payload(read_symbol()))
-
-    return flask_app
+    api.include_router(router)
+    return api
 
 
 app = create_app()
-
-
-if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=PORT, debug=False)

@@ -38,22 +38,27 @@ export default defineNuxtConfig({
     quality: 80,
   },
 
+  // `npm run build` makes plain files (.output/public): no Nuxt server. Caddy serves them and adds
+  // the cache rules (caddy/site.caddy).
   nitro: {
+    preset: 'static',
     compressPublicAssets: true,
+    prerender: { crawlLinks: true, routes: ['/', '/admin'] },
+  },
+
+  // Only for `npm run dev`: the same addresses as Caddy uses
+  $development: {
+    nitro: {
+      devProxy: {
+        '/api/chart': { target: `${process.env.DEV_CHART_API || 'http://localhost:8001'}/api/chart` }, // backend-chart-api (FastAPI)
+        '/api': { target: `${process.env.DEV_LARAVEL_API || 'http://localhost:8002'}/api` }, // backend-laravel
+      },
+    },
   },
 
   routeRules: {
-    // The dashboard: only in the browser, never cached, hidden from search engines, not usable inside other sites
-    '/admin/**': {
-      ssr: false,
-      robots: false,
-      headers: { 'cache-control': 'no-store', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer' },
-    },
-    '/api/admin/**': { headers: { 'cache-control': 'no-store' } },
-    '/_nuxt/**': { headers: { 'cache-control': 'public, max-age=31536000, immutable' } },
-    '/cursors/**': { headers: { 'cache-control': 'public, max-age=31536000, immutable' } },
-    '/images/**': { headers: { 'cache-control': 'public, max-age=86400, stale-while-revalidate=604800' } },
-    '/favicon*': { headers: { 'cache-control': 'public, max-age=86400' } },
+    // The dashboard: only in the browser, hidden from search engines
+    '/admin/**': { ssr: false, robots: false },
   },
 
   sitemap: {
@@ -67,28 +72,11 @@ export default defineNuxtConfig({
 
   css: ['~/assets/css/main.css'],
 
-  // Server-only secrets. Read from .env locally and from Vercel env vars in production.
-  // They can also be overridden at runtime with NUXT_RESEND_API_KEY etc.
+  // Built into the pages, so nothing secret here. Secrets are in Laravel and Python only.
   runtimeConfig: {
-    resendApiKey: process.env.RESEND_API_KEY || '',
-    contactToEmail: process.env.CONTACT_TO_EMAIL || '',
-    // Use onboarding@resend.dev until you verify your own domain in Resend
-    contactFromEmail: process.env.CONTACT_FROM_EMAIL || 'Portfolio <onboarding@resend.dev>',
-    // Dashboard login (/admin). Written to .env by ./server.sh login
-    adminUser: process.env.ADMIN_USER || '',
-    adminPasswordHash: process.env.ADMIN_PASSWORD_HASH || '',
-    sessionSecret: process.env.SESSION_SECRET || '',
-    // true only on your own computer (set by ./server.sh): /admin may create the account
-    allowSetup: false,
-    // PostgreSQL connection for content saved in the dashboard.
-    databaseUrl: process.env.NUXT_DATABASE_URL || 'postgres://portfolio:portfolio_dev@localhost:5432/portfolio',
-    // backend-chart-api/ (prices for /tools/chart). Only this server talks to it, never the browser.
-    chartApi: process.env.NUXT_CHART_API || 'http://localhost:8001',
-    // true behind Caddy: use the visitor address it passes on
-    trustProxy: false,
     public: {
       // Tools API (backend-tool-api/): background remover + video downloader.
-      // Set NUXT_PUBLIC_TOOLS_API to its deployed URL.
+      // Set NUXT_PUBLIC_TOOLS_API to its deployed URL before building.
       toolsApi: process.env.NUXT_PUBLIC_TOOLS_API || 'http://localhost:8000',
     },
   },

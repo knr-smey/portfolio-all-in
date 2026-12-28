@@ -1,29 +1,28 @@
-# VPS only: adds HTTPS. ./server.sh uses this file when DOMAIN is set in .env.
+# VPS only: your domain with HTTPS. ./server.sh uses this file when DOMAIN is set in .env.
 services:
-  caddy:
-    image: caddy:2-alpine
-    ports:
+  frontend:
+    build:
+      args:
+        NUXT_PUBLIC_TOOLS_API: https://api.${DOMAIN:?Set DOMAIN in .env}
+    command: ["caddy", "run", "--config", "/etc/caddy/vps.caddy", "--adapter", "caddyfile"]
+    ports: !override
       - "80:80"
       - "443:443"
       - "443:443/udp"
     environment:
-      DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
+      DOMAIN: ${DOMAIN}
+    healthcheck:
+      # Any answer is fine: on port 80 it's the redirect to HTTPS
+      test: ["CMD", "nc", "-z", "127.0.0.1", "80"]
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data # HTTPS certificates
       - caddy_config:/config
-    depends_on:
-      - frontend
-      - backend-tool-api
-    restart: unless-stopped
 
-  # Visitors only reach the site and the API through Caddy, so their own ports are closed
-  frontend:
+  # Visitors only reach these through Caddy, so their own ports are closed
+  laravel:
     ports: !reset []
     environment:
-      NUXT_PUBLIC_TOOLS_API: https://api.${DOMAIN}
-      NUXT_TRUST_PROXY: "true"
-      NUXT_ALLOW_SETUP: "false"
+      ALLOW_SETUP: "false"
 
   backend-tool-api:
     ports: !reset []

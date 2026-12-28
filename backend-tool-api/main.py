@@ -18,7 +18,7 @@ app = FastAPI(title="Tools API")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=os.environ.get(
-        "ALLOWED_ORIGINS", "https://raksmey.dev,http://localhost:3000"
+        "ALLOWED_ORIGINS", "https://raksmey.tech,http://localhost:3000"
     ).split(","),
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
