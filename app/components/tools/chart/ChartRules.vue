@@ -3,7 +3,7 @@ import { chartText as text } from '~/data/tools/chart'
 </script>
 
 <template>
-  <ChartPanel :title="text.tabs.rules">
+  <ChartPanel :title="text.rulesTitle">
     <dl class="rules">
       <div v-for="rule in text.rules" :key="rule.title">
         <dt>{{ rule.title }}</dt>

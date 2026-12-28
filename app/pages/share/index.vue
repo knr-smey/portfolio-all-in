@@ -42,7 +42,7 @@ useSeoMeta({
 
 <style scoped>
 .share {
-  padding-block: clamp(40px, 8vw, 80px) 112px;
+  padding-block: clamp(20px, 3vw, 32px) 112px;
 }
 
 .head {

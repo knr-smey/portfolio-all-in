@@ -91,6 +91,7 @@ Live Bitcoin and gold charts, moved here from the S_vipheas project. `backend-ch
 
 - `./server.sh start` runs all of it. With `npm run dev`, start the chart's backend with `npm run chart`.
 - `FINNHUB_API_KEY` (free) allows **one** connection: don't run the worker on your Mac and the VPS at the same time.
+- It is a full-screen app with its own page (`app/pages/tools/chart.vue`) and sidebar, not the shared tool page.
 - Visitors can only choose the market and timeframe. Strategy settings are in `backend-chart-api/config.py`.
 - Tests: `pip install -r requirements.txt` in a Python environment, then `docker compose up -d postgres` and `pytest` inside `backend-chart-api/`. Each test uses its own temporary schema, never your data.
 

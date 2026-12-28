@@ -137,7 +137,7 @@ export function useMarketChart() {
     data.value = null
     bar.value = null
     catchUps = 0
-    router.replace({ query: { market: symbol.value, timeframe: timeframe.value } })
+    router.replace({ query: { ...route.query, market: symbol.value, timeframe: timeframe.value } })
     load()
   })
 

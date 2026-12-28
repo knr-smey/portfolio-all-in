@@ -43,8 +43,7 @@ const otherValue = computed({
 .toolbar {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 8px 20px;
 }
 
 .group {
@@ -62,7 +61,7 @@ const otherValue = computed({
   position: relative;
   display: inline-flex;
   align-items: center;
-  min-height: 38px;
+  min-height: 36px;
   padding: 6px 14px;
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
@@ -101,5 +100,23 @@ const otherValue = computed({
 .option:has(input:focus-visible) {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* Phones: all timeframes on one row */
+@media (max-width: 480px) {
+  .group {
+    gap: 4px;
+  }
+
+  .option--short {
+    padding-inline: 8px;
+    font-size: 0.75rem;
+  }
+
+  .more {
+    max-width: 82px;
+    padding-inline: 8px;
+    font-size: 0.8rem;
+  }
 }
 </style>

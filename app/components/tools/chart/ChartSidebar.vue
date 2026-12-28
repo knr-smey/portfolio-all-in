@@ -1,0 +1,165 @@
+<script setup lang="ts">
+// Menu of the chart app: a sidebar on wide screens, a bar at the bottom on phones.
+import type { ChartView } from '~/data/tools/chart'
+import { site } from '~/data/site'
+import { chartText as text } from '~/data/tools/chart'
+
+defineProps<{ view: ChartView; status: { label: string; color: string } }>()
+
+const route = useRoute()
+const linkTo = (view: ChartView) => ({ query: { ...route.query, view: view === 'chart' ? undefined : view } })
+</script>
+
+<template>
+  <div class="sidebar">
+    <NuxtLink to="/" class="brand" :aria-label="text.homeLabel(site.name)">
+      <img src="/favicon.svg" alt="" width="34" height="34" />
+      <span class="brand__name">{{ site.name }}<small>{{ text.tagline }}</small></span>
+    </NuxtLink>
+
+    <nav class="menu" :aria-label="text.menuLabel">
+      <NuxtLink
+        v-for="(label, key) in text.views"
+        :key="key"
+        :to="linkTo(key)"
+        class="item"
+        :class="{ 'is-on': view === key }"
+        :aria-current="view === key ? 'page' : undefined"
+      >
+        <ChartViewIcon :name="key" />{{ label }}
+      </NuxtLink>
+      <NuxtLink to="/tools" class="item item--back"><ChartViewIcon name="back" />{{ text.back }}</NuxtLink>
+    </nav>
+
+    <div class="foot">
+      <p :class="status.color"><span class="dot" aria-hidden="true" />{{ status.label }}</p>
+      <p>{{ text.sources }}</p>
+      <p class="is-warm">{{ text.shortDisclaimer }}</p>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: 208px;
+  border-right: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+}
+
+.brand__name {
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+small {
+  display: block;
+  font-family: var(--font-body);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.menu {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.item:hover {
+  color: var(--fg);
+}
+
+.item.is-on {
+  background: var(--surface-2);
+  color: var(--accent);
+}
+
+.item--back {
+  margin-top: auto;
+}
+
+.foot {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+@media (max-width: 767px) {
+  .sidebar {
+    width: 100%;
+    border-right: 0;
+    border-top: 1px solid var(--line);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .brand,
+  .foot {
+    display: none;
+  }
+
+  .menu {
+    flex-direction: row;
+    gap: 0;
+    padding: 4px;
+  }
+
+  .item {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+    min-height: 52px;
+    padding: 4px 2px;
+    font-size: 0.7rem;
+    white-space: nowrap;
+  }
+
+  .item--back {
+    order: -1;
+    margin-top: 0;
+  }
+}
+</style>

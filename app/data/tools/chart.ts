@@ -22,9 +22,17 @@ export const timeframes = [
   { value: '1w', label: '1 week' },
 ]
 
-export type ChartTab = 'signal' | 'analysis' | 'backtest' | 'rules'
+export type ChartView = 'chart' | 'analysis' | 'backtest' | 'rules'
 
 export const chartText = {
+  homeLabel: (name: string) => `${name}, home page`,
+  tagline: 'BTC & gold signals',
+  menuLabel: 'Chart menu',
+  views: { chart: 'Chart', analysis: 'Analysis', backtest: 'Backtest', rules: 'How it works' } satisfies Record<ChartView, string>,
+  back: 'All tools',
+  shortDisclaimer: 'For learning only, not financial advice.',
+  sources: 'Data: Finnhub, Binance, Yahoo',
+  sideLabel: 'Signal',
   marketLabel: 'Market',
   timeframeLabel: 'Timeframe',
   more: 'More',
@@ -43,9 +51,6 @@ export const chartText = {
   disclaimer: 'For learning only, not financial advice. The signals come from a simple set of rules and are often wrong. Prices can be late or incorrect.',
   error: 'Market data isn’t available right now. Trying again soon.',
   retry: 'Try again',
-
-  tabsLabel: 'Chart details',
-  tabs: { signal: 'Signal', analysis: 'Analysis', backtest: 'Backtest', rules: 'How it works' } satisfies Record<ChartTab, string>,
 
   signal: {
     now: 'Right now',
@@ -124,6 +129,7 @@ export const chartText = {
     none: 'No finished trades in this data.',
   },
 
+  rulesTitle: 'The rules',
   rules: [
     { title: 'Trend', body: 'UP when the price is above EMA 200 and EMA 50 is above EMA 200. DOWN is the opposite.' },
     { title: 'Buy', body: 'Trend is UP, EMA 9 crosses above EMA 21, and RSI is between 40 and 70.' },

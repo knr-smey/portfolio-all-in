@@ -1,61 +1,106 @@
 <script setup lang="ts">
-// Live Bitcoin / gold chart: toolbar and chart on top, then tabs with the signal, analysis and backtest.
-import type { ChartTab } from '~/data/tools/chart'
+// Full-screen chart app: sidebar (bottom menu on phones), top bar, and the open view.
+import type { ChartView } from '~/data/tools/chart'
 import { chartText as text, markets } from '~/data/tools/chart'
 
 const chart = useMarketChart()
 const { symbol, timeframe, data, bar, price, live, liveFailed, loading, failed, analysis, analysisLoading, analysisFailed } = chart
 
-const tab = ref<ChartTab>('signal')
+// The open view is in the link (?view=analysis), so Back works and it can be shared
+const route = useRoute()
+const view = computed<ChartView>(() => {
+  const asked = String(route.query.view ?? '')
+  return asked in text.views ? (asked as ChartView) : 'chart'
+})
 const market = computed(() => markets.find((m) => m.symbol === symbol.value)!)
 
-// The analysis downloads several markets, so it only loads while its tab is open
-watch([tab, symbol, data], () => {
-  if (tab.value === 'analysis') chart.loadAnalysis()
+const status = computed(() => {
+  if (liveFailed.value) return { label: text.offline, color: 'is-down' }
+  if (!live.value) return { label: text.connecting, color: '' }
+  const minutes = live.value.delay_min
+  if (minutes > 30) return { label: text.closed, color: 'is-warm' }
+  return { label: minutes < 1 ? text.live : text.delayed(Math.round(minutes)), color: 'is-up' }
 })
+
+// The analysis downloads several markets, so it only loads while it is open
+onMounted(() => {
+  watch([view, symbol, data], () => view.value === 'analysis' && chart.loadAnalysis(), { immediate: true })
+})
+
+function openTimeframe(value: string) {
+  timeframe.value = value
+  navigateTo({ query: { ...route.query, timeframe: value, view: undefined } })
+}
 </script>
 
 <template>
   <div class="chart-tool">
-    <ChartToolbar v-model:symbol="symbol" v-model:timeframe="timeframe" />
-    <ChartQuote :data="data" :price="price" :live="live" :live-failed="liveFailed" />
+    <ChartSidebar :view="view" :status="status" />
 
-    <div v-if="failed" class="notice" role="alert">
-      <p>{{ text.error }}</p>
-      <button type="button" class="btn btn--small" :disabled="loading" @click="chart.load">{{ text.retry }}</button>
+    <div class="main">
+      <header class="top">
+        <ChartQuote :data="data" :price="price" :status="status" />
+        <ChartToolbar v-model:symbol="symbol" v-model:timeframe="timeframe" />
+      </header>
+
+      <div v-if="failed" class="notice" role="alert">
+        <p>{{ text.error }}</p>
+        <button type="button" class="btn btn--small" :disabled="loading" @click="chart.load">{{ text.retry }}</button>
+      </div>
+
+      <main id="main" class="view" :class="{ 'view--chart': view === 'chart' }">
+        <h1 :class="view === 'chart' ? 'visually-hidden' : 'view__title'">{{ text.views[view] }}</h1>
+
+        <template v-if="view === 'chart'">
+          <PriceChart :data="data" :bar="bar" :loading="loading" :label="text.chartLabel(market.label)" />
+          <aside class="side" :aria-label="text.sideLabel">
+            <ChartSignal v-if="data" :data="data" :price="price" :units-per-lot="market.unitsPerLot" />
+            <p class="disclaimer">{{ text.disclaimer }}</p>
+          </aside>
+        </template>
+        <ChartAnalysis
+          v-else-if="view === 'analysis'"
+          :analysis="analysis"
+          :loading="analysisLoading"
+          :failed="analysisFailed"
+          @timeframe="openTimeframe"
+        />
+        <template v-else-if="view === 'backtest'">
+          <ChartBacktest v-if="data" :backtest="data.backtest" />
+          <p v-else-if="loading" class="muted" role="status">{{ text.loading }}</p>
+        </template>
+        <ChartRules v-else />
+
+        <p v-if="view !== 'chart'" class="disclaimer">{{ text.disclaimer }}</p>
+      </main>
     </div>
-
-    <PriceChart :data="data" :bar="bar" :loading="loading" :label="text.chartLabel(market.label)" />
-    <p class="disclaimer">{{ text.disclaimer }}</p>
-
-    <fieldset class="tabs">
-      <legend class="visually-hidden">{{ text.tabsLabel }}</legend>
-      <label v-for="(label, key) in text.tabs" :key="key" class="tab">
-        <input v-model="tab" type="radio" name="chart-tab" :value="key" class="visually-hidden" />
-        {{ label }}
-      </label>
-    </fieldset>
-
-    <ChartRules v-if="tab === 'rules'" />
-    <ChartAnalysis
-      v-else-if="tab === 'analysis'"
-      :analysis="analysis"
-      :loading="analysisLoading"
-      :failed="analysisFailed"
-      @timeframe="timeframe = $event"
-    />
-    <template v-else-if="data">
-      <ChartSignal v-if="tab === 'signal'" :data="data" :price="price" :units-per-lot="market.unitsPerLot" />
-      <ChartBacktest v-else :backtest="data.backtest" />
-    </template>
   </div>
 </template>
 
 <style scoped>
 .chart-tool {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  display: flex;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.top {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  min-height: 64px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--line);
 }
 
 .notice {
@@ -63,55 +108,91 @@ watch([tab, symbol, data], () => {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 14px 18px;
-  border: 1px solid var(--danger);
-  border-radius: var(--radius-sm);
+  gap: 8px 16px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--danger);
+  font-size: 0.9rem;
+}
+
+.view {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 16px;
+  min-height: 0;
+  padding: 24px 20px 32px;
+  overflow-y: auto;
+}
+
+.view__title {
+  font-size: 1.4rem;
+}
+
+/* The chart fills the screen, with the signal panel beside it */
+.view--chart {
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 320px;
+  align-content: stretch;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.side {
+  overflow-y: auto;
+  border-left: 1px solid var(--line);
+}
+
+/* In the side panel the cards are flat blocks with a line between them */
+.side :deep(.panel) {
+  border-width: 0 0 1px;
+  border-radius: 0;
+  background: none;
+}
+
+.side :deep(.grid) {
+  gap: 0;
 }
 
 .disclaimer {
   color: var(--warm);
-  font-size: 0.85rem;
+  font-size: 0.8rem;
 }
 
-.tabs {
-  display: flex;
-  justify-self: start;
-  max-width: 100%;
-  min-width: 0;
-  margin: 12px 0 0;
-  padding: 4px;
-  overflow-x: auto;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
-  background: var(--surface-2);
-  scrollbar-width: none;
+.side .disclaimer {
+  padding: 16px 20px;
 }
 
-.tab {
-  position: relative;
-  padding: 8px 16px;
-  border-radius: var(--radius-pill);
-  color: var(--muted);
-  font-size: 0.9rem;
-  font-weight: 600;
-  white-space: nowrap;
+@media (max-width: 1023px) {
+  .view--chart {
+    display: block;
+    overflow-y: auto;
+  }
+
+  .side {
+    overflow: visible;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
 }
 
-.tab:has(input:checked) {
-  background: var(--accent);
-  color: var(--bg);
-}
+/* Phones: the menu moves to the bottom */
+@media (max-width: 767px) {
+  .chart-tool {
+    flex-direction: column-reverse;
+  }
 
-.tab:has(input:focus-visible) {
-  outline: 2px solid var(--accent);
-  outline-offset: -4px;
-}
+  .main {
+    min-height: 0;
+  }
 
-@media (max-width: 480px) {
-  .tab {
-    padding-inline: 11px;
-    font-size: 0.82rem;
+  .top {
+    padding: 10px 16px;
+  }
+
+  .view:not(.view--chart) {
+    padding-inline: 16px;
   }
 }
 </style>

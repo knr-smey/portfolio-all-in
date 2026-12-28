@@ -163,7 +163,7 @@ watch(theme, () => nextTick(applyColors))
 </script>
 
 <template>
-  <figure class="card chart" :aria-label="label" :aria-busy="loading">
+  <figure class="chart" :aria-label="label" :aria-busy="loading">
     <figcaption class="legend">
       <span class="key key--fast">{{ text.ema(9) }}</span>
       <span class="key key--slow">{{ text.ema(21) }}</span>
@@ -185,7 +185,11 @@ watch(theme, () => nextTick(applyColors))
 
 <style scoped>
 .chart {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   overflow: hidden;
+  background: var(--surface);
 }
 
 .legend {
@@ -225,7 +229,8 @@ watch(theme, () => nextTick(applyColors))
 
 .price {
   position: relative;
-  height: clamp(320px, 55vh, 520px);
+  flex: 1;
+  min-height: 0;
 }
 
 .fill {
@@ -263,6 +268,20 @@ watch(theme, () => nextTick(applyColors))
 }
 
 .rsi {
-  height: 100px;
+  flex-shrink: 0;
+  height: 20%;
+  min-height: 100px;
+}
+
+/* Narrow screens scroll, so the chart needs its own height */
+@media (max-width: 1023px) {
+  .price {
+    flex: none;
+    height: clamp(300px, 50dvh, 520px);
+  }
+
+  .rsi {
+    height: 110px;
+  }
 }
 </style>

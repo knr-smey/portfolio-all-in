@@ -24,14 +24,14 @@ useSeoMeta({
 
 <style scoped>
 .tools-page {
-  padding-block: clamp(40px, 8vw, 80px) 112px;
+  padding-block: clamp(20px, 3vw, 32px) 112px;
 }
 
 .head {
   display: grid;
   gap: 16px;
   max-width: 640px;
-  margin-bottom: clamp(40px, 6vw, 64px);
+  margin-bottom: clamp(28px, 4vw, 40px);
 }
 
 .grid {
