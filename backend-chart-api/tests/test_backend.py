@@ -1,6 +1,6 @@
 """
 Tests for the shared cache, background worker, market_service,
-and the public Flask endpoints. Synthetic/mocked data only (no internet).
+and the public API endpoints. Synthetic/mocked data only (no internet).
 """
 from concurrent.futures import ThreadPoolExecutor
 import sys
@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+from fastapi.testclient import TestClient
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -218,27 +219,27 @@ def test_validate_symbol():
         market_service.validate_symbol("GC=F;DROP")
 
 
-# --------------------------------------------------------- Flask app
+# --------------------------------------------------------- Chart API
 @pytest.fixture
 def client(database, monkeypatch):
     _mock_loaders(monkeypatch)
-    return app_module.create_app().test_client()
+    return TestClient(app_module.create_app())
 
 
 def test_public_endpoints(client):
     assert client.get("/health").status_code == 200
-    data = client.get("/api/data?symbol=BTCUSD&timeframe=1h")
+    data = client.get("/api/chart/data?symbol=BTCUSD&timeframe=1h")
     assert data.status_code == 200
-    assert data.get_json()["chart"]["candles"]
-    assert client.get("/api/live?symbol=XAUUSD").status_code == 200
-    assert client.get("/api/analysis").status_code == 200
+    assert data.json()["chart"]["candles"]
+    assert client.get("/api/chart/live?symbol=XAUUSD").status_code == 200
+    assert client.get("/api/chart/analysis").status_code == 200
 
 
 @pytest.mark.parametrize("path", [
-    "/api/data?timeframe=99m",
-    "/api/data?symbol=AAPL",
-    "/api/live?symbol=GC=F",
-    "/api/analysis?symbol=BAD!SYM",
+    "/api/chart/data?timeframe=99m",
+    "/api/chart/data?symbol=AAPL",
+    "/api/chart/live?symbol=GC=F",
+    "/api/chart/analysis?symbol=BAD!SYM",
 ])
 def test_unknown_markets_and_timeframes_are_refused(client, path):
     assert client.get(path).status_code == 400
@@ -246,8 +247,8 @@ def test_unknown_markets_and_timeframes_are_refused(client, path):
 
 def test_other_settings_are_ignored(client):
     """Visitors must not be able to fill the cache with their own settings."""
-    normal = client.get("/api/data?timeframe=1h").get_json()
-    custom = client.get("/api/data?timeframe=1h&account=5&sl=9&refresh=1").get_json()
+    normal = client.get("/api/chart/data?timeframe=1h").json()
+    custom = client.get("/api/chart/data?timeframe=1h&account=5&sl=9&refresh=1").json()
     assert custom["metrics"]["lots_now"] == normal["metrics"]["lots_now"]
     with connect() as conn:
         keys = [k for (k,) in conn.execute("SELECT key FROM cache")]
@@ -264,6 +265,6 @@ def test_data_errors_hide_the_reason(client, monkeypatch):
         raise DataError("secret-source.example failed")
 
     monkeypatch.setattr(market_service, "get_data_payload", fail)
-    res = client.get("/api/data")
+    res = client.get("/api/chart/data")
     assert res.status_code == 503
-    assert "secret-source" not in res.get_data(as_text=True)
+    assert "secret-source" not in res.text

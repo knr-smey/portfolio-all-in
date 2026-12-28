@@ -1,6 +1,14 @@
 # Rak Smey Portfolio
 
-Nuxt 4 + GSAP, with a small Python API for the tools. See `CLAUDE.md` for project rules. (`docs/build-guide.md` is the original plan; some of it, like the 3D face, is no longer used.)
+Vue (built with Nuxt 4 into plain files) + a Laravel API + Python (FastAPI) for the tools and chart. See `CLAUDE.md` for project rules. (`docs/build-guide.md` is the original plan; some of it, like the 3D face, is no longer used.)
+
+| Part | Made with | Folder |
+| --- | --- | --- |
+| Website and `/admin` pages | Vue / Nuxt, served by Caddy (no Node.js server) | `app/`, `caddy/` |
+| Contact form, `/admin` login and saving | Laravel 13 | `backend-laravel/` |
+| Background remover, video downloader | Python, FastAPI | `backend-tool-api/` |
+| Chart prices and signals | Python, FastAPI | `backend-chart-api/` |
+| Data | PostgreSQL | |
 
 ## Run everything (one command)
 
@@ -8,7 +16,7 @@ Nuxt 4 + GSAP, with a small Python API for the tools. See `CLAUDE.md` for projec
 ./server.sh start
 ```
 
-This starts the website, PostgreSQL, and the tools API in Docker (it opens Docker Desktop on a Mac if needed). The database is kept in a Docker volume and survives container restarts. On a Mac, also turn on "Start Docker Desktop when you sign in" in Docker's settings.
+This starts the website, Laravel, Python and PostgreSQL in Docker (it opens Docker Desktop on a Mac if needed). The database is kept in a Docker volume and survives container restarts. On a Mac, also turn on "Start Docker Desktop when you sign in" in Docker's settings.
 
 - **Website**: http://localhost:3000
 - **Tools API**: http://localhost:8000
@@ -29,13 +37,13 @@ The first start creates `.env`. Fill in `RESEND_API_KEY` and `CONTACT_TO_EMAIL` 
 1. In your domain's DNS, point `raksmey.tech`, `www.raksmey.tech` and `api.raksmey.tech` to the VPS IP.
 2. On the VPS, `git clone` the project, go into its folder and run `./server.sh start`. It installs Docker if needed and asks for your domain.
 
-With `DOMAIN` set in `.env`, Caddy is added (`docker-compose.prod.yml`, `Caddyfile`): it gets and renews the HTTPS certificates. Only ports 80 and 443 are open to the internet.
+With `DOMAIN` set in `.env`, Caddy gets and renews the HTTPS certificates (`docker-compose.prod.yml`, `caddy/vps.caddy`). Only ports 80 and 443 are open to the internet.
 
 ### Automatic deploy (GitHub Actions)
 
 `.github/workflows/ci-cd.yml` runs on every push to `main` and every pull request:
 
-1. **Checks** (at the same time): website types and build, chart tests, the tools API builds and removes the background of a photo, `server.sh` and Docker Compose files are valid.
+1. **Checks** (at the same time): website types and build, Laravel tests, chart tests, the tools API builds and removes the background of a photo, `server.sh` and Docker Compose files are valid.
 2. **Deploy**: only for `main`, and only if every check passed. GitHub logs in to the VPS and runs `./server.sh update <commit>`.
 
 If a check fails, the live site stays as it is. The deploy is skipped until you do this once, after the VPS setup above works:
@@ -68,14 +76,32 @@ Edit experience and education in the browser; the site changes as soon as you sa
 
 Creating the account in the browser only works on your Mac. On the VPS, run `./server.sh login` to create or change the dashboard account.
 
-- Dashboard account and content are stored in PostgreSQL. Docker Compose keeps its data in the `postgres_data` volume. **Back up this volume** before moving servers or doing database maintenance. Until the first save, the site shows the text in `app/data/about.ts`.
-- If you already have `.data/portfolio.db` from the old SQLite setup, keep it and migrate its account and content with `docker compose up -d postgres` followed by `npm run db:migrate-sqlite`. The migration leaves existing PostgreSQL rows unchanged.
-- 5 wrong passwords from one address block it for 15 minutes.
-- It needs a server that keeps its files (Docker or a VPS). On Vercel, saving does not work.
+- The account and content are in PostgreSQL (tables `users` and `timelines`). Docker keeps them in the `postgres_data` volume. **Back up this volume** before moving servers or doing database maintenance. Until the first save, the site shows the text in `app/data/about.ts`.
+- 5 wrong passwords from one address block it for 15 minutes. Changing the password logs out every device.
+
+### Laravel API (`backend-laravel/`)
+
+| Address | What | Code |
+| --- | --- | --- |
+| `GET /api/timeline` | Experience and education | `TimelineController` |
+| `POST /api/contact` | Contact form, sent with Resend | `ContactController` |
+| `/api/admin/...` | Login, logout, saving | `Admin/` controllers, `routes/web.php` |
+
+To add something to the dashboard: a migration and model, a FormRequest for the checks, a controller, and a route inside the `auth` group in `routes/web.php`. New migrations run by themselves on `./server.sh start`.
+
+- Settings come from the main `.env` through `docker-compose.yml`.
+- Artisan: `docker compose exec laravel php artisan ...`
+- Tests, without PHP on your Mac (the first line only once):
+
+  ```bash
+  cd backend-laravel
+  docker run --rm -v "$PWD:/app" composer:2 composer install --no-scripts
+  docker run --rm -v "$PWD:/app" -e APP_KEY=base64:$(openssl rand -base64 32) composer:2 php artisan test
+  ```
 
 ### Live changes while coding
 
-`npm run docker:dev` runs the site, PostgreSQL, and tools API in Docker and shows code changes without rebuilding.
+`npm run docker:dev` runs everything in Docker and shows code changes without rebuilding (Vue, Laravel and the tools API).
 
 ---
 
@@ -84,12 +110,11 @@ Creating the account in the browser only works on your Mac. On the VPS, run `./s
 ```bash
 npm install
 npm run dev        # http://localhost:3000
-npm run build      # production build
-npm run preview    # test the production build
+npm run build      # makes the website files in .output/public
 npx nuxt typecheck # TypeScript check
 ```
 
-Copy `.env.example` to `.env` and add your Resend key so the contact form can send email. For native `npm run dev`, start the PostgreSQL service with `docker compose up -d postgres` first. Set `NUXT_DATABASE_URL` if your local database uses different credentials; the default expects `postgres://portfolio:portfolio_dev@localhost:5432/portfolio`.
+The dashboard, contact form and chart need their backends: `npm run laravel` and `npm run chart` (run `./server.sh start` once before, it creates the keys in `.env`). `npm run dev` sends `/api/...` to them, like Caddy does.
 
 ## Tools API (Docker Only)
 
@@ -113,7 +138,7 @@ Live Bitcoin and gold charts, moved here from the S_vipheas project. `backend-ch
 
 | Service | What it does |
 | --- | --- |
-| `chart-api` | Prices, signals, backtest and analysis. Only the website talks to it (`server/api/chart/`) |
+| `chart-api` | Prices, signals, backtest and analysis. Caddy sends `/api/chart/...` to it (`caddy/site.caddy`) |
 | `chart-worker` | Real-time prices from Finnhub, and keeps the data fresh |
 | `chart-alerts` | Your private Telegram alerts. Only runs when `TELEGRAM_TOKEN` is in `.env` |
 
@@ -168,20 +193,17 @@ my-portfolio/
 │   ├── utils/                Small helpers, auto-imported (format, clipboard, download, url…)
 │   ├── plugins/              GSAP, loaded only when a page needs it
 │   └── assets/css/main.css   Colours, fonts, shared styles (buttons, inputs)
-├── server/                   Site backend
-│   ├── api/                  Contact form (Resend), dashboard login and saving
-│   └── utils/                Login checks (adminAuth), database (content)
-├── shared/utils/             Code used by both browser and server (checks for the contact form and dashboard)
+├── backend-laravel/          Laravel API: contact form, dashboard login and saving
 ├── public/                   Images and icons served as-is
 ├── backend-tool-api/         Python backend for the tools (see "Tools API" above)
 ├── backend-chart-api/        Python backend for the chart (see "Chart" above)
 ├── docs/                     Build guide (architecture.md stays local, not in git)
-├── Dockerfile                Multi-stage Dockerfile for Nuxt frontend
+├── Dockerfile                Builds the website files and puts them in Caddy
 ├── .github/workflows/        Automatic checks and deploy (see "Automatic deploy" above)
 ├── server.sh                 One command to start, update or stop everything
-├── docker-compose.yml        Runs both frontend & backend together
-├── docker-compose.prod.yml   VPS only: adds Caddy (HTTPS)
-├── Caddyfile                 VPS only: which domain goes to which part
+├── docker-compose.yml        Runs all parts together
+├── docker-compose.prod.yml   VPS only: domain and HTTPS
+├── caddy/                    Web server: which address goes to which part
 ├── docker-compose.dev.yml    Live development override with hot-reloading
 └── render.yaml               Optional: deploy backend-tool-api on Render
 ```

@@ -21,9 +21,9 @@ async function submit() {
     status.value = 'sent'
     Object.assign(form, { name: '', email: '', message: '', company: '' })
   } catch (err: unknown) {
-    const e = err as { data?: { data?: { errors?: ContactErrors }; statusMessage?: string } }
-    errors.value = e.data?.data?.errors ?? {}
-    serverError.value = e.data?.statusMessage ?? text.genericError
+    const e = apiError(err)
+    errors.value = e.errors ?? {}
+    serverError.value = e.message || text.genericError
     status.value = 'error'
   }
 }

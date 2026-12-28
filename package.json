@@ -5,7 +5,6 @@
   "scripts": {
     "build": "nuxt build",
     "dev": "nuxt dev",
-    "generate": "nuxt generate",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
     "docker:up": "docker compose up -d --build",
@@ -17,7 +16,9 @@
     "api:logs": "docker compose logs -f backend-tool-api",
     "chart": "docker compose up -d --build chart-api chart-worker",
     "chart:stop": "docker compose stop chart-api chart-worker",
-    "db:migrate-sqlite": "node --experimental-sqlite scripts/migrate-sqlite-to-postgres.mjs"
+    "laravel": "docker compose up -d --build laravel",
+    "laravel:stop": "docker compose stop laravel",
+    "laravel:logs": "docker compose logs -f laravel"
   },
   "dependencies": {
     "@nuxt/fonts": "^1.0.1",
@@ -27,15 +28,12 @@
     "gsap": "^3.15.0",
     "lightweight-charts": "^4.2.3",
     "nuxt": "^4.6.1",
-    "pg": "^8.23.1",
-    "resend": "^6.32.1",
     "simple-icons": "^16.35.0",
     "vue": "^3.5.43",
     "vue-router": "^5.4.0"
   },
   "devDependencies": {
     "@types/node": "^24.19.2",
-    "@types/pg": "^8.23.1",
     "typescript": "^5.9.3",
     "vue-tsc": "^3.3.13"
   }

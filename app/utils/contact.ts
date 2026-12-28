@@ -1,4 +1,4 @@
-// Contact form validation, shared by the form (client) and the API route (server).
+// Contact form checks. Laravel checks again with the same limits (backend-laravel/app/Http/Requests/ContactRequest.php).
 
 export interface ContactInput {
   name: string

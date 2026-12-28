@@ -12,12 +12,12 @@ The site shows my work and offers free tools that visitors can use and share.
 - Load fast and work well on phones.
 
 ## Tech stack
-- Nuxt 4 (app/ folder structure), TypeScript, Vue 3 Composition API with <script setup>
+- Nuxt 4 (app/ folder structure) as a static build: no Nuxt server, don't add server/ routes. TypeScript, Vue 3 Composition API with <script setup>
 - Animation: GSAP + ScrollTrigger, loaded on demand with $loadGsap() (app/plugins/gsap.client.ts)
 - Styling: plain CSS with CSS variables (no UI library)
 - Images: @nuxt/image (<NuxtImg>), SEO: @nuxtjs/sitemap + @nuxtjs/robots
-- Contact email: Resend (server/api/contact.post.ts)
-- Dashboard (/admin): one login (h3 sealed session), content in PostgreSQL via pg (server/utils/content.ts)
+- Site API: Laravel 13 (backend-laravel/): contact form (Resend), dashboard login (session cookie) and saving, PostgreSQL with Eloquent
+- Web server: Caddy (caddy/) serves the built files, sends /api/chart/* to FastAPI and the rest of /api/* to Laravel
 - Hosting: Docker (./server.sh), VPS planned
 - CI/CD: .github/workflows/ci-cd.yml (checks, then deploys main to the VPS once VPS_HOST is set on GitHub)
 
@@ -27,11 +27,11 @@ The site shows my work and offers free tools that visitors can use and share.
 - Component folders: admin/, layout/, sections/, ui/, work/, contact/, share/, tools/<tool>/.
   Each tool has a main component plus small parts; its logic lives in a composable (e.g. useVideoDownload).
 - Text content lives in app/data/*.ts, tool text in app/data/tools/<tool>.ts (import with `~/data/...`).
-- Validation shared by client and server lives in shared/utils/.
+- Form checks are in app/utils/ (contact.ts, timeline.ts) and again in Laravel's FormRequests: change both together.
 - The tools' Python backend is backend-tool-api/ (one FastAPI app: main.py + one router per tool), run with `npm run api`.
-- The chart's Python backend is backend-chart-api/ (Flask API + price worker + Telegram bot), run with `npm run chart`.
+- The chart's Python backend is backend-chart-api/ (FastAPI + price worker + Telegram bot), run with `npm run chart`.
   Its data is in the same PostgreSQL, in the `chart` schema (backend-chart-api/db.py).
-  The browser reaches it only through server/api/chart/[view].get.ts.
+  The browser reaches it as /api/chart/... (caddy/site.caddy).
 
 ## Design tokens
 - Warm neutrals with one orange accent. Dark / light values:
@@ -46,5 +46,5 @@ The site shows my work and offers free tools that visitors can use and share.
 - Respect prefers-reduced-motion: no big animations.
 - Keep components small. One component per file.
 - Keep all text content in /data files, not hard-coded in components.
-- Every /api/admin endpoint uses defineAdminHandler (server/utils/adminAuth.ts), so it checks the login itself.
+- Every new /api/admin endpoint goes inside the `auth` group in backend-laravel/routes/web.php.
 - Accessible: real buttons and links, visible focus, alt text on images.

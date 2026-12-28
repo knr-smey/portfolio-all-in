@@ -1,0 +1,53 @@
+# The website: plain files built by Nuxt, plus the APIs behind it. Used by local.caddy and vps.caddy.
+(site) {
+	encode zstd gzip
+
+	# Chart prices: Python (FastAPI). Straight there, because every open chart asks every 2 seconds.
+	handle /api/chart/* {
+		reverse_proxy chart-api:8000 {
+			header_down -Server
+		}
+	}
+
+	# Contact form and dashboard: Laravel
+	handle /api/* {
+		reverse_proxy laravel:8000 {
+			header_down -Server
+			header_down -X-Powered-By
+		}
+	}
+
+	# Pages and files
+	handle {
+		root /srv
+
+		header X-Content-Type-Options nosniff
+		header ?Cache-Control no-cache # everything without its own rule below (pages): ask first if there is a newer one
+		@built path /_nuxt/* /_fonts/* /cursors/*
+		header @built Cache-Control "public, max-age=31536000, immutable"
+		@images path /images/* /_ipx/*
+		header @images Cache-Control "public, max-age=86400, stale-while-revalidate=604800"
+		@icons path /favicon* /apple-touch-icon.png /og-image.png
+		header @icons Cache-Control "public, max-age=86400"
+
+		# The dashboard: never cached, not usable inside other sites
+		@admin path /admin /admin/*
+		header @admin {
+			Cache-Control no-store
+			X-Frame-Options DENY
+			Referrer-Policy no-referrer
+		}
+
+		try_files {path} {path}/index.html
+		file_server {
+			precompressed br gzip
+		}
+	}
+
+	# Unknown address: the site's own "not found" page
+	handle_errors 404 {
+		root /srv
+		rewrite /404.html
+		file_server
+	}
+}

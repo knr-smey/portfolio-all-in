@@ -1,4 +1,5 @@
-// Experience and education entries: shape and checks, shared by the dashboard and the server.
+// Experience and education entries: shape and checks for the dashboard.
+// Laravel checks again with the same limits (backend-laravel/app/Http/Requests/TimelineRequest.php).
 
 export interface TimelineEntry {
   /** e.g. "2024 — Now" */
@@ -20,6 +21,15 @@ const MAX = { entries: 50, line: 200, text: 2000, highlights: 20 }
 export type TimelineErrors = Record<string, string>
 
 const clean = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
+
+/** Laravel names fields "entries.0.title"; the form uses "0.title". */
+export const fieldErrors = (errors: TimelineErrors): TimelineErrors =>
+  Object.fromEntries(
+    Object.entries(errors).map(([field, text]) => [
+      field === 'entries' ? 'list' : field.replace(/^entries\./, '').replace(/\.highlights\.\d+$/, '.highlights'),
+      text,
+    ]),
+  )
 
 /** Trims every field and drops anything unknown. `entries` is safe to save only when `errors` is empty. */
 export function validateTimeline(input: unknown): { entries: TimelineEntry[]; errors: TimelineErrors } {

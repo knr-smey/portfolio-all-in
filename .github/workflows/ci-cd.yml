@@ -26,6 +26,21 @@ jobs:
       - run: npx nuxt typecheck
       - run: npm run build
 
+  laravel:
+    name: Laravel API (tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend-laravel
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t laravel . # the real image has to build too
+      # Runs the tests with the PHP of that image (its vendor folder has no test tools, so install them)
+      - run: |
+          docker run --rm -v "$PWD:/src" -w /src -u "$(id -u):$(id -g)" composer:2 composer install --no-interaction --no-scripts
+          docker run --rm -v "$PWD:/src" -w /src -u "$(id -u):$(id -g)" -e APP_KEY="base64:$(openssl rand -base64 32)" laravel sh -c "vendor/bin/pint --test && php artisan test"
+
   chart:
     name: Chart backend (tests)
     runs-on: ubuntu-latest
@@ -85,7 +100,7 @@ jobs:
 
   deploy:
     name: Deploy to the VPS
-    needs: [website, chart, tools-api, server-files]
+    needs: [website, laravel, chart, tools-api, server-files]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.VPS_HOST != ''
     runs-on: ubuntu-latest
     timeout-minutes: 45

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { TIMELINE_KINDS, type Timelines } from '#shared/utils/timeline'
+import { TIMELINE_KINDS, type Timelines } from '~/utils/timeline'
 import { adminText as text } from '~/data/admin'
 
 defineProps<{ timelines: Timelines }>()

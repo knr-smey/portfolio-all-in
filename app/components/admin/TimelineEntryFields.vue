@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { TimelineKind } from '#shared/utils/timeline'
+import type { TimelineKind } from '~/utils/timeline'
 import { adminText } from '~/data/admin'
 
 /** Same as a TimelineEntry, but every field is plain text; highlights are one per line. */

@@ -1,7 +1,8 @@
-# HTTPS certificates are created and renewed automatically.
+# On the VPS. HTTPS certificates are created and renewed automatically.
+import site.caddy
+
 {$DOMAIN} {
-	encode zstd gzip
-	reverse_proxy frontend:3000
+	import site
 }
 
 www.{$DOMAIN} {
