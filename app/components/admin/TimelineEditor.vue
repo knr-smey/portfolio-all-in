@@ -15,6 +15,8 @@ const { status } = useAdmin()
 let nextId = 0
 const toDraft = (entry?: TimelineEntry): EntryDraft => ({
   id: nextId++,
+  slug: entry?.slug,
+  isPublic: entry?.isPublic ?? true,
   period: entry?.period ?? '',
   title: entry?.title ?? '',
   place: entry?.place ?? '',

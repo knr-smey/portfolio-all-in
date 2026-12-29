@@ -39,6 +39,9 @@
 			Referrer-Policy no-referrer
 		}
 
+		# New case studies and posts can be published between static builds.
+		@detail path_regexp detail ^/(work|share)/[a-z0-9-]+/?$
+		rewrite @detail /200.html
 		try_files {path} {path}/index.html
 		file_server {
 			precompressed br gzip

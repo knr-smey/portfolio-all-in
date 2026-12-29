@@ -11,8 +11,9 @@ const tiles = techStack.map((tech) => ({ ...tech, brand: tech.color ?? `#${tech.
     <p class="eyebrow">{{ label }}</p>
     <ul class="tech__list">
       <li v-for="tile in tiles" :key="tile.name" class="tile" :style="{ '--brand': tile.brand }" :title="tile.name">
+        <img v-if="tile.logo" :src="tile.logo" width="25" height="25" alt="" />
         <svg
-          v-if="'stroke' in tile.icon"
+          v-else-if="'stroke' in tile.icon"
           viewBox="0 0 24 24"
           width="22"
           height="22"

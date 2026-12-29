@@ -1,38 +1,39 @@
 <script setup lang="ts">
 import { profile } from '~/data/profile'
 
+const home = ref(homeDefaults)
 // Start downloading the photo with the page itself, so both appear together
 useHead({
-  link: [{ rel: 'preload', as: 'image', href: profile.photo.src, fetchpriority: 'high' }],
+  link: [{ rel: 'preload', as: 'image', href: home.value.photo, fetchpriority: 'high' }],
 })
 </script>
 
 <template>
   <section class="hero" aria-labelledby="hero-title">
     <div class="hero__text">
-      <p class="hero__status">
+      <p v-if="home.availability" class="hero__status">
         <span class="hero__dot" aria-hidden="true" />
-        {{ profile.availability }}
+        {{ home.availability }}
       </p>
 
       <h1 id="hero-title" class="hero__title">
-        {{ profile.headline.main }}
-        <span class="hero__soft">{{ profile.headline.soft }}</span>
+        {{ home.headline }}
+        <span class="hero__soft">{{ home.soft }}</span>
       </h1>
 
-      <p class="lead hero__intro">{{ profile.heroIntro }}</p>
+      <p class="lead hero__intro">{{ home.intro }}</p>
 
       <div class="hero__actions">
-        <NuxtLink to="/#work" class="btn btn--primary">{{ profile.ctaWork }}</NuxtLink>
-        <NuxtLink to="/tools" class="btn">{{ profile.ctaTools }}</NuxtLink>
+        <NuxtLink :to="home.primaryLink" class="btn btn--primary">{{ home.primary }}</NuxtLink>
+        <NuxtLink :to="home.secondaryLink" class="btn">{{ home.secondary }}</NuxtLink>
       </div>
     </div>
 
     <div class="hero__photo">
       <!-- A plain <img>: the file is already the right size, so the server has nothing to resize -->
       <img
-        :src="profile.photo.src"
-        :alt="profile.photo.alt"
+        :src="home.photo"
+        :alt="home.alt"
         :width="profile.photo.width"
         :height="profile.photo.height"
         fetchpriority="high"
@@ -41,9 +42,9 @@ useHead({
     </div>
 
     <dl class="hero__stats">
-      <div v-for="stat in profile.stats" :key="stat.label" class="stat">
+      <div v-for="(stat, index) in home.stats" :key="index" class="stat">
         <dt class="stat__label">{{ stat.label }}</dt>
-        <dd class="stat__value">{{ stat.value }}{{ stat.suffix }}</dd>
+        <dd class="stat__value">{{ stat.value || `${profile.stats[index]?.value}${profile.stats[index]?.suffix ?? ''}` }}</dd>
       </div>
     </dl>
   </section>
@@ -51,6 +52,7 @@ useHead({
 
 <style scoped>
 .hero {
+  overflow-wrap: anywhere;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 48px;
@@ -155,6 +157,7 @@ useHead({
 
 @media (min-width: 820px) {
   .hero {
+  overflow-wrap: anywhere;
     grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
     column-gap: clamp(40px, 6vw, 80px);
   }

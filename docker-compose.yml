@@ -36,10 +36,12 @@ services:
 
   # Contact form and dashboard login/saving
   laravel:
+    volumes:
+      - portfolio_media:/app/storage/app/private
     build:
       context: ./backend-laravel
     ports:
-      - "127.0.0.1:8002:8000" # for `npm run dev` on this computer
+      - "127.0.0.1:${LARAVEL_PORT:-8002}:8000" # for `npm run dev` on this computer
     environment:
       APP_KEY: ${APP_KEY:-}
       DB_CONNECTION: pgsql
@@ -48,6 +50,10 @@ services:
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       CONTACT_TO_EMAIL: ${CONTACT_TO_EMAIL:-}
       CONTACT_FROM_EMAIL: ${CONTACT_FROM_EMAIL:-}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+      CLOUDINARY_FOLDER: portfolio-local # the VPS files change this to `portfolio`
     healthcheck:
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8000/up"]
       interval: 30s
@@ -131,3 +137,4 @@ services:
 
 volumes:
   postgres_data:
+  portfolio_media:

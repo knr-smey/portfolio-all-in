@@ -2,6 +2,9 @@
 
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\TimelineController;
+use App\Http\Controllers\ContentController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\MediaController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -16,6 +19,16 @@ Route::prefix('api/admin')->middleware('cache.headers:no_store')->group(function
 
     Route::middleware('auth')->group(function () {
         Route::post('/logout', [AuthController::class, 'logout']);
+        Route::get('/content', [ContentController::class, 'admin']);
+        Route::post('/content', [ContentController::class, 'save']);
+        Route::put('/content/{id}', [ContentController::class, 'save'])->whereNumber('id');
+        Route::delete('/content/{id}', [ContentController::class, 'destroy'])->whereNumber('id');
+        Route::get('/media', [MediaController::class, 'index']);
+        Route::post('/media', [MediaController::class, 'store']);
+        Route::get('/media/{id}', [MediaController::class, 'preview'])->whereNumber('id');
+        Route::delete('/media/{id}', [MediaController::class, 'destroy'])->whereNumber('id');
+        Route::put('/home', [HomeController::class, 'update']);
+        Route::get('/timeline', [TimelineController::class, 'index']);
         Route::put('/timeline/{kind}', [TimelineController::class, 'update']);
     });
 });

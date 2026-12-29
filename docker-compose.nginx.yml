@@ -20,6 +20,7 @@ services:
     ports: !reset []
     environment:
       ALLOW_SETUP: "false"
+      CLOUDINARY_FOLDER: portfolio
 
   chart-api:
     ports: !reset []

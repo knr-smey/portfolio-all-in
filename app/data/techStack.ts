@@ -38,6 +38,7 @@ const javaCup: CustomIcon = {
 }
 
 export interface Tech {
+  logo?: string
   name: string
   icon: SimpleIcon | CustomIcon
   /** Hover colour; defaults to the brand colour. Black brands use white so they show on the dark site. */

@@ -81,20 +81,22 @@ If a check fails, the live site stays as it is. The deploy is skipped until you 
 
 ### Dashboard (`/admin`)
 
-Edit experience and education in the browser; the site changes as soon as you save.
+Use the [content dashboard](content-database.md) to edit your portfolio. Open View site after saving to check the public result.
 
 1. Open http://localhost:3000/admin. The first time, it asks you to create your account. There is only one, with no sign-up.
 2. Forgot the password, or want to change it? Run `./server.sh login` (this logs out every device).
 
 Creating the account in the browser only works on your Mac. On the VPS, run `./server.sh login` to create or change the dashboard account.
 
-- The account and content are in PostgreSQL (tables `users` and `timelines`). Docker keeps them in the `postgres_data` volume. **Back up this volume** before moving servers or doing database maintenance. Until the first save, the site shows the text in `app/data/about.ts`.
+- Back up the `postgres_data` and `portfolio_media` volumes together. PostgreSQL stores account and content records. The media volume holds uploaded files. With the `CLOUDINARY_...` keys in `.env`, new images go to Cloudinary instead (folder `portfolio-local` on your Mac, `portfolio` on the VPS); the CV stays in the media volume. For Nginx deployments, install the updated main-site request size limit from `nginx/raksmey.tech.conf` to support 8 MB uploads.
 - 5 wrong passwords from one address block it for 15 minutes. Changing the password logs out every device.
 
 ### Laravel API (`backend-laravel/`)
 
 | Address | What | Code |
 | --- | --- | --- |
+| `GET /api/content` | Published public content and file placements | `ContentController` |
+| `GET /api/media/{id}` | Published uploads | `MediaController` |
 | `GET /api/timeline` | Experience and education | `TimelineController` |
 | `POST /api/contact` | Contact form, sent with Resend | `ContactController` |
 | `/api/admin/...` | Login, logout, saving | `Admin/` controllers, `routes/web.php` |
@@ -200,7 +202,7 @@ my-portfolio/
 │   │       ├── chart/        ChartTool (main) + its parts
 │   │       └── video/        VideoDownloader (main) + its parts
 │   ├── composables/          Logic shared or kept out of components (useVideoDownload, useBackgroundRemoval…)
-│   ├── data/                 All text and content. Edit these, not the components
+│   ├── data/                 Bundled defaults and tool code labels
 │   │   └── tools/            Tools list (index.ts) + one text file per tool
 │   ├── utils/                Small helpers, auto-imported (format, clipboard, download, url…)
 │   ├── plugins/              GSAP, loaded only when a page needs it
@@ -233,13 +235,14 @@ my-portfolio/
 
 | What | Where |
 | --- | --- |
-| Name, intro, email, socials, stats | `app/data/profile.ts` |
-| Experience and education | The dashboard: `/admin` |
-| Projects and case studies | `app/data/projects.ts` + images in `public/images/work/` |
-| Tools list | `app/data/tools/index.ts` |
-| Share page: roadmaps, tips, news | `app/data/share.ts` (copy a post to add one) |
-| Other text (nav, sections, forms) | `app/data/site.ts` |
-| Tool text | `app/data/tools/removeBg.ts`, `app/data/tools/subtitle.ts`, `app/data/tools/video.ts`, `app/data/tools/chart.ts`, `app/data/tools/page.ts` |
-| Hero photo | `public/images/hero-photo.webp` (transparent background), size and alt text in `app/data/profile.ts` |
+| Introduction, biography, email, socials, stats, portrait and CV | Admin → Profile |
+| Experience and education | Admin → Experience or Education |
+| Projects and case studies | Admin → Projects |
+| Skills and technology logos | Admin → Skills or Technologies |
+| Tool descriptions and static labels | Admin → Tools |
+| Share page articles | Admin → Share posts |
+| Navigation, branding, footer | Admin → Site settings |
+| Section headings, buttons and form labels | Admin → Page text |
+| Images and CV files | Admin → Media library |
 | Colours and fonts | `app/assets/css/main.css`, fonts in `nuxt.config.ts` |
 | Domain for sitemap / share links | `app/data/site.ts` (`url`) |

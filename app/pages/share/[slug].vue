@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { site } from '~/data/site'
 import { findPost, postTypes, sharePageText as text } from '~/data/share'
 
 const route = useRoute()
@@ -11,8 +12,9 @@ if (!found) {
 const post = found
 
 useSeoMeta({
-  title: `${post.title} · Rak Smey`,
+  title: `${post.title} · ${site.name}`,
   description: post.summary,
+  ogImage: post.socialCard || post.cover ? absoluteUrl(post.socialCard || post.cover!.url) : undefined,
   ogType: 'article',
   ogTitle: post.title,
   ogDescription: post.summary,
@@ -36,6 +38,7 @@ async function copyLink() {
       <button type="button" class="btn btn--small" @click="copyLink">{{ text.copyLink }}</button>
     </header>
 
+    <img v-if="post.cover" :src="post.cover.url" :alt="post.cover.alt" />
     <div class="sections">
       <PostSectionBlock
         v-for="(section, i) in post.sections"

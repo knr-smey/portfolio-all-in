@@ -23,6 +23,7 @@ services:
     ports: !reset []
     environment:
       ALLOW_SETUP: "false"
+      CLOUDINARY_FOLDER: portfolio
 
   backend-tool-api:
     ports: !reset []

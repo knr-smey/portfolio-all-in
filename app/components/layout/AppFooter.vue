@@ -7,7 +7,7 @@ const year = new Date().getFullYear()
 <template>
   <footer class="footer">
     <div class="container footer__inner">
-      <p>© {{ year }} {{ site.name }}</p>
+      <p>© {{ year }} {{ site.footer }}</p>
     </div>
   </footer>
 </template>

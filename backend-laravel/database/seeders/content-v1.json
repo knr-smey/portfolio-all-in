@@ -1,0 +1,1100 @@
+[
+  {
+    "kind": "profile",
+    "slug": "main",
+    "data": {
+      "availability": "Open for work",
+      "headline": "I’m a creative developer",
+      "soft": "who builds for the web.",
+      "intro": "I design and build fast, playful websites with motion and 3D that people remember.",
+      "primary": "See my work",
+      "primaryLink": "/#work",
+      "secondary": "Try the free tools",
+      "secondaryLink": "/tools",
+      "stats": [
+        {
+          "label": "Years of experience",
+          "value": null
+        },
+        {
+          "label": "Technologies",
+          "value": null
+        },
+        {
+          "label": "Free tools",
+          "value": null
+        }
+      ],
+      "name": "Rak Smey",
+      "role": "Designer & creative developer",
+      "email": "krisjenxz@gmail.com",
+      "socials": [
+        {
+          "label": "GitHub",
+          "href": "https://github.com/"
+        },
+        {
+          "label": "LinkedIn",
+          "href": "https://www.linkedin.com/"
+        },
+        {
+          "label": "Dribbble",
+          "href": "https://dribbble.com/"
+        },
+        {
+          "label": "Behance",
+          "href": "https://www.behance.net/"
+        }
+      ],
+      "bio": [
+        "Hi, I’m Kung Norasmey, a web developer based in Phnom Penh, Cambodia. I build with modern frontend frameworks like React, Vue and Next.js, and backend technologies like Node.js, Laravel and ASP.NET.",
+        "I also work in UX/UI design. I care about building scalable, user-focused products for web and desktop, and about helping other people learn to build them too."
+      ],
+      "cvLabel": "Download CV"
+    },
+    "media": {
+      "portrait": [
+        {
+          "url": "/images/hero-photo-outline.webp",
+          "alt": "Portrait of Rak Smey"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "site",
+    "slug": "main",
+    "data": {
+      "name": "Rak Smey",
+      "footer": "Rak Smey",
+      "description": "Designer & creative developer. Portfolio and free tools.",
+      "skipLink": "Skip to content",
+      "themeToLight": "Switch to light mode",
+      "themeToDark": "Switch to dark mode",
+      "nav": [
+        {
+          "hideOnSmall": true,
+          "label": "About",
+          "to": "/#about"
+        },
+        {
+          "hideOnSmall": true,
+          "label": "Work",
+          "to": "/#work"
+        },
+        {
+          "hideOnSmall": false,
+          "label": "Tools",
+          "to": "/tools"
+        },
+        {
+          "hideOnSmall": false,
+          "label": "Share",
+          "to": "/share"
+        },
+        {
+          "hideOnSmall": false,
+          "label": "Contact",
+          "to": "/#contact"
+        }
+      ]
+    },
+    "media": {
+      "favicon": [
+        {
+          "url": "/favicon.svg"
+        }
+      ],
+      "touch-icon": [
+        {
+          "url": "/apple-touch-icon.png"
+        }
+      ],
+      "social-card": [
+        {
+          "url": "/og-image.png"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "page",
+    "slug": "home",
+    "data": {
+      "sections/work/eyebrow": "Selected work",
+      "sections/work/title": "Projects I’m proud of",
+      "sections/work/cardLink": "Read case study",
+      "sections/work/visitLink": "Visit website",
+      "sections/work/repoLink": "View code",
+      "sections/work/tagsLabel": "Tags",
+      "sections/tools/eyebrow": "Free tools",
+      "sections/tools/title": "Little tools, free to use",
+      "sections/tools/cardLink": "Open tool",
+      "sections/tools/allLink": "See all tools",
+      "sections/contact/eyebrow": "Contact",
+      "sections/contact/title": "Let’s make something people remember.",
+      "sections/contact/emailLabel": "Email me at",
+      "sections/contact/copyEmail": "Copy email",
+      "sections/contact/copied": "Email copied",
+      "sections/contact/socialsLabel": "Find me online",
+      "contactFormText/name": "Your name",
+      "contactFormText/email": "Your email",
+      "contactFormText/message": "Message",
+      "contactFormText/namePlaceholder": "e.g. Sokha Chan",
+      "contactFormText/emailPlaceholder": "you@example.com",
+      "contactFormText/messagePlaceholder": "Tell me about your project or idea",
+      "contactFormText/send": "Send message",
+      "contactFormText/sending": "Sending…",
+      "contactFormText/success": "Thanks! I’ll reply within 2 days.",
+      "contactFormText/genericError": "Something went wrong. Please try again or email me directly.",
+      "about/title": "Web developer who builds, teaches and leads.",
+      "about/eyebrow": "About me",
+      "about/techTitle": "Tech I work with",
+      "about/skillsTitle": "Skills",
+      "about/experienceTitle": "Experience",
+      "about/educationTitle": "Education"
+    },
+    "media": {}
+  },
+  {
+    "kind": "page",
+    "slug": "work",
+    "data": {
+      "back": "← All work",
+      "tags": "Tags",
+      "challenge": "Challenge",
+      "solution": "Solution",
+      "result": "Result",
+      "gallery": "Gallery",
+      "next": "Next project",
+      "visit": "Visit live site",
+      "repo": "View on GitHub",
+      "screens": "Project screens",
+      "prev": "Previous screen",
+      "nextScreen": "Next screen",
+      "openLarge": "Open screen in full size",
+      "close": "Close"
+    },
+    "media": {}
+  },
+  {
+    "kind": "page",
+    "slug": "share",
+    "data": {
+      "sharePageText/title": "Share",
+      "sharePageText/intro": "Roadmaps, tips and news for people learning to build for the web. Free to read and pass on.",
+      "sharePageText/all": "All",
+      "sharePageText/filterLabel": "Show",
+      "sharePageText/back": "← All posts",
+      "sharePageText/copyLink": "Copy link",
+      "sharePageText/copied": "Link copied",
+      "sharePageText/copyFailed": "Could not copy. Copy the address from your browser.",
+      "postTypes/roadmap": "Roadmap",
+      "postTypes/tip": "Tip",
+      "postTypes/news": "News"
+    },
+    "media": {}
+  },
+  {
+    "kind": "page",
+    "slug": "tools",
+    "data": {
+      "title": "Free tools",
+      "intro": "Small, fast tools, free to use. No sign-up. Copy the link to share a tool with a friend.",
+      "back": "Back",
+      "loadingTool": "Loading tool…"
+    },
+    "media": {}
+  },
+  {
+    "kind": "page",
+    "slug": "errors",
+    "data": {
+      "notFoundTitle": "Page not found",
+      "notFoundBody": "This page doesn’t exist or has moved.",
+      "genericTitle": "Something went wrong",
+      "home": "Back to home"
+    },
+    "media": {}
+  },
+  {
+    "kind": "skill_group",
+    "slug": "group-1",
+    "data": {
+      "title": "Frontend",
+      "skills": [
+        "React.js",
+        "Vue.js",
+        "Nuxt",
+        "Next.js",
+        "Angular",
+        "TypeScript"
+      ]
+    },
+    "media": {}
+  },
+  {
+    "kind": "skill_group",
+    "slug": "group-2",
+    "data": {
+      "title": "Backend",
+      "skills": [
+        "Node.js",
+        "Python",
+        "PHP",
+        "Laravel",
+        "ASP.NET",
+        "Java",
+        "Spring Boot",
+        "C#"
+      ]
+    },
+    "media": {}
+  },
+  {
+    "kind": "skill_group",
+    "slug": "group-3",
+    "data": {
+      "title": "Databases",
+      "skills": [
+        "MySQL",
+        "PostgreSQL",
+        "MongoDB"
+      ]
+    },
+    "media": {}
+  },
+  {
+    "kind": "skill_group",
+    "slug": "group-4",
+    "data": {
+      "title": "Design & more",
+      "skills": [
+        "UX / UI design",
+        "Git & GitHub"
+      ]
+    },
+    "media": {}
+  },
+  {
+    "kind": "technology",
+    "slug": "tech-1",
+    "data": {
+      "name": "React",
+      "icon": "React"
+    },
+    "media": {}
+  },
+  {
+    "kind": "technology",
+    "slug": "tech-2",
+    "data": {
+      "name": "Vue.js",
+      "icon": "Vue.js"
+    },
+    "media": {}
+  },
+  {
+    "kind": "technology",
+    "slug": "tech-3",
+    "data": {
+      "name": "Nuxt",
+      "icon": "Nuxt"
+    },
+    "media": {}
+  },
+  {
+    "kind": "technology",
+    "slug": "tech-4",
+    "data": {
+      "name": "Next.js",
+      "icon": "Next.js"
+    },
+    "media": {}
+  },
+  {
+    "kind": "technology",
+    "slug": "tech-5",
+    "data": {
+      "name": "Angular",
+      "icon": "Angular"
+    },
+    "media": {}
+  },
+  {
+    "kind": "technology",
+    "slug": "tech-6",
+    "data": {
+      "name": "TypeScript",
+      "icon": "TypeScript"
+    },
+    "media": {}
+  },
+  {
+    "kind": "technology",
+    "slug": "tech-7",
+    "data": {
+      "name": "JavaScript",
+      "icon": "JavaScript"
+    },
+    "media": {}
+  },
+  {
+    "kind": "technology",
+    "slug": "tech-8",
+    "data": {
+      "name": "Node.js",
+      "icon": "Node.js"
+    },
+    "media": {}
+  },
+  {
+    "kind": "technology",
+    "slug": "tech-9",
+    "data": {
+      "name": "Python",
+      "icon": "Python"
+    },
+    "media": {}
+  },
+  {
+    "kind": "technology",
+    "slug": "tech-10",
+    "data": {
+      "name": "PHP",
+      "icon": "PHP"
+    },
+    "media": {}
+  },
+  {
+    "kind": "technology",
+    "slug": "tech-11",
+    "data": {
+      "name": "Laravel",
+      "icon": "Laravel"
+    },
+    "media": {}
+  },
+  {
+    "kind": "technology",
+    "slug": "tech-12",
+    "data": {
+      "name": ".NET / C#",
+      "icon": ".NET / C#"
+    },
+    "media": {}
+  },
+  {
+    "kind": "technology",
+    "slug": "tech-13",
+    "data": {
+      "name": "Java",
+      "icon": "Java"
+    },
+    "media": {}
+  },
+  {
+    "kind": "technology",
+    "slug": "tech-14",
+    "data": {
+      "name": "Spring Boot",
+      "icon": "Spring Boot"
+    },
+    "media": {}
+  },
+  {
+    "kind": "technology",
+    "slug": "tech-15",
+    "data": {
+      "name": "MySQL",
+      "icon": "MySQL"
+    },
+    "media": {}
+  },
+  {
+    "kind": "technology",
+    "slug": "tech-16",
+    "data": {
+      "name": "PostgreSQL",
+      "icon": "PostgreSQL"
+    },
+    "media": {}
+  },
+  {
+    "kind": "technology",
+    "slug": "tech-17",
+    "data": {
+      "name": "MongoDB",
+      "icon": "MongoDB"
+    },
+    "media": {}
+  },
+  {
+    "kind": "technology",
+    "slug": "tech-18",
+    "data": {
+      "name": "Git",
+      "icon": "Git"
+    },
+    "media": {}
+  },
+  {
+    "kind": "technology",
+    "slug": "tech-19",
+    "data": {
+      "name": "GitHub",
+      "icon": "GitHub"
+    },
+    "media": {}
+  },
+  {
+    "kind": "technology",
+    "slug": "tech-20",
+    "data": {
+      "name": "Figma",
+      "icon": "Figma"
+    },
+    "media": {}
+  },
+  {
+    "kind": "project",
+    "slug": "etec-system-v3",
+    "data": {
+      "url": "https://etec-center.space",
+      "repo": "",
+      "title": "ETEC System v3",
+      "year": 2026,
+      "summary": "The third version of ETEC’s school platform: classes, attendance, scores and certificates for admins, instructors and students.",
+      "tags": [
+        "School platform",
+        "Attendance & scores",
+        "Dark mode",
+        "Multi-language"
+      ],
+      "caseStudy": {
+        "challenge": "Instructors needed more than a paper-free attendance sheet. They had to score students, spot who was falling behind, handle certificate requests and keep their own teaching schedule up to date, and all of it had to follow the center’s attendance rules without manual checking.",
+        "solution": "Version 3 is a complete school system for admins, instructors and students. Each instructor gets a control center with their classes, student totals and a gender breakdown. Inside a class, they mark attendance as Present, Late, Permission or Absent, and the system turns it into an attendance score out of 40, alongside activity and exam scores out of 30 each. Students with an attendance score under 80% are flagged for attention, and students with too many absences are blocked automatically. Instructors can also manage groups, holidays and certificate requests, and keep their profile and weekly availability up to date. The interface has dark mode and a language switch.",
+        "result": "Attendance, scores, certificates and schedules now live in one place. The attendance rules are applied automatically, so instructors see at a glance who needs help instead of counting marks by hand."
+      }
+    },
+    "media": {
+      "cover": [
+        {
+          "url": "/images/work/etec-system-v3/cover.webp",
+          "alt": "ETEC System v3",
+          "crop": "left top"
+        }
+      ],
+      "gallery": [
+        {
+          "url": "/images/work/etec-system-v3/1.webp",
+          "alt": "ETEC System v3 screen 2"
+        },
+        {
+          "url": "/images/work/etec-system-v3/2.webp",
+          "alt": "ETEC System v3 screen 3"
+        },
+        {
+          "url": "/images/work/etec-system-v3/3.webp",
+          "alt": "ETEC System v3 screen 4"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "project",
+    "slug": "vue3-starter",
+    "data": {
+      "url": "https://structure-project-front-vue3.vercel.app/preview",
+      "repo": "https://github.com/knr-smey/structure_project_front_vue3",
+      "title": "Vue 3 Starter",
+      "year": 2026,
+      "summary": "A minimal, scalable Vue 3 project structure for clean architecture and fast development, ready to clone.",
+      "tags": [
+        "Vue 3",
+        "Composition API",
+        "Vue Router",
+        "Pinia",
+        "Tailwind CSS",
+        "Vite"
+      ],
+      "caseStudy": {
+        "challenge": "Every new Vue project started with the same question: where should things go? Without a clear structure, components, API calls and state ended up mixed together, and projects became hard to grow and hard for a team to share.",
+        "solution": "I built a starter template with Vue 3 (Composition API), Vue Router, Pinia, Tailwind CSS and Vite, organised so every file has an obvious home: components split into base (buttons, inputs), ui (cards, modals) and layout (navbar, sidebar); composables for reusable logic; layouts and pages for route views; modules for feature-based scaling; services as the API layer; stores for Pinia; and utils for helpers. It ships with demo login, register, dashboard and home pages, and a preview page that explains the structure.",
+        "result": "Starting a new frontend now takes one clone instead of an afternoon of setup, and every project follows the same clean structure. It’s deployed on Vercel so anyone can preview it before using it."
+      }
+    },
+    "media": {
+      "cover": [
+        {
+          "url": "/images/work/vue3-starter/cover.webp",
+          "alt": "Vue 3 Starter",
+          "crop": "center"
+        }
+      ],
+      "gallery": []
+    }
+  },
+  {
+    "kind": "project",
+    "slug": "etec-center",
+    "data": {
+      "url": "https://etec-system.42web.io/index.php",
+      "repo": "",
+      "title": "ETEC Center Website",
+      "year": 2025,
+      "summary": "Website, sign-in and class attendance system for ETEC Center, the IT training center where I work.",
+      "tags": [
+        "Web app",
+        "UI design",
+        "Authentication"
+      ],
+      "caseStudy": {
+        "challenge": "The hardest part was attendance tracking: turning the center’s attendance rules into logic the system could check automatically, and updating attendance in real time so staff always see the latest status. Real-time updates need a server that stays connected, which the free hosting I was using doesn’t allow, so I couldn’t turn that part on in the live version.",
+        "solution": "I built it so instructors can track attendance easily, with no more paper sheets, and manage their own students’ attendance in one place. The dashboard shows each instructor their totals for classes and students (with a male/female breakdown), and every class card lists the building, room, schedule, status and student count, with search and quick actions to add or open a class. Around it I built the center’s About page, with an animated headline and a profile card for each team member, and a simple login and registration flow.",
+        "result": "Instructors no longer need paper sheets: they manage and track attendance online, create and organise their classes, and handle certificate requests, all in one system, alongside a professional website for the center. It’s the project I’m proudest of, because it’s a real product that the center’s staff and students use every day."
+      }
+    },
+    "media": {
+      "cover": [
+        {
+          "url": "/images/work/etec-center/cover.webp",
+          "alt": "ETEC Center Website",
+          "crop": "left top"
+        }
+      ],
+      "gallery": [
+        {
+          "url": "/images/work/etec-center/1.webp",
+          "alt": "ETEC Center Website screen 2"
+        },
+        {
+          "url": "/images/work/etec-center/2.webp",
+          "alt": "ETEC Center Website screen 3"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "project",
+    "slug": "kru-it-solution",
+    "data": {
+      "url": "https://krusolution.loveslife.biz/",
+      "repo": "",
+      "title": "KRU-IT Solution",
+      "year": 2026,
+      "summary": "A project and task management platform where teams plan projects, assign tasks and track progress.",
+      "tags": [
+        "Project management",
+        "Dashboard",
+        "Team collaboration"
+      ],
+      "caseStudy": {
+        "challenge": "Development teams were tracking projects, tasks and schedules in chats and spreadsheets, so it was hard to see who was doing what, what was late and how the team was performing.",
+        "solution": "I built KRU-IT Solution: a secure sign-in, a dashboard with total projects, active members, completed tasks and a performance score, and a projects table with members, status and dates. Each project has a task board with status, priority, assignee, due date and logged hours, and a quick actions menu to assign members, change status (todo, in progress, in review, done), close tasks, log time and view the activity history. A Teams page manages each team’s members and weekly schedule.",
+        "result": "Teams now plan and follow their work in one place, with a clear view of progress for every project, task and team member."
+      }
+    },
+    "media": {
+      "cover": [
+        {
+          "url": "/images/work/kru-it-solution/cover.webp",
+          "alt": "KRU-IT Solution",
+          "crop": "left top"
+        }
+      ],
+      "gallery": [
+        {
+          "url": "/images/work/kru-it-solution/1.webp",
+          "alt": "KRU-IT Solution screen 2"
+        },
+        {
+          "url": "/images/work/kru-it-solution/2.webp",
+          "alt": "KRU-IT Solution screen 3"
+        },
+        {
+          "url": "/images/work/kru-it-solution/3.webp",
+          "alt": "KRU-IT Solution screen 4"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "post",
+    "slug": "frontend-roadmap",
+    "data": {
+      "type": "roadmap",
+      "title": "Frontend developer roadmap",
+      "summary": "What to learn, and in which order, to go from zero to building real websites.",
+      "date": "2026-12-27",
+      "sections": [
+        {
+          "id": "part-1",
+          "points": [
+            "Semantic HTML, forms and links",
+            "Flexbox and Grid",
+            "Responsive pages, phone first"
+          ],
+          "links": [
+            {
+              "label": "MDN: Learn web development",
+              "href": "https://developer.mozilla.org/en-US/docs/Learn_web_development"
+            }
+          ],
+          "title": "HTML and CSS",
+          "body": "Start with the page itself: structure first, then style."
+        },
+        {
+          "id": "part-2",
+          "points": [
+            "Variables, functions, arrays and objects",
+            "Changing the page and handling clicks",
+            "Loading data with fetch and async / await"
+          ],
+          "links": [
+            {
+              "label": "javascript.info",
+              "href": "https://javascript.info"
+            }
+          ],
+          "title": "JavaScript",
+          "body": "Take your time here. Every framework is easier when you know the language."
+        },
+        {
+          "id": "part-3",
+          "points": [
+            "Commit, branch and merge",
+            "Push a project to GitHub",
+            "Write a short README"
+          ],
+          "links": [
+            {
+              "label": "Git handbook: Pro Git (free book)",
+              "href": "https://git-scm.com/book/en/v2"
+            }
+          ],
+          "title": "Git and GitHub",
+          "body": "Save your work in small steps and keep it online, where others can see it."
+        },
+        {
+          "id": "part-4",
+          "points": [
+            "Components, props and state",
+            "Pages and routing",
+            "TypeScript basics"
+          ],
+          "links": [
+            {
+              "label": "Vue guide",
+              "href": "https://vuejs.org/guide/introduction.html"
+            },
+            {
+              "label": "React: Learn",
+              "href": "https://react.dev/learn"
+            }
+          ],
+          "title": "One framework",
+          "body": "Pick Vue or React and stay with it until you have finished a project."
+        },
+        {
+          "id": "part-5",
+          "points": [
+            "A personal page",
+            "An app that loads data from an API",
+            "Something a friend or a school can really use"
+          ],
+          "links": [],
+          "title": "Build and publish",
+          "body": "Finished projects teach more than courses. Make three small ones and put them online."
+        }
+      ]
+    },
+    "media": {}
+  },
+  {
+    "kind": "post",
+    "slug": "backend-roadmap",
+    "data": {
+      "type": "roadmap",
+      "title": "Backend developer roadmap",
+      "summary": "The path from your first script to an API with a database, running online.",
+      "date": "2026-12-26",
+      "sections": [
+        {
+          "id": "part-1",
+          "points": [
+            "Functions, classes and errors",
+            "Reading and writing files",
+            "Installing and using packages"
+          ],
+          "links": [],
+          "title": "One programming language",
+          "body": "JavaScript (Node.js), PHP, Python, Java and C# are all good choices. Choose one and learn it well."
+        },
+        {
+          "id": "part-2",
+          "points": [
+            "Requests, responses and status codes",
+            "GET, POST, PUT and DELETE",
+            "JSON"
+          ],
+          "links": [
+            {
+              "label": "MDN: HTTP",
+              "href": "https://developer.mozilla.org/en-US/docs/Web/HTTP"
+            }
+          ],
+          "title": "How the web works",
+          "body": "Know what happens between the browser and your server."
+        },
+        {
+          "id": "part-3",
+          "points": [
+            "Tables and relationships",
+            "SELECT, INSERT, UPDATE, DELETE and JOIN",
+            "Indexes and backups"
+          ],
+          "links": [
+            {
+              "label": "PostgreSQL tutorial",
+              "href": "https://www.postgresql.org/docs/current/tutorial.html"
+            }
+          ],
+          "title": "Databases",
+          "body": "Start with SQL. It is used almost everywhere."
+        },
+        {
+          "id": "part-4",
+          "points": [
+            "Create, read, update and delete",
+            "Check all input on the server",
+            "Sign-in, with hashed passwords"
+          ],
+          "links": [],
+          "title": "Build an API",
+          "body": "Use a framework for your language, such as Express, Laravel, FastAPI, Spring Boot or ASP.NET."
+        },
+        {
+          "id": "part-5",
+          "points": [
+            "Keep secrets out of your code",
+            "Docker basics",
+            "HTTPS and logs"
+          ],
+          "links": [
+            {
+              "label": "Docker: Get started",
+              "href": "https://docs.docker.com/get-started/"
+            }
+          ],
+          "title": "Put it online",
+          "body": "An API is finished when other people can use it."
+        }
+      ]
+    },
+    "media": {}
+  },
+  {
+    "kind": "post",
+    "slug": "git-for-teams",
+    "data": {
+      "type": "tip",
+      "title": "Git habits for your first team project",
+      "summary": "Four small habits that prevent most problems when several people share one project.",
+      "date": "2026-12-25",
+      "sections": [
+        {
+          "id": "part-1",
+          "points": [],
+          "links": [],
+          "title": "Pull before you start",
+          "body": "Run git pull before you write code, so you build on the newest version."
+        },
+        {
+          "id": "part-2",
+          "points": [],
+          "links": [],
+          "title": "One branch for each task",
+          "body": "Work on a branch such as feature/login. The main branch stays clean and always works."
+        },
+        {
+          "id": "part-3",
+          "points": [],
+          "links": [],
+          "title": "Small commits, clear messages",
+          "body": "“Fix login error on phones” helps your team. “Update” does not."
+        },
+        {
+          "id": "part-4",
+          "points": [],
+          "links": [],
+          "title": "Never commit secrets",
+          "body": "Keep passwords and keys in a .env file, and list that file in .gitignore."
+        }
+      ]
+    },
+    "media": {}
+  },
+  {
+    "kind": "post",
+    "slug": "new-look",
+    "data": {
+      "type": "news",
+      "title": "This website has a new look",
+      "summary": "Warmer colours, faster pages and a new place to share what is worth learning.",
+      "date": "2026-12-27",
+      "sections": [
+        {
+          "id": "part-1",
+          "points": [],
+          "links": [],
+          "title": "Simpler and faster",
+          "body": "The design is cleaner, with one orange accent, and pages load less code than before."
+        },
+        {
+          "id": "part-2",
+          "points": [],
+          "links": [],
+          "title": "A place to share",
+          "body": "Roadmaps, tips and news now live here. Every post has its own link, so you can send it to a friend."
+        }
+      ]
+    },
+    "media": {}
+  },
+  {
+    "kind": "tool",
+    "slug": "remove-bg",
+    "data": {
+      "name": "Background remover",
+      "description": "Remove the background from a photo in seconds and download a transparent PNG.",
+      "icon": "removebg",
+      "labels": {
+        "dropTitle": "Drop an image here",
+        "dropHint": "or click to choose · paste with Ctrl/⌘ + V",
+        "dropHintTouch": "or tap to choose a photo",
+        "privacy": "A small copy of your image is sent to our server to find the subject, then deleted. Nothing is stored.",
+        "bestFor": "Works best when the subject is clear and in focus.",
+        "working": "Removing background…",
+        "errorType": "Please choose a PNG, JPG or WebP image.",
+        "errorFailed": "Something went wrong while removing the background. Please try another image.",
+        "original": "Original",
+        "result": "Result",
+        "compareLabel": "Drag to compare original and result",
+        "backgroundLabel": "Background",
+        "backgrounds/transparent": "Transparent",
+        "backgrounds/white": "White",
+        "backgrounds/black": "Black",
+        "backgrounds/custom": "Custom",
+        "customColorLabel": "Custom background colour",
+        "download": "Download PNG",
+        "another": "Try another image",
+        "sourcesTitle": "More ways to add an image",
+        "camera/title": "Take a photo",
+        "camera/hint": "Open your camera and snap one now",
+        "gallery/title": "Photo library",
+        "gallery/hint": "Pick from your phone gallery or files",
+        "clipboard/title": "Paste from clipboard",
+        "clipboard/hint": "Copied an image? Paste it here",
+        "link/title": "From a link",
+        "link/hint": "Paste the address of an image",
+        "link/placeholder": "https://example.com/photo.jpg",
+        "link/load": "Load",
+        "clipboardEmpty": "No image found on the clipboard. Copy an image first, then try again.",
+        "clipboardBlocked": "Your browser blocked clipboard access. Press Ctrl/⌘ + V on this page instead.",
+        "linkInvalid": "Please enter a full image link starting with https://",
+        "linkBlocked": "That website doesn’t allow its images to be loaded here. Save the image to your device, then upload it."
+      }
+    },
+    "media": {}
+  },
+  {
+    "kind": "tool",
+    "slug": "video-downloader",
+    "data": {
+      "name": "Video downloader",
+      "description": "Paste a link from TikTok, YouTube or Facebook, then download the video or its audio.",
+      "icon": "video",
+      "labels": {
+        "linkLabel": "Video link",
+        "placeholder": "Paste a TikTok, YouTube or Facebook link",
+        "paste": "Paste",
+        "addLink": "Add another link",
+        "removeLink": "Remove link",
+        "clearLink": "Clear link",
+        "loading": "Finding the video…",
+        "supported": "Works with",
+        "formatLabel": "Format",
+        "formats/video": "Video · MP4",
+        "formats/audio": "Audio · MP3",
+        "qualityLabel": "Quality",
+        "badges/720": "HD",
+        "badges/1080": "Full HD",
+        "badges/1440": "QHD",
+        "badges/2160": "UHD",
+        "highResNote": "2K and 4K files are large and use the VP9 format. They play in Chrome, VLC and most phones, but may not open in older apps.",
+        "audioInfo": "High quality MP3 (192 kbps), good for music and podcasts.",
+        "audioLabel": "MP3",
+        "queuedHint": "Ready. Pick a format below to download it with the rest.",
+        "retry": "Try again",
+        "remove": "Remove",
+        "stages/waiting": "Starting…",
+        "stages/downloading": "Downloading…",
+        "stages/processing": "Finishing up…",
+        "stages/done": "Done!",
+        "progressLabel": "Download progress",
+        "stats/size": "Size",
+        "stats/speed": "Speed",
+        "stats/left": "Time left",
+        "cancel": "Cancel",
+        "doneTitle": "Your file is ready",
+        "doneHint": "The download has started. Check your Downloads folder.",
+        "saveAgain": "Save again",
+        "otherFormat": "Choose another format",
+        "errors/empty": "Paste a video link first.",
+        "errors/unsupported": "That link isn’t from a site we support yet. Try a TikTok, YouTube or Facebook link.",
+        "errors/private": "That video is private or needs a login, so it can’t be downloaded.",
+        "errors/not_found": "We couldn’t find that video. It may have been deleted. Check the link and try again.",
+        "errors/not_single": "Please paste a link to a single video, not a profile or playlist.",
+        "errors/live": "Live streams can’t be downloaded. Try again after the stream ends.",
+        "errors/too_long": "That video is too long for this tool.",
+        "errors/too_big": "That file is too big for this tool. Try a lower quality.",
+        "errors/no_space": "Our server is out of space for a file this big right now. Try a lower quality, or try again later.",
+        "errors/blocked": "YouTube is blocking our server right now (it asks us to prove we’re not a bot). Please try again later, or try a TikTok or Facebook link.",
+        "errors/busy": "The tool is busy with other downloads. Please try again in a minute.",
+        "errors/expired": "That file has expired. Please download it again.",
+        "errors/cancelled": "Download cancelled.",
+        "errors/clipboard": "Your browser blocked clipboard access. Paste with Ctrl/⌘ + V instead.",
+        "errors/failed": "Something went wrong. Please check the link and try again."
+      }
+    },
+    "media": {}
+  },
+  {
+    "kind": "tool",
+    "slug": "subtitle-generator",
+    "data": {
+      "name": "Subtitle generator",
+      "description": "Drop a video with voiceover and generate timed subtitles in Khmer and other languages.",
+      "icon": "subtitle",
+      "labels": {
+        "dropTitle": "Drop a video with voiceover",
+        "dropHint": "or click to choose a file",
+        "changeFile": "Choose another video",
+        "sourceLabel": "Voiceover language",
+        "targetLabel": "Generate subtitles in",
+        "generate": "Generate subtitles",
+        "generating": "Generating…",
+        "stages/audio": "Extracting audio…",
+        "stages/done": "Done",
+        "demoNote": "Preview build: these are sample captions so you can try the layout. Transcription and translation aren’t wired up to a model yet.",
+        "downloadAll": "Download all (.zip)",
+        "noCues": "No captions yet — pick your languages and generate.",
+        "duration": "Duration",
+        "cues": "Lines",
+        "reset": "Start over",
+        "errors/type": "That file type isn’t supported — use MP4, MOV or WebM."
+      }
+    },
+    "media": {}
+  },
+  {
+    "kind": "tool",
+    "slug": "chart",
+    "data": {
+      "name": "Chart",
+      "description": "Live Bitcoin and gold charts with buy and sell signals, key levels and a backtest. For learning only.",
+      "icon": "chart",
+      "labels": {
+        "tagline": "BTC & gold signals",
+        "menuLabel": "Chart menu",
+        "views/chart": "Chart",
+        "views/analysis": "Analysis",
+        "views/backtest": "Backtest",
+        "views/rules": "How it works",
+        "back": "All tools",
+        "shortDisclaimer": "For learning only, not financial advice.",
+        "sources": "Data: Finnhub, Binance, Yahoo",
+        "sideLabel": "Signal",
+        "marketLabel": "Market",
+        "timeframeLabel": "Timeframe",
+        "more": "More",
+        "day": "24h",
+        "live": "Live",
+        "closed": "Market closed",
+        "offline": "Live price offline",
+        "connecting": "Connecting…",
+        "loading": "Loading the chart…",
+        "rsi": "RSI 14",
+        "showTrades": "Show trades",
+        "disclaimer": "For learning only, not financial advice. The signals come from a simple set of rules and are often wrong. Prices can be late or incorrect.",
+        "error": "Market data isn’t available right now. Trying again soon.",
+        "retry": "Try again",
+        "signal/now": "Right now",
+        "signal/openTrade": "The strategy has a trade open",
+        "signal/entry": "Entry",
+        "signal/stopLoss": "Stop loss",
+        "signal/takeProfit": "Take profit",
+        "signal/nowVsEntry": "Now vs entry",
+        "signal/lastTrade": "Last trade",
+        "signal/closedBy": "Closed by",
+        "signal/result": "Result",
+        "signal/trend": "Trend",
+        "signal/atr": "ATR 14",
+        "signal/lastClosed": "Last closed candle",
+        "signal/recent": "Recent signals",
+        "signal/none": "No signals in this data.",
+        "signal/outcome/TP": "Take profit",
+        "signal/outcome/SL": "Stop loss",
+        "signal/outcome/EXIT": "Early exit",
+        "signal/outcome/Open": "Open",
+        "signal/outcome/Skipped": "Skipped",
+        "lots/title": "Lot size calculator",
+        "lots/account": "Account ($)",
+        "lots/risk": "Risk per trade (%)",
+        "lots/stop": "Stop distance",
+        "lots/atRisk": "Money at risk",
+        "lots/size": "Lot size",
+        "lots/tooSmall": "under 0.01",
+        "analysis/loading": "Loading the analysis… the first time takes about 10 seconds.",
+        "analysis/error": "The analysis isn’t available right now.",
+        "analysis/partial": "Some parts could not load and are missing below.",
+        "analysis/rating": "Technical rating (1 hour)",
+        "analysis/votes/sell": "Sell",
+        "analysis/votes/neutral": "Neutral",
+        "analysis/votes/buy": "Buy",
+        "analysis/averages": "Moving averages",
+        "analysis/oscillators": "Oscillators",
+        "analysis/timeframes": "Timeframes",
+        "analysis/levels": "Key levels",
+        "analysis/priceNow": "Price now",
+        "analysis/resistance": "Resistance",
+        "analysis/support": "Support",
+        "analysis/noLevels": "None nearby",
+        "analysis/yearRange": "1-year range",
+        "analysis/stats": "Returns and volatility",
+        "analysis/volatility": "Volatility (20 days)",
+        "analysis/volatilityYear": "Volatility (1 year)",
+        "analysis/dayRange": "Average day range",
+        "analysis/dailyAtr": "Daily ATR 14",
+        "analysis/best": "Best day (1 year)",
+        "analysis/worst": "Worst day (1 year)",
+        "analysis/seasons": "Average return by month",
+        "analysis/weekdays": "Average return by weekday",
+        "analysis/related": "Related markets",
+        "analysis/relatedNote": "Link: +1 moves together, −1 moves opposite, 0 no link.",
+        "backtest/note": "The same rules replayed on past prices. Past results do not promise future results. 1R = the amount risked on a trade.",
+        "backtest/stats/trades": "Trades",
+        "backtest/stats/winRate": "Win rate",
+        "backtest/stats/total": "Total",
+        "backtest/stats/average": "Average",
+        "backtest/stats/drawdown": "Max drawdown",
+        "backtest/equity": "Result over time (R)",
+        "backtest/trades": "All trades",
+        "backtest/none": "No finished trades in this data.",
+        "rulesTitle": "The rules"
+      }
+    },
+    "media": {}
+  }
+]

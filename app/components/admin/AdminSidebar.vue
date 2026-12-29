@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Dashboard menu: a column on the left, or a bar with a menu button on phones.
-import { adminSections, adminText as text, plannedSections, type AdminSection } from '~/data/admin'
+import { adminSections, adminText as text, type AdminSection } from '~/data/admin'
 import { site } from '~/data/site'
 
 defineProps<{ active: AdminSection; /** Sections with changes that are not saved */ unsaved: Partial<Record<AdminSection, boolean>> }>()
@@ -44,18 +44,11 @@ watch(() => route.fullPath, () => (open.value = false))
           </li>
         </ul>
 
-        <p class="eyebrow list__label">{{ text.planned }}</p>
-        <ul class="list">
-          <li v-for="section in plannedSections" :key="section.icon" class="item item--planned">
-            <AdminIcon :name="section.icon" />
-            {{ section.title }}
-          </li>
-        </ul>
       </nav>
 
       <ul class="list list--bottom">
         <li>
-          <NuxtLink to="/" class="item"><AdminIcon name="site" />{{ text.viewSite }}</NuxtLink>
+          <a href="/" class="item" target="_blank" rel="noopener"><AdminIcon name="site" />{{ text.viewSite }}</a>
         </li>
         <li>
           <button type="button" class="item" @click="toggle">

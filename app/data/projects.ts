@@ -6,6 +6,8 @@ export interface CaseStudy {
 }
 
 export interface Project {
+  screenAlts?: string[]
+  socialCard?: string
   slug: string
   title: string
   year: number

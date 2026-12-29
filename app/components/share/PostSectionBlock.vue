@@ -11,6 +11,7 @@ defineProps<{ section: PostSection; /** Step number, for roadmaps */ step?: numb
       {{ section.title }}
     </h2>
     <div class="block__body">
+      <img v-if="section.image" :src="section.image.url" :alt="section.image.alt" />
       <p>{{ section.body }}</p>
       <ul v-if="section.points?.length" class="block__points">
         <li v-for="point in section.points" :key="point">{{ point }}</li>

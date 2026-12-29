@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The private dashboard. Loaded only in the browser (see routeRules in nuxt.config.ts); the API behind it is backend-laravel/.
-import { TIMELINE_KINDS, type TimelineKind, type Timelines } from '~/utils/timeline'
+import { TIMELINE_KINDS, type Timelines } from '~/utils/timeline'
 import { adminSections, adminText as text, type AdminSection } from '~/data/admin'
 
 definePageMeta({ layout: 'admin' })
@@ -9,8 +9,8 @@ useSeoMeta({ title: `${text.title} · Rak Smey`, robots: 'noindex, nofollow' })
 const { status, check, logOut } = useAdmin()
 // The open section is in the address (?section=experience), so refresh and Back work
 const route = useRoute()
-const active = computed<AdminSection>(() => adminSections.find((s) => s === route.query.section) ?? 'overview')
-const dirty = reactive<Record<TimelineKind, boolean>>({ experience: false, education: false })
+const active = computed<AdminSection>(() => route.query.section === 'home' ? 'profile' : adminSections.find((s) => s === route.query.section) ?? 'overview')
+const dirty = reactive<Record<AdminSection, boolean>>(Object.fromEntries(adminSections.map(key => [key, false])) as Record<AdminSection, boolean>)
 const hasChanges = computed(() => Object.values(dirty).some(Boolean))
 
 const timelines = ref<Timelines | null>(null)
@@ -20,12 +20,12 @@ watch(status, async (now) => {
   // Logged out on purpose: forget everything. Expired: keep unsaved work until the next login.
   if (now === 'out') {
     timelines.value = null
-    Object.assign(dirty, { experience: false, education: false })
+    for (const key of adminSections) dirty[key] = false
   }
   if (now !== 'in' || timelines.value) return
   try {
     loadError.value = ''
-    timelines.value = await fetchTimelines()
+    timelines.value = await fetchTimelines(true)
   } catch {
     loadError.value = text.editor.loadError
   }
@@ -70,7 +70,8 @@ async function onLogOut() {
         <p class="muted">{{ text.sections[active].intro }}</p>
       </header>
 
-      <p v-if="loadError" class="error" role="alert">{{ loadError }}</p>
+      <CatalogEditor v-if="status === 'in' || status === 'expired'" :active="active" :dirty="dirty" />
+      <p v-if="loadError && ['overview','experience','education'].includes(active)" class="error" role="alert">{{ loadError }}</p>
       <template v-if="timelines">
         <AdminOverview v-if="active === 'overview'" :timelines="timelines" />
         <TimelineEditor

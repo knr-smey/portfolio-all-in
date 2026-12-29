@@ -15,7 +15,7 @@ export function apiError(err: unknown) {
 }
 
 /** Dashboard requests. Sends Laravel's CSRF token back, for browsers that don't say where a request comes from. */
-export function adminFetch<T>(path: string, options: { method?: 'GET' | 'POST' | 'PUT'; body?: Record<string, unknown> } = {}) {
+export function adminFetch<T>(path: string, options: { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; body?: Record<string, unknown> | FormData } = {}) {
   const token = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1]
   return $fetch<T>(`/api/admin/${path}`, {
     ...options,
@@ -24,7 +24,8 @@ export function adminFetch<T>(path: string, options: { method?: 'GET' | 'POST' |
 }
 
 /** Experience and education. A list never saved in the dashboard shows the text in app/data/about.ts. */
-export async function fetchTimelines(): Promise<Timelines> {
-  const saved = await $fetch<Record<TimelineKind, TimelineEntry[] | null>>('/api/timeline')
+export async function fetchTimelines(admin = false): Promise<Timelines> {
+  type Response = Record<TimelineKind, TimelineEntry[] | null>
+  const saved = admin ? await adminFetch<Response>('timeline') : await $fetch<Response>('/api/timeline')
   return { experience: saved.experience ?? about.experience, education: saved.education ?? about.education }
 }

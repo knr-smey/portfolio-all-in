@@ -5,6 +5,8 @@ import { adminText } from '~/data/admin'
 /** Same as a TimelineEntry, but every field is plain text; highlights are one per line. */
 export interface EntryDraft {
   id: number
+  slug?: string
+  isPublic: boolean
   period: string
   title: string
   place: string
@@ -41,6 +43,8 @@ const areas = [
       <button type="button" class="btn btn--small" :disabled="last" :aria-label="text.down" :title="text.down" @click="$emit('move', 1)">↓</button>
       <button type="button" class="btn btn--small entry__remove" @click="$emit('remove')">{{ text.remove }}</button>
     </div>
+
+    <label><input v-model="entry.isPublic" type="checkbox"> Show on public site</label>
 
     <div class="entry__lines">
       <div v-for="line in lines" :key="line.name" class="field">

@@ -7,7 +7,7 @@ defineProps<{ tool: Tool; headingLevel?: 'h2' | 'h3' }>()
 
 <template>
   <NuxtLink :to="`/tools/${tool.slug}`" class="card tool">
-    <span class="tool__icon"><ToolIcon :name="tool.icon" /></span>
+    <span class="tool__icon"><img v-if="tool.image" :src="tool.image" width="28" height="28" alt="" /><ToolIcon v-else :name="tool.icon" /></span>
     <component :is="headingLevel ?? 'h3'" class="tool__name">{{ tool.name }}</component>
     <p class="tool__desc">{{ tool.description }}</p>
     <span class="text-link tool__more">{{ sections.tools.cardLink }} <span aria-hidden="true">→</span></span>

@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import { site } from '~/data/site'
 import { tools } from '~/data/tools'
 import { toolsPageText as text } from '~/data/tools/page'
 
 useSeoMeta({
-  title: `${text.title} · Rak Smey`,
+  title: `${text.title} · ${site.name}`,
   description: text.intro,
-  ogTitle: `${text.title} · Rak Smey`,
+  ogTitle: `${text.title} · ${site.name}`,
   ogDescription: text.intro,
 })
 </script>

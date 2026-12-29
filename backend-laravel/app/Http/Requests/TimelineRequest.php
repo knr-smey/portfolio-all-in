@@ -12,6 +12,8 @@ class TimelineRequest extends FormRequest
         return [
             'entries' => ['present', 'list', 'max:50'],
             'entries.*' => ['array'],
+            'entries.*.slug' => ['sometimes', 'uuid', 'distinct'],
+            'entries.*.isPublic' => ['sometimes', 'boolean:strict'],
             'entries.*.period' => ['required', 'string', 'max:200'],
             'entries.*.title' => ['required', 'string', 'max:200'],
             'entries.*.place' => ['required', 'string', 'max:200'],
@@ -35,12 +37,18 @@ class TimelineRequest extends FormRequest
     /** Only the known fields, without empty ones. */
     public function entries(): array
     {
+        // Wildcard validation may insert keys out of order when optional fields differ.
+        $entries = $this->validated('entries');
+        ksort($entries);
+
         return array_map(fn (array $entry) => array_filter([
+            'slug' => $entry['slug'] ?? null,
+            'isPublic' => $entry['isPublic'] ?? true,
             'period' => $entry['period'],
             'title' => $entry['title'],
             'place' => $entry['place'],
             'description' => $entry['description'] ?? null,
             'highlights' => array_values(array_filter($entry['highlights'] ?? [], filled(...))),
-        ]), $this->validated('entries'));
+        ], filled(...)), $entries);
     }
 }

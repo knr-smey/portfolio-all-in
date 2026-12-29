@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { caseStudyText as text } from '~/data/site'
 
-const props = defineProps<{ title: string; screens: string[] }>()
+const props = defineProps<{ title: string; screens: string[]; alts?: string[]; coverPosition?: string }>()
 
 const active = ref(0)
 const zoomed = ref(false)
@@ -47,7 +47,7 @@ onBeforeUnmount(() => {
       <div class="frame__screen" @pointerdown="onPointerDown" @pointerup="onPointerUp">
         <button
           v-for="(src, i) in screens"
-          :key="src"
+          :key="i"
           type="button"
           class="slide"
           :class="{ 'is-active': i === active }"
@@ -56,11 +56,11 @@ onBeforeUnmount(() => {
           :aria-label="text.openLarge"
           @click="zoomed = true"
         >
-          <NuxtImg
+          <img
             :src="src"
-            :alt="text.screenOf(title, i + 1, count)"
+            :style="i === 0 ? { objectPosition: coverPosition } : undefined"
+            :alt="alts?.[i] || text.screenOf(title, i + 1, count)"
             width="1400"
-            sizes="xs:100vw lg:1120px"
             :loading="i === 0 ? 'eager' : 'lazy'"
             :fetchpriority="i === 0 ? 'high' : undefined"
           />
@@ -84,7 +84,7 @@ onBeforeUnmount(() => {
         :aria-label="text.screenOf(title, i + 1, count)"
         @click="active = i"
       >
-        <NuxtImg :src="src" alt="" width="240" loading="lazy" />
+        <img :src="src" alt="" width="240" loading="lazy" />
       </button>
     </div>
 
@@ -92,7 +92,7 @@ onBeforeUnmount(() => {
       <Transition name="zoom">
         <div v-if="zoomed" class="lightbox" role="dialog" aria-modal="true" :aria-label="title" @click.self="zoomed = false">
           <!-- Original file, full quality (screenshots are already web-sized) -->
-          <img :src="screens[active]" :alt="text.screenOf(title, active + 1, count)" decoding="async" />
+          <img :src="screens[active]" :alt="alts?.[active] || text.screenOf(title, active + 1, count)" decoding="async" />
           <button type="button" class="lightbox__close" :aria-label="text.close" @click="zoomed = false">✕</button>
           <template v-if="count > 1">
             <button type="button" class="arrow arrow--prev" :aria-label="text.prev" @click="go(-1)">←</button>

@@ -5,16 +5,20 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\TimelineKind;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\TimelineRequest;
-use App\Models\Timeline;
+use App\Services\Timelines;
 use Illuminate\Http\JsonResponse;
 
 class TimelineController extends Controller
 {
-    /** Saves the whole list, in the order it was sent. */
-    public function update(TimelineRequest $request, TimelineKind $kind): JsonResponse
+    public function index(Timelines $timelines): JsonResponse
     {
-        $timeline = Timeline::updateOrCreate(['kind' => $kind], ['entries' => $request->entries()]);
+        return response()->json($timelines->read(admin: true));
+    }
 
-        return response()->json(['entries' => $timeline->entries]);
+    public function update(TimelineRequest $request, TimelineKind $kind, Timelines $timelines): JsonResponse
+    {
+        $entries = $timelines->save($kind, $request->entries(), $request->user()->id);
+
+        return response()->json(['entries' => $entries]);
     }
 }

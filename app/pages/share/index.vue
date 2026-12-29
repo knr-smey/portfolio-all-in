@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { site } from '~/data/site'
 import { postTypes, sharePageText as text, sortedPosts, type PostType } from '~/data/share'
 
 const active = ref<PostType | 'all'>('all')
@@ -6,9 +7,9 @@ const filters = [{ id: 'all' as const, label: text.all }, ...Object.entries(post
 const visible = computed(() => sortedPosts.filter((p) => active.value === 'all' || p.type === active.value))
 
 useSeoMeta({
-  title: `${text.title} · Rak Smey`,
+  title: `${text.title} · ${site.name}`,
   description: text.intro,
-  ogTitle: `${text.title} · Rak Smey`,
+  ogTitle: `${text.title} · ${site.name}`,
   ogDescription: text.intro,
 })
 </script>

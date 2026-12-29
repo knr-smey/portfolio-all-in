@@ -11,6 +11,7 @@ export interface PostLink {
 }
 
 export interface PostSection {
+  image?: { url: string; alt: string }
   title: string
   body: string
   points?: string[]
@@ -18,6 +19,8 @@ export interface PostSection {
 }
 
 export interface Post {
+  cover?: { url: string; alt: string }
+  socialCard?: string
   slug: string
   type: PostType
   title: string

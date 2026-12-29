@@ -1,12 +1,17 @@
 <script setup lang="ts">
 import { TIMELINE_KINDS, type Timelines } from '~/utils/timeline'
-import { adminText as text } from '~/data/admin'
+import { adminSections, adminText as text } from '~/data/admin'
 
 defineProps<{ timelines: Timelines }>()
 </script>
 
 <template>
   <div class="cards">
+    <NuxtLink to="/admin?section=profile" class="card stat">
+      <span class="stat__top"><span class="stat__icon"><AdminIcon name="profile" /></span>Profile</span>
+      <span class="muted">Headline, portrait, buttons and statistics</span>
+      <span class="text-link">Edit <span aria-hidden="true">→</span></span>
+    </NuxtLink>
     <NuxtLink v-for="kind in TIMELINE_KINDS" :key="kind" :to="{ path: '/admin', query: { section: kind } }" class="card stat">
       <span class="stat__top">
         <span class="stat__icon"><AdminIcon :name="kind" /></span>
@@ -17,6 +22,11 @@ defineProps<{ timelines: Timelines }>()
         {{ timelines[kind][0] ? text.overview.first(timelines[kind][0].title) : text.editor.empty }}
       </span>
       <span class="text-link">{{ text.overview.edit }} <span aria-hidden="true">→</span></span>
+    </NuxtLink>
+    <NuxtLink v-for="key in adminSections.slice(4)" :key="key" :to="{ path: '/admin', query: { section: key } }" class="card stat">
+      <span class="stat__top"><span class="stat__icon"><AdminIcon :name="key" /></span>{{ text.sections[key].title }}</span>
+      <span class="muted">{{ text.sections[key].intro }}</span>
+      <span class="text-link">Open <span aria-hidden="true">→</span></span>
     </NuxtLink>
   </div>
 </template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { site } from '~/data/site'
 import { findProject, projects } from '~/data/projects'
 import { caseStudyText as text } from '~/data/site'
 
@@ -15,11 +16,11 @@ const index = projects.indexOf(project)
 const next = projects[(index + 1) % projects.length]!
 
 useSeoMeta({
-  title: `${project.title} · Rak Smey`,
+  title: `${project.title} · ${site.name}`,
   description: project.summary,
-  ogTitle: `${project.title} · Rak Smey`,
+  ogTitle: `${project.title} · ${site.name}`,
   ogDescription: project.summary,
-  ogImage: absoluteUrl(project.cover),
+  ogImage: absoluteUrl(project.socialCard || project.cover),
 })
 
 // Cover first, then the gallery screens, all in one carousel
@@ -51,7 +52,7 @@ const blocks = [
       </div>
     </header>
 
-    <ProjectShowcase :title="project.title" :screens="screens" />
+    <ProjectShowcase :title="project.title" :screens="screens" :alts="project.screenAlts" :cover-position="project.coverPosition" />
 
     <div class="case__blocks">
       <section v-for="(block, i) in blocks" :key="block.title" class="case__block">

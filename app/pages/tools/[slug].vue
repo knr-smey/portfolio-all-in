@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { site } from '~/data/site'
 import type { Component } from 'vue'
 import { findTool } from '~/data/tools'
 import ToolSkeleton from '~/components/tools/ToolSkeleton.vue'
@@ -29,10 +30,11 @@ if (!found || !foundComponent) {
 const tool = found
 const component = foundComponent
 
-const title = `${tool.name} · Free tool by Rak Smey`
+const title = `${tool.name} · Free tool by ${site.name}`
 useSeoMeta({
   title,
   description: tool.description,
+  ogImage: tool.socialCard ? absoluteUrl(tool.socialCard) : undefined,
   ogTitle: title,
   ogDescription: tool.description,
   twitterCard: 'summary_large_image',

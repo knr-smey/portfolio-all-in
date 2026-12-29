@@ -4,6 +4,8 @@
 export type ToolIconName = 'removebg' | 'video' | 'subtitle' | 'chart'
 
 export interface Tool {
+  image?: string
+  socialCard?: string
   slug: string
   name: string
   description: string

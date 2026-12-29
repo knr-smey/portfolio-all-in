@@ -30,7 +30,7 @@ function onLogoClick(e: MouseEvent) {
 <template>
   <header class="nav" :class="{ 'is-scrolled': scrolled }">
     <div class="container nav__inner">
-      <NuxtLink to="/" class="logo" @click="onLogoClick">{{ site.name }}</NuxtLink>
+      <NuxtLink to="/" class="logo" @click="onLogoClick"><img v-if="site.logo" :src="site.logo" height="32" :alt="site.name" /><template v-else>{{ site.name }}</template></NuxtLink>
 
       <nav aria-label="Main">
         <ul class="links">

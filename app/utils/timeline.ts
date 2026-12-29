@@ -3,6 +3,8 @@
 
 export interface TimelineEntry {
   /** e.g. "2024 — Now" */
+  slug?: string
+  isPublic?: boolean
   period: string
   title: string
   place: string
@@ -41,6 +43,9 @@ export function validateTimeline(input: unknown): { entries: TimelineEntry[]; er
   const entries = input.map((raw, i) => {
     const item = (raw ?? {}) as Record<string, unknown>
     const entry: TimelineEntry = { period: clean(item.period), title: clean(item.title), place: clean(item.place) }
+
+    if (typeof item.slug === 'string') entry.slug = item.slug
+    entry.isPublic = item.isPublic !== false
 
     for (const field of ['period', 'title', 'place'] as const) {
       if (!entry[field]) errors[`${i}.${field}`] = REQUIRED[field]
