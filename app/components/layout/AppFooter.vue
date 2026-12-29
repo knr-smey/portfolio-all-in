@@ -2,12 +2,15 @@
 import { site } from '~/data/site'
 
 const year = new Date().getFullYear()
+const { version, commit } = useRuntimeConfig().public
+const release = [`v${version}`, commit].filter(Boolean).join(' · ')
 </script>
 
 <template>
   <footer class="footer">
     <div class="container footer__inner">
       <p>© {{ year }} {{ site.footer }}</p>
+      <p class="footer__version">{{ release }}</p>
     </div>
   </footer>
 </template>
@@ -25,5 +28,10 @@ const year = new Date().getFullYear()
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 8px 24px;
+}
+
+.footer__version {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
 }
 </style>

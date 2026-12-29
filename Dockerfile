@@ -24,6 +24,9 @@ COPY . .
 # Written into the pages, so it has to be known now
 ARG NUXT_PUBLIC_TOOLS_API=http://localhost:8000
 ENV NUXT_PUBLIC_TOOLS_API=${NUXT_PUBLIC_TOOLS_API}
+# The commit shown in the footer
+ARG NUXT_PUBLIC_COMMIT=
+ENV NUXT_PUBLIC_COMMIT=${NUXT_PUBLIC_COMMIT}
 RUN npm run build
 
 # Stage 5: the finished files, served by Caddy (see caddy/). No Node.js here.

@@ -99,7 +99,15 @@ ensure_app_key() {
   [ -n "$(setting APP_KEY)" ] || save_setting APP_KEY "base64:$(openssl rand -base64 32)"
 }
 
+# The commit in the website's footer. A + means: with changes that are not committed.
+set_commit() {
+  SITE_COMMIT="$(git rev-parse --short=7 HEAD 2>/dev/null || true)"
+  if [ -n "$SITE_COMMIT" ] && [ -n "$(git status --porcelain 2>/dev/null)" ]; then SITE_COMMIT+="+"; fi
+  export SITE_COMMIT
+}
+
 up() {
+  set_commit
   ensure_app_key
   detect_nginx
   say "Building and starting (the first time takes a few minutes)…"

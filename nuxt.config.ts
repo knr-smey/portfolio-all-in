@@ -6,6 +6,7 @@ import { posts } from './app/data/share'
 import { site } from './app/data/site'
 import { tools } from './app/data/tools'
 import { themeInitScript } from './app/utils/themeInit'
+import { version } from './package.json'
 
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
@@ -78,6 +79,9 @@ export default defineNuxtConfig({
       // Tools API (backend-tool-api/): background remover + video downloader.
       // Set NUXT_PUBLIC_TOOLS_API to its deployed URL before building.
       toolsApi: process.env.NUXT_PUBLIC_TOOLS_API || 'http://localhost:8000',
+      // Shown in the footer, to see which version is live. ./server.sh fills in the commit.
+      version,
+      commit: process.env.NUXT_PUBLIC_COMMIT || '',
     },
   },
 

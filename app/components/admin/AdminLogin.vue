@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Log in, or on the very first visit create the one account.
 import { adminText } from '~/data/admin'
+import { site } from '~/data/site'
 
 const text = adminText.login
 const setupText = adminText.setup
@@ -33,52 +34,89 @@ async function submit() {
 </script>
 
 <template>
-  <form class="card login" @submit.prevent="submit">
-    <h1 class="login__title">{{ isSetup ? setupText.title : text.title }}</h1>
-    <p v-if="isSetup" class="muted">{{ setupText.intro }}</p>
-    <p v-else-if="status === 'expired'" class="muted" role="status">{{ text.expired }}</p>
+  <LoginScene>
+    <form class="login" @submit.prevent="submit">
+      <span class="badge" aria-hidden="true">{{ site.name.charAt(0) }}</span>
+      <header class="head">
+        <h1 class="title">{{ isSetup ? setupText.title : text.title }}</h1>
+        <p class="muted" :role="status === 'expired' ? 'status' : undefined">
+          {{ isSetup ? setupText.intro : status === 'expired' ? text.expired : text.intro }}
+        </p>
+      </header>
 
-    <div class="field">
-      <label for="admin-user">{{ text.user }}</label>
-      <input id="admin-user" v-model="user" class="input" name="username" autocomplete="username" :placeholder="text.userPlaceholder" autocapitalize="none" required />
-    </div>
-    <div class="field">
-      <label for="admin-password">{{ text.password }}<template v-if="isSetup"> ({{ setupText.passwordHint }})</template></label>
-      <input
-        id="admin-password"
-        v-model="password"
-        class="input"
-        type="password"
-        name="password"
-        :autocomplete="isSetup ? 'new-password' : 'current-password'"
-        :placeholder="isSetup ? setupText.passwordHint : text.passwordPlaceholder"
-        :minlength="isSetup ? 12 : undefined"
-        required
-      />
-    </div>
-    <div v-if="isSetup" class="field">
-      <label for="admin-again">{{ setupText.again }}</label>
-      <input id="admin-again" v-model="again" class="input" type="password" autocomplete="new-password" :placeholder="setupText.againPlaceholder" required />
-    </div>
+      <div class="fields">
+        <LoginField id="admin-user" v-model="user" :label="text.user" icon="profile" name="username" autocomplete="username" />
+        <LoginField
+          id="admin-password"
+          v-model="password"
+          :label="isSetup ? setupText.password : text.password"
+          icon="lock"
+          password
+          name="password"
+          :autocomplete="isSetup ? 'new-password' : 'current-password'"
+          :minlength="isSetup ? 12 : undefined"
+        />
+        <LoginField v-if="isSetup" id="admin-again" v-model="again" :label="setupText.again" icon="lock" password autocomplete="new-password" />
+      </div>
 
-    <p v-if="error" class="error" role="alert">{{ error }}</p>
-    <button type="submit" class="btn btn--primary" :disabled="working">
-      <template v-if="isSetup">{{ working ? setupText.working : setupText.submit }}</template>
-      <template v-else>{{ working ? text.working : text.submit }}</template>
-    </button>
-  </form>
+      <p v-if="error" class="error" role="alert">{{ error }}</p>
+      <button type="submit" class="btn btn--primary submit" :disabled="working">
+        <template v-if="isSetup">{{ working ? setupText.working : setupText.submit }}</template>
+        <template v-else>{{ working ? text.working : text.submit }}</template>
+      </button>
+    </form>
+  </LoginScene>
 </template>
 
 <style scoped>
 .login {
   display: grid;
-  gap: 20px;
-  width: min(100%, 400px);
-  margin: clamp(48px, 14vh, 140px) auto 0;
-  padding: 28px;
+  gap: 22px;
+  width: min(100%, 420px);
+  padding: clamp(28px, 7vw, 40px) clamp(20px, 6vw, 36px);
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line));
+  border-radius: 28px;
+  background: linear-gradient(color-mix(in srgb, var(--accent) 16%, var(--surface)), var(--surface) 42%);
+  box-shadow: 0 24px 60px -20px var(--shadow);
 }
 
-.login__title {
+.badge {
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  background: var(--accent);
+  color: var(--bg);
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  font-weight: 700;
+  box-shadow: 0 8px 20px -6px var(--shadow);
+}
+
+.head {
+  display: grid;
+  gap: 8px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.title {
   font-size: 1.4rem;
+}
+
+.fields {
+  display: grid;
+  gap: 12px;
+}
+
+.error {
+  text-align: center;
+}
+
+.submit {
+  min-height: 52px;
+  border-radius: var(--radius-sm);
 }
 </style>

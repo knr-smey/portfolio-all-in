@@ -56,9 +56,7 @@ async function onLogOut() {
 
 <template>
   <p v-if="status === 'checking'" class="container muted loading" role="status">{{ text.loading }}</p>
-  <div v-else-if="status !== 'in'" class="container">
-    <AdminLogin />
-  </div>
+  <AdminLogin v-else-if="status !== 'in'" />
 
   <!-- Hidden, not removed, when the login expires: unsaved work stays -->
   <div v-show="status === 'in'" class="dashboard">

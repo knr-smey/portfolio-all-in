@@ -76,6 +76,7 @@ If a check fails, the live site stays as it is. The deploy is skipped until you 
    | Variables | `VPS_HOST` | The VPS IP. This turns deploying on; delete it to turn deploying off |
    | Variables | `VPS_USER` | Only if it isn't `root`. This user must be able to run Docker without a password |
 
+- The footer shows the version and commit that are live, e.g. `v1.1.0 · f791af4`. The commit changes on every deploy. For a new version, run `npm version minor --no-git-tag-version` (or `patch` for a small fix) before committing.
 - Settings in `.env` never go through GitHub. Change them on the VPS, then run `./server.sh start`.
 - To undo a bad change: `git revert <commit>` and push. The old version is checked and deployed the same way.
 
