@@ -19,7 +19,6 @@ export function useTheme() {
     } catch {
       // Storage blocked: the choice just won't be remembered
     }
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', next === 'light' ? '#faf9f5' : '#1f1e1d')
   }
 
   // The browser fades one picture of the old page into the new one. That stays smooth however many

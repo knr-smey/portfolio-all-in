@@ -28,7 +28,7 @@
 		header @built Cache-Control "public, max-age=31536000, immutable"
 		@images path /images/* /_ipx/*
 		header @images Cache-Control "public, max-age=86400, stale-while-revalidate=604800"
-		@icons path /favicon* /apple-touch-icon.png /og-image.png
+		@icons path /icons/* /favicon* /apple-touch-icon.png /og-image.png
 		header @icons Cache-Control "public, max-age=86400"
 
 		# The dashboard: never cached, not usable inside other sites

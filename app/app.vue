@@ -7,9 +7,13 @@ const settings = computed(() => catalog.value.find(row => row.kind === 'site'))
 const route = useRoute()
 const image = (slot: string) => settings.value?.media.find(m => m.slot === slot)?.url
 const pageCard = computed(() => catalog.value.find(row => row.kind === 'page' && row.slug === (route.path.split('/')[1] || 'home'))?.media.find(m => m.slot === 'social-card')?.url)
+const { theme } = useTheme()
 useHead(() => ({
+  // The phone's status bar gets the page colour (--bg)
+  meta: [{ name: 'theme-color', content: theme.value === 'light' ? '#faf9f5' : '#1f1e1d' }],
   title: settings.value?.data.name ?? site.name,
   link: [
+    { rel: 'manifest', href: '/site.webmanifest' },
     { rel: 'icon', href: image('favicon') ?? '/favicon.svg' },
     { rel: 'apple-touch-icon', href: image('touch-icon') ?? '/apple-touch-icon.png' },
   ],

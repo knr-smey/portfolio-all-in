@@ -1,7 +1,7 @@
 export interface NavLink {
   label: string
   to: string
-  /** Hide on small screens (under 560px) */
+  /** Leave out of the tab bar on phones (under 560px) */
   hideOnSmall?: boolean
 }
 
@@ -14,6 +14,7 @@ export const site = {
   skipLink: 'Skip to content',
   themeToLight: 'Switch to light mode',
   themeToDark: 'Switch to dark mode',
+  homeTab: 'Home',
   nav: [
     { label: 'About', to: '/#about', hideOnSmall: true },
     { label: 'Work', to: '/#work', hideOnSmall: true },

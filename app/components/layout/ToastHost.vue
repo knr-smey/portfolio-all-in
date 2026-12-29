@@ -14,7 +14,7 @@ const { toasts } = useToast()
 .toasts {
   position: fixed;
   left: 50%;
-  bottom: calc(24px + env(safe-area-inset-bottom));
+  bottom: calc(24px + var(--tab-h, 0px) + env(safe-area-inset-bottom));
   z-index: 150;
   display: grid;
   gap: 8px;

@@ -5,7 +5,9 @@ WORKDIR /app
 # Stage 2: Dependencies
 FROM base AS deps
 COPY package.json package-lock.json ./
-RUN npm ci --ignore-scripts
+# npm skips a failed download of an optional package without an error, and the build then breaks later.
+# So load one here: a broken install stops now and is never cached.
+RUN npm ci --ignore-scripts && node -e "require('lightningcss')"
 
 # Stage 3: Development (used for local containerized development)
 FROM base AS development

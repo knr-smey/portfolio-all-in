@@ -15,26 +15,17 @@ onMounted(() => {
 })
 onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 
-// Clicking the name on the home page scrolls back to the top (the router ignores a link to
-// the page you're already on). It also clears a #section from the address bar.
-const route = useRoute()
-const router = useRouter()
-function onLogoClick(e: MouseEvent) {
-  if (route.path !== '/') return
-  e.preventDefault()
-  window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
-  if (route.hash) router.replace({ path: '/', hash: '' })
-}
+const goHome = useHomeLink()
 </script>
 
 <template>
   <header class="nav" :class="{ 'is-scrolled': scrolled }">
     <div class="container nav__inner">
-      <NuxtLink to="/" class="logo" @click="onLogoClick"><img v-if="site.logo" :src="site.logo" height="32" :alt="site.name" /><template v-else>{{ site.name }}</template></NuxtLink>
+      <NuxtLink to="/" class="logo" @click="goHome($event)"><img v-if="site.logo" :src="site.logo" height="32" :alt="site.name" /><template v-else>{{ site.name }}</template></NuxtLink>
 
       <nav aria-label="Main">
         <ul class="links">
-          <li v-for="link in site.nav" :key="link.to" :class="{ 'hide-small': link.hideOnSmall }">
+          <li v-for="link in site.nav" :key="link.to" class="link">
             <NuxtLink :to="link.to">{{ link.label }}</NuxtLink>
           </li>
           <li>
@@ -130,29 +121,15 @@ function onLogoClick(e: MouseEvent) {
   border-color: var(--muted);
 }
 
+/* Phones: these links are in the tab bar at the bottom (TabBar.vue) */
 @media (max-width: 559px) {
-  .hide-small {
+  .link {
     display: none;
   }
 
-  .links a {
-    padding: 8px 5px;
-  }
-}
-
-/* Very small phones: everything a little tighter so the menu still fits */
-@media (max-width: 359px) {
-  .nav__inner {
-    gap: 8px;
-  }
-
-  .logo,
-  .links a {
-    font-size: 0.8rem;
-  }
-
-  .links {
-    gap: 0;
+  .theme {
+    width: 44px;
+    height: 44px;
   }
 }
 </style>

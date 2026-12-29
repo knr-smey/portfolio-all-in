@@ -98,6 +98,9 @@ export default defineNuxtConfig({
       meta: [
         { name: 'description', content: site.description },
         { name: 'theme-color', content: '#1f1e1d' },
+        // Opens like an app when added to an iPhone's home screen
+        { name: 'apple-mobile-web-app-capable', content: 'yes' },
+        { name: 'apple-mobile-web-app-title', content: site.name },
       ],
       // Apply the saved / system theme before the first paint, on every page (the dashboard too)
       script: [{ key: 'theme-init', tagPosition: 'head', innerHTML: themeInitScript }],
