@@ -29,6 +29,9 @@ const goHome = useHomeLink()
             <NuxtLink :to="link.to">{{ link.label }}</NuxtLink>
           </li>
           <li>
+            <NewYearButton />
+          </li>
+          <li>
             <button type="button" class="theme" :aria-label="themeLabel" :title="themeLabel" @click="toggle">
               <!-- Moon in light mode (go dark), sun in dark mode (go light) -->
               <svg v-if="theme === 'light'" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"

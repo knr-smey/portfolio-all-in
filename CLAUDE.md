@@ -5,7 +5,7 @@ Personal portfolio for Rak Smey, a designer & creative developer.
 The site shows my work and offers free tools that visitors can use and share.
 
 ## Goals
-- Impress visitors with a clean, simple design (no 3D, few effects).
+- Impress visitors with a clean, simple design (few effects). 3D is allowed when asked for (three.js, loaded with import() only where it is used, e.g. app/lib/curtain3d.ts).
 - Show 3–6 projects, each with its own case study page.
 - Offer free tools, each on its own page with a shareable link.
 - Share knowledge on /share (roadmaps, tips, news), each post with its own link.
