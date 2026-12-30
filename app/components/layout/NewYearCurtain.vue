@@ -11,6 +11,8 @@ const { theme } = useTheme()
 const opening = ref(false)
 const swinging = ref(false)
 const glReady = ref(false)
+// No WebGL on this device: show the CSS pleats instead of the plain velvet placeholder
+const noGl = ref(false)
 const root = ref<HTMLElement | null>(null)
 const glHost = ref<HTMLElement | null>(null)
 const enterButton = ref<HTMLButtonElement | null>(null)
@@ -39,6 +41,10 @@ function lockScroll(on: boolean) {
 // The 3D velvet curtain. Until it loads, or without WebGL, a CSS velvet curtain in the same colour shows.
 async function startGl(startOpen: number) {
   const run = ++glRun
+  if (!hasWebGl()) {
+    noGl.value = true
+    return
+  }
   try {
     const { createCurtain } = await loadCurtain()
     if (run !== glRun || !visible.value || opening.value || !root.value || !glHost.value) return
@@ -55,7 +61,17 @@ async function startGl(startOpen: number) {
     })
     curtain.setTarget(0)
   } catch {
-    // No WebGL: keep the CSS curtain
+    // No WebGL after all: keep the CSS curtain
+    noGl.value = true
+  }
+}
+
+function hasWebGl() {
+  try {
+    const probe = document.createElement('canvas')
+    return !!(probe.getContext('webgl2') || probe.getContext('webgl'))
+  } catch {
+    return false
   }
 }
 
@@ -139,7 +155,7 @@ onBeforeUnmount(() => {
     v-if="visible"
     ref="root"
     class="curtain"
-    :class="{ open: opening, gl: glReady, swing: swinging, still: glReady && reducedMotion() }"
+    :class="{ open: opening, gl: glReady, pleats: noGl, swing: swinging, still: glReady && reducedMotion() }"
     role="dialog"
     aria-modal="true"
     :aria-label="t.label"
@@ -240,6 +256,23 @@ onBeforeUnmount(() => {
   top: 0;
   bottom: 0;
   width: 50.5%;
+  /* Plain velvet while the 3D curtain loads, so the swap is a fade and not a different curtain */
+  background:
+    linear-gradient(to bottom, transparent 80%, color-mix(in srgb, var(--curtain) 70%, black)),
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--curtain) 60%, black),
+      var(--curtain) 25%,
+      var(--curtain) 80%,
+      color-mix(in srgb, var(--curtain) 70%, black)
+    );
+  transition:
+    transform 1.4s cubic-bezier(0.7, 0, 0.2, 1),
+    opacity 0.3s 0.3s;
+}
+
+/* Without WebGL the CSS curtain is all there is, so it gets pleats */
+.pleats .panel {
   background:
     linear-gradient(to bottom, transparent 80%, color-mix(in srgb, var(--curtain) 70%, black)),
     repeating-linear-gradient(
@@ -249,9 +282,6 @@ onBeforeUnmount(() => {
       color-mix(in srgb, var(--curtain) 80%, white) 42px,
       var(--curtain) 52px
     );
-  transition:
-    transform 1.4s cubic-bezier(0.7, 0, 0.2, 1),
-    opacity 0.3s 0.3s;
 }
 
 .left {
