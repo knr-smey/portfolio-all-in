@@ -88,6 +88,10 @@ After every deploy to the VPS, GitHub can send you a Telegram message: ✅ live,
 2. Get your chat id. Write any message to the bot, then open `https://api.telegram.org/bot<TOKEN>/getUpdates` in a private browser window. The id is the number after `"chat":{"id":`. If the chart alerts already work, it is the same number as `TELEGRAM_CHAT_ID` in `.env`.
 3. On GitHub: **Settings → Secrets and variables → Actions → Secrets → New repository secret**. Add `DEPLOY_TELEGRAM_TOKEN` and `TEL_DEPLOY_CHAT_ID`.
 
+To use a group, add your bot to the group first; its id starts with `-100`. If the group has topics, also add the secret `TEL_DEPLOY_TOPIC_ID`: copy the link of a message in that topic, `https://t.me/c/<group>/<topic>/<message>`, and use the middle number. Without it, messages go to General.
+
+To check the secrets without a deploy: **Actions → Telegram test → Run workflow**.
+
 Without these secrets, no message is sent and the deploy works as before. Use your own chat, not the Trade Learn channel.
 
 ### Dashboard (`/admin`)
