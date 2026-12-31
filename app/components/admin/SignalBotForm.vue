@@ -17,6 +17,8 @@ const errors = ref<SignalBotErrors>({})
 const message = ref('')
 const busy = ref<'save' | 'test' | null>(null)
 const root = ref<HTMLElement>()
+const editingToken = ref(false)
+const tokenNote = computed(() => (!props.bot.tokenEnd ? text.tokenHelp : editingToken.value ? text.tokenKeep : text.tokenSaved))
 
 const saved = computed(() => JSON.stringify(botSettings(props.bot)))
 watch([draft, saved], () => (dirty.value = JSON.stringify(draft.value) !== saved.value), { deep: true })
@@ -64,6 +66,7 @@ function save() {
   return run('save', async () => {
     const bot = await adminFetch<SignalBot>(`signal-bots/${props.bot.market}`, { method: 'PUT', body: settings })
     draft.value = botSettings(bot)
+    editingToken.value = false
     emit('saved', bot)
     toast.show(text.saved)
   })
@@ -76,6 +79,7 @@ const test = () => run('test', async () => {
 
 function undo() {
   draft.value = botSettings(props.bot)
+  editingToken.value = false
   errors.value = {}
   message.value = ''
 }
@@ -96,11 +100,11 @@ const describe = (field: keyof SignalBotErrors) => `${uid}-${field}-note`
 
       <div class="field">
         <label :for="`${uid}-token`">{{ text.token }}</label>
-        <input
-          :id="`${uid}-token`" v-model="draft.token" type="password" class="input" autocomplete="new-password" spellcheck="false"
-          :placeholder="text.tokenPlaceholder" :aria-invalid="!!errors.token" :aria-describedby="describe('token')"
+        <SignalBotToken
+          :id="`${uid}-token`" v-model="draft.token" v-model:editing="editingToken"
+          :saved="bot.tokenEnd" :invalid="!!errors.token" :describedby="describe('token')"
         />
-        <p :id="describe('token')" :class="errors.token ? 'error' : 'help'">{{ errors.token ?? (bot.tokenEnd ? text.tokenSaved(bot.tokenEnd) : text.tokenHelp) }}</p>
+        <p :id="describe('token')" :class="errors.token ? 'error' : 'help'">{{ errors.token ?? tokenNote }}</p>
       </div>
 
       <div class="field">
