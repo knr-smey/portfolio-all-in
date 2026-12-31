@@ -124,3 +124,45 @@ jobs:
           # This key can do one thing on the server: run ./server.sh update. We only send the commit.
           ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
             -o ConnectTimeout=20 -o ServerAliveInterval=30 "$VPS_USER@$VPS_HOST" "$GITHUB_SHA"
+
+  notify:
+    name: Tell Telegram how the deploy went
+    needs: [website, laravel, chart, tools-api, server-files, deploy]
+    # always(): also when a check or the deploy failed
+    if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.VPS_HOST != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Send the message
+        env: # texts go in as variables, never into the script itself: a commit message could contain commands
+          TOKEN: ${{ secrets.DEPLOY_TELEGRAM_TOKEN }}
+          CHAT: ${{ secrets.TEL_DEPLOY_CHAT_ID }}
+          RESULTS: ${{ toJSON(needs) }}
+          COMMIT_TEXT: ${{ github.event.head_commit.message }}
+          ACTOR: ${{ github.actor }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$TOKEN" ] || [ -z "$CHAT" ]; then
+            echo "::notice::No Telegram message: add the secrets DEPLOY_TELEGRAM_TOKEN and TEL_DEPLOY_CHAT_ID."
+            exit 0
+          fi
+          deploy="$(jq -r '.deploy.result' <<<"$RESULTS")"
+          failed="$(jq -r '[to_entries[] | select(.value.result == "failure") | .key] | join(", ")' <<<"$RESULTS")"
+          if [ "$deploy" = success ]; then title="✅ Deploy OK: the new version is live"
+          elif [ "$deploy" = failure ]; then title="❌ Deploy FAILED: check the server"
+          elif [ "$deploy" = cancelled ]; then title="⚠️ Deploy stopped: check the server"
+          elif [ -n "$failed" ]; then title="❌ Not deployed: a check failed. The live site did not change"
+          else title="⚠️ Not deployed: the run was stopped"
+          fi
+          {
+            echo "$title"
+            echo
+            [ -z "$failed" ] || echo "Failed: $failed"
+            echo "Commit: ${GITHUB_SHA:0:7} ${COMMIT_TEXT%%$'\n'*}"
+            echo "By: $ACTOR"
+            echo "$RUN_URL"
+          } > message.txt
+          # A message that can't be sent is only a warning: the deploy itself is already done
+          curl -fsS --max-time 20 --retry 3 -o /dev/null "https://api.telegram.org/bot$TOKEN/sendMessage" \
+            --data-urlencode "chat_id=$CHAT" --data-urlencode "text@message.txt" -d disable_web_page_preview=true \
+            || echo "::warning::The Telegram message could not be sent. Check DEPLOY_TELEGRAM_TOKEN and TEL_DEPLOY_CHAT_ID."

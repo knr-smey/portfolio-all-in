@@ -80,6 +80,16 @@ If a check fails, the live site stays as it is. The deploy is skipped until you 
 - Settings in `.env` never go through GitHub. Change them on the VPS, then run `./server.sh start`.
 - To undo a bad change: `git revert <commit>` and push. The old version is checked and deployed the same way.
 
+### Deploy messages in Telegram (optional)
+
+After every deploy to the VPS, GitHub can send you a Telegram message: ✅ live, ❌ failed (with the name of the failed check), or ⚠️ stopped.
+
+1. Make a bot with **@BotFather** (`/newbot`), or use one you already have. Open a chat with it and press **Start**.
+2. Get your chat id. Write any message to the bot, then open `https://api.telegram.org/bot<TOKEN>/getUpdates` in a private browser window. The id is the number after `"chat":{"id":`. If the chart alerts already work, it is the same number as `TELEGRAM_CHAT_ID` in `.env`.
+3. On GitHub: **Settings → Secrets and variables → Actions → Secrets → New repository secret**. Add `DEPLOY_TELEGRAM_TOKEN` and `TEL_DEPLOY_CHAT_ID`.
+
+Without these secrets, no message is sent and the deploy works as before. Use your own chat, not the Trade Learn channel.
+
 ### Dashboard (`/admin`)
 
 Use the [content dashboard](content-database.md) to edit your portfolio. Open View site after saving to check the public result.
