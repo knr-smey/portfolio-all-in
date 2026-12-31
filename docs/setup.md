@@ -176,10 +176,13 @@ Live Bitcoin and gold charts, moved here from the S_vipheas project. `backend-ch
 | --- | --- |
 | `chart-api` | Prices, signals, backtest and analysis. Caddy sends `/api/chart/...` to it (`caddy/site.caddy`) |
 | `chart-worker` | Real-time prices (Bitcoin from Binance, gold from Finnhub), and keeps the data fresh |
-| `chart-alerts` | Your private Telegram alerts. Only runs when `TELEGRAM_TOKEN` is in `.env` |
+| `chart-alerts` | The Telegram signal bots, one for Bitcoin and one for gold |
 
 - `./server.sh start` runs all of it. With `npm run dev`, start the chart's backend with `npm run chart`.
 - Bitcoin needs no key. `FINNHUB_API_KEY` (free, for real-time gold) allows **one** connection: don't run the worker on your Mac and the VPS at the same time.
+- **Signal bots:** set them up in the dashboard (`/admin` → Signal bots): token, chat, topic (optional, for groups with topics), timeframe, language and how many signals a day. Changes work within a minute. The settings are in the `signal_bots` table; the tokens are stored as plain text there, so keep database backups private.
+- A bot set up in `.env` before (`TELEGRAM_TOKEN`) is copied to the dashboard once. After that only the dashboard counts.
+- Turn a bot on in one place only (Mac or VPS): each has its own database, so both would send every signal.
 - It is a full-screen app with its own page (`app/pages/tools/chart.vue`) and sidebar, not the shared tool page.
 - Visitors can only choose the market and timeframe. Strategy settings are in `backend-chart-api/config.py`.
 - Tests: `pip install -r requirements.txt` in a Python environment, then `docker compose up -d postgres` and `pytest` inside `backend-chart-api/`. Each test uses its own temporary schema, never your data.

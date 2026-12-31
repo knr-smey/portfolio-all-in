@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import type { Curtain } from '~/lib/curtain3d'
-import { newYear as t } from '~/data/newYear'
+import { curtainSeenKey as STORAGE_KEY, newYear as t } from '~/data/newYear'
 
-const STORAGE_KEY = 'new-year-curtain-seen'
 const target = new Date(t.year, 0, 1)
 
 // Shared with the nav button, which can bring the curtain back down
@@ -32,7 +31,7 @@ const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').match
 // Start downloading the 3D curtain straight away, while the page is still starting up
 let curtainModule: Promise<typeof import('~/lib/curtain3d')> | null = null
 const loadCurtain = () => (curtainModule ??= import('~/lib/curtain3d'))
-if (import.meta.client && visible.value) loadCurtain().catch(() => {})
+if (import.meta.client && visible.value && document.documentElement.dataset.curtain !== 'seen') loadCurtain().catch(() => {})
 
 function lockScroll(on: boolean) {
   document.documentElement.style.overflow = on ? 'hidden' : ''
@@ -128,6 +127,8 @@ onMounted(() => {
   } catch {}
   if (seen || Date.now() >= NEW_YEAR_SHOW_UNTIL) visible.value = false
   if (visible.value) shown(0)
+  // It's really gone now, so the nav button can bring it back
+  nextTick(() => delete document.documentElement.dataset.curtain)
 })
 
 // Brought back by the nav button: the curtain swings shut
@@ -196,6 +197,11 @@ onBeforeUnmount(() => {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+}
+
+/* Already opened in this tab (curtainInitScript in data/newYear.ts) */
+:root[data-curtain='seen'] .curtain {
+  display: none;
 }
 
 /* While it opens, the page behind can already be used */

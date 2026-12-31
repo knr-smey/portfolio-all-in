@@ -124,11 +124,11 @@ services:
       NUXT_DATABASE_URL: *database
       FINNHUB_API_KEY: ${FINNHUB_API_KEY:-}
 
-  # Your private Telegram alerts. ./server.sh starts it when TELEGRAM_TOKEN is set in .env
+  # The Telegram signal bots (Bitcoin and gold). Set up in the dashboard: /admin -> Signal bots.
+  # The values here are only copied to the dashboard once, for bots that were set up in .env before.
   chart-alerts:
     <<: *chart
-    profiles: [alerts]
-    command: ["sh", "-c", "exec python alert_bot.py --timeframe $$ALERT_TIMEFRAME"]
+    command: ["python", "alert_bot.py"]
     environment:
       NUXT_DATABASE_URL: *database
       TELEGRAM_TOKEN: ${TELEGRAM_TOKEN:-}

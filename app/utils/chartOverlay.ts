@@ -1,6 +1,6 @@
-// Draws the strategy's trades on a transparent canvas on top of the price chart: entry and exit
+// Draws the strategy's trades on the price chart: entry and exit
 // tags for finished trades, and profit / loss zones for the open one.
-import type { IChartApi, ISeriesApi, Time } from 'lightweight-charts'
+import type { ISeriesPrimitive, ISeriesPrimitivePaneView, SeriesAttachedParameter, Time } from 'lightweight-charts'
 import type { Candle, ChartData, Position } from '~/types/chart'
 
 export interface ChartColors {
@@ -38,34 +38,60 @@ export function withAlpha(hex: string, alpha: number): string {
 
 interface Box { x: number; y: number; w: number; h: number }
 
-export function drawTrades(
-  canvas: HTMLCanvasElement,
-  chart: IChartApi,
-  series: ISeriesApi<'Candlestick'>,
-  data: ChartData | null,
-  candles: Map<number, Candle>,
-  colors: ChartColors,
-) {
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return
-  const width = canvas.clientWidth
-  const height = canvas.clientHeight
-  const dpr = window.devicePixelRatio || 1
-  canvas.width = Math.round(width * dpr)
-  canvas.height = Math.round(height * dpr)
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-  if (!data) return
+/** What to draw. Changed by PriceChart, which then calls `update()`. */
+export interface TradesView {
+  data: ChartData | null
+  candles: Map<number, Candle>
+  colors: ChartColors
+}
 
+/** Part of the chart itself (a "primitive"), so the tags move in the same frame as the candles. */
+export class TradesPrimitive implements ISeriesPrimitive<Time> {
+  private attachedTo?: SeriesAttachedParameter<Time, 'Candlestick'>
+  private readonly views: ISeriesPrimitivePaneView[] = [{
+    zOrder: () => 'top',
+    renderer: () => ({
+      draw: (target) => target.useMediaCoordinateSpace(({ context, mediaSize }) => {
+        if (this.attachedTo && this.view?.data) drawTrades(context, mediaSize.width, this.attachedTo, this.view)
+      }),
+    }),
+  }]
+
+  view?: TradesView
+
+  attached(param: SeriesAttachedParameter<Time>) {
+    this.attachedTo = param as SeriesAttachedParameter<Time, 'Candlestick'>
+  }
+
+  detached() {
+    this.attachedTo = undefined
+  }
+
+  paneViews() {
+    return this.views
+  }
+
+  update(view: TradesView) {
+    this.view = view
+    this.attachedTo?.requestUpdate()
+  }
+}
+
+// Trades this far outside the screen still count when tags are placed, so tags don't pop in and out at the edges
+const MARGIN = 200
+
+function drawTrades(
+  ctx: CanvasRenderingContext2D,
+  plotW: number,
+  { chart, series }: SeriesAttachedParameter<Time, 'Candlestick'>,
+  { data, candles, colors }: TradesView,
+) {
   const scale = chart.timeScale()
-  const plotW = width - chart.priceScale('right').width()
   const range = scale.getVisibleLogicalRange()
-  if (!range) return
+  if (!data || !range) return
   const x = (time: number) => scale.timeToCoordinate(time as Time)
   const y = (price: number) => series.priceToCoordinate(price)
 
-  ctx.beginPath()
-  ctx.rect(0, 0, plotW, height - scale.height())
-  ctx.clip()
   ctx.font = '600 10px Manrope, system-ui, sans-serif'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
@@ -73,16 +99,16 @@ export function drawTrades(
   // A tag that would cover another one is skipped, so the chart never gets crowded
   const placed: Box[] = []
   function tag(cx: number, cy: number, label: string, color: string, below: boolean) {
-    const w = ctx!.measureText(label).width + 10
-    const box = { x: Math.min(Math.max(cx - w / 2, 4), plotW - w - 4), y: below ? cy + 5 : cy - 21, w, h: 16 }
+    const w = ctx.measureText(label).width + 10
+    const box = { x: cx - w / 2, y: below ? cy + 5 : cy - 21, w, h: 16 }
     if (placed.some((p) => box.x < p.x + p.w + 3 && box.x + w + 3 > p.x && box.y < p.y + 19 && box.y + 19 > p.y)) return
     placed.push(box)
-    ctx!.fillStyle = color
-    ctx!.beginPath()
-    ctx!.roundRect(box.x, box.y, w, box.h, 4)
-    ctx!.fill()
-    ctx!.fillStyle = colors.bg
-    ctx!.fillText(label, box.x + w / 2, box.y + 8.5)
+    ctx.fillStyle = color
+    ctx.beginPath()
+    ctx.roundRect(box.x, box.y, w, box.h, 4)
+    ctx.fill()
+    ctx.fillStyle = colors.bg
+    ctx.fillText(label, box.x + w / 2, box.y + 8.5)
   }
 
   function tagEntry(p: Position, at: number) {
@@ -111,7 +137,7 @@ export function drawTrades(
   for (const p of data.chart.positions.filter((p) => p.t2 != null).reverse()) {
     const x1 = x(p.t1)
     const x2 = x(p.t2!)
-    if (x1 == null || x2 == null || x2 < 0 || x1 > plotW) continue
+    if (x1 == null || x2 == null || x2 < -MARGIN || x1 > plotW + MARGIN) continue
     const last = candles.get(p.t2!)
     const buy = p.side === 'BUY'
     const edge = last && y(buy ? last.high : last.low)

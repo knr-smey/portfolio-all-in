@@ -32,6 +32,7 @@
   /* macOS Cursors */
   --cursor-mac: url('/cursors/mac-default.svg') 2 3, default;
   --cursor-mac-pointer: url('/cursors/mac-pointer.svg') 8 2, pointer;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23aba89e' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E"); /* --muted */
 
   color-scheme: dark;
 }
@@ -52,6 +53,7 @@
   --success: #3f7330;
   --danger: #b3261e;
   --curtain: #8f3a22;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2365635b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E"); /* --muted */
 
   color-scheme: light;
 }
@@ -364,6 +366,79 @@ p {
 .input:focus-visible {
   border-color: var(--accent);
   outline-offset: 0;
+}
+
+select.input {
+  appearance: none;
+  padding-right: 42px;
+  background: var(--bg) var(--select-arrow) no-repeat right 14px center;
+  text-overflow: ellipsis;
+  cursor: var(--cursor-mac-pointer);
+}
+
+select.input:disabled {
+  opacity: 0.6;
+}
+
+/* The open list in the site's own style. Other browsers show their normal list. */
+@supports (appearance: base-select) {
+  select.input,
+  select.input::picker(select) {
+    appearance: base-select;
+  }
+
+  select.input {
+    align-items: center;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  select.input::picker-icon {
+    display: none;
+  }
+
+  select.input:open {
+    border-color: var(--accent);
+  }
+
+  select.input::picker(select) {
+    max-height: 320px;
+    margin-block: 6px;
+    padding: 6px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    box-shadow: 0 12px 32px var(--shadow);
+  }
+
+  select.input option {
+    min-height: 40px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    white-space: normal;
+    cursor: var(--cursor-mac-pointer);
+  }
+
+  select.input option:is(:hover, :focus-visible) {
+    background: var(--surface-2);
+    outline: none;
+  }
+
+  select.input option:checked {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  select.input option:disabled {
+    background: none;
+    color: var(--muted);
+    opacity: 0.7;
+  }
+
+  select.input option::checkmark {
+    order: 1;
+    margin-left: auto;
+  }
 }
 
 .error {

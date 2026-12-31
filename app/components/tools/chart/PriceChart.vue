@@ -9,7 +9,6 @@ const props = defineProps<{ data: ChartData | null; bar: Candle | null; loading:
 const { theme } = useTheme()
 const priceBox = ref<HTMLElement>()
 const rsiBox = ref<HTMLElement>()
-const overlay = ref<HTMLCanvasElement>()
 const showTrades = ref(true)
 
 type Line = ISeriesApi<'Line'>
@@ -19,8 +18,7 @@ let series: { candles: ISeriesApi<'Candlestick'>; fast: Line; slow: Line; long: 
 let colors: ChartColors
 let candles = new Map<number, Candle>()
 let shownKey = '' // market + candle size on screen: a new one resets the zoom
-let frame = 0
-let resizer: ResizeObserver | undefined
+let trades: TradesPrimitive | undefined
 let removed = false
 let syncing = false // true while one chart is moving the other
 
@@ -28,11 +26,7 @@ let syncing = false // true while one chart is moving the other
 const points = (line: LinePoint[]) => line as unknown as (LineData<Time> | WhitespaceData<Time>)[]
 
 function redraw() {
-  cancelAnimationFrame(frame)
-  frame = requestAnimationFrame(() => {
-    if (!overlay.value || !priceChart || !series) return
-    drawTrades(overlay.value, priceChart, series.candles, showTrades.value ? props.data : null, candles, colors)
-  })
+  trades?.update({ data: showTrades.value ? props.data : null, candles, colors })
 }
 
 function applyColors() {
@@ -85,7 +79,6 @@ function showData() {
 function showBar() {
   if (!series || !props.data || !props.bar) return
   series.candles.update(props.bar as unknown as Parameters<typeof series.candles.update>[0])
-  redraw()
 }
 
 onMounted(async () => {
@@ -94,7 +87,7 @@ onMounted(async () => {
 
   const options = {
     autoSize: true,
-    // No logo on the chart: the credit the library's licence asks for is in the side panel (ChartTool.vue)
+    // No logo on the chart: the credit the library's licence asks for is on the How it works page (ChartTool.vue)
     layout: { fontFamily: 'Manrope, system-ui, sans-serif', fontSize: 11, attributionLogo: false },
     rightPriceScale: { minimumWidth: 68 },
     timeScale: { timeVisible: true, secondsVisible: false },
@@ -137,10 +130,8 @@ onMounted(async () => {
   sync(priceChart, rsiChart)
   sync(rsiChart, priceChart)
 
-  priceChart.timeScale().subscribeVisibleLogicalRangeChange(redraw)
-  priceChart.subscribeCrosshairMove(redraw) // also runs while the price scale is dragged
-  resizer = new ResizeObserver(redraw)
-  resizer.observe(priceBox.value)
+  trades = new TradesPrimitive()
+  series.candles.attachPrimitive(trades)
 
   applyColors()
   showData()
@@ -148,11 +139,9 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   removed = true
-  cancelAnimationFrame(frame)
-  resizer?.disconnect()
   priceChart?.remove()
   rsiChart?.remove()
-  priceChart = rsiChart = series = undefined
+  priceChart = rsiChart = series = trades = undefined
 })
 
 watch(() => props.data, showData)
@@ -171,14 +160,19 @@ watch(theme, () => nextTick(applyColors))
     </figcaption>
     <div class="price">
       <div ref="priceBox" class="fill" />
-      <canvas ref="overlay" class="fill overlay" aria-hidden="true" />
-      <p v-if="!data && loading" class="loading" role="status">{{ text.loading }}</p>
+      <template v-if="!data && loading">
+        <ChartSkeleton kind="candles" />
+        <p class="visually-hidden" role="status">{{ text.loading }}</p>
+      </template>
     </div>
     <p class="rsi-label">
       {{ text.rsi }}
       <span v-if="data" class="timezone">{{ text.timezone(data.tz) }}</span>
     </p>
-    <div ref="rsiBox" class="rsi" />
+    <div class="rsi">
+      <div ref="rsiBox" class="fill" />
+      <ChartSkeleton v-if="!data && loading" kind="line" />
+    </div>
   </figure>
 </template>
 
@@ -239,20 +233,6 @@ watch(theme, () => nextTick(applyColors))
   height: 100%;
 }
 
-.overlay {
-  z-index: 3;
-  pointer-events: none;
-}
-
-.loading {
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  display: grid;
-  place-items: center;
-  color: var(--muted);
-}
-
 .rsi-label {
   display: flex;
   gap: 8px;
@@ -267,6 +247,7 @@ watch(theme, () => nextTick(applyColors))
 }
 
 .rsi {
+  position: relative;
   flex-shrink: 0;
   height: 20%;
   min-height: 100px;

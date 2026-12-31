@@ -1,0 +1,69 @@
+<?php
+
+namespace App\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
+
+/** Same checks as app/utils/signalBot.ts, which checks the form before sending. */
+class SignalBotRequest extends FormRequest
+{
+    public function rules(): array
+    {
+        return [
+            'enabled' => ['required', 'boolean:strict'],
+            'token' => ['nullable', 'string', 'regex:/^\d{6,12}:[\w-]{30,60}$/D'], // empty = keep the saved one
+            'chatId' => ['nullable', 'string', 'regex:/^(-?\d{4,20}|@\w{5,32})$/D'],
+            // 1 is the General topic: Telegram only accepts that one without a number
+            'topicId' => ['nullable', 'string', 'regex:/^([2-9]|[1-9]\d{1,8})$/D'],
+            'timeframe' => ['required', Rule::in(['5m', '15m', '30m', '1h', '4h', '1d'])],
+            'language' => ['required', Rule::in(['km', 'en'])],
+            'dailyLimit' => ['required', 'integer:strict', 'between:1,20'],
+            'sendExits' => ['required', 'boolean:strict'],
+            'sendStatus' => ['required', 'boolean:strict'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'token.regex' => 'This doesn’t look like a bot token. Copy it again from @BotFather.',
+            'chatId.regex' => 'Use a number like -1001234567890, or a name like @mychannel.',
+            'topicId.regex' => 'Use the topic’s number, like 42. For the General topic, leave this empty.',
+            'dailyLimit.*' => 'Choose a number from 1 to 20.',
+        ];
+    }
+
+    public function after(): array
+    {
+        return [function (Validator $validator) {
+            if ($this->input('enabled') !== true) {
+                return;
+            }
+            if (! $this->input('token') && ! $this->route('bot')->token) {
+                $validator->errors()->add('token', 'Add the bot token before you turn this on.');
+            }
+            if (! $this->input('chatId')) {
+                $validator->errors()->add('chatId', 'Add the chat before you turn this on.');
+            }
+        }];
+    }
+
+    public function settings(): array
+    {
+        $data = $this->validated();
+
+        return [
+            'enabled' => $data['enabled'],
+            'chat_id' => $data['chatId'] ?? null,
+            'topic_id' => $data['topicId'] ?? null,
+            'timeframe' => $data['timeframe'],
+            'language' => $data['language'],
+            'daily_limit' => $data['dailyLimit'],
+            'send_exits' => $data['sendExits'],
+            'send_status' => $data['sendStatus'],
+            ...(filled($data['token'] ?? null) ? ['token' => $data['token']] : []),
+        ];
+    }
+}

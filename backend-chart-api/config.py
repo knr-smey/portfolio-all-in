@@ -24,7 +24,7 @@ DATABASE_URL = os.getenv("NUXT_DATABASE_URL") or "postgres://portfolio:portfolio
 DB_SCHEMA = "chart"
 
 # ---------------------------------------------------------------------------
-# Secrets (from .env)
+# Secrets (from .env). The Telegram bots are set up in the dashboard: these are only copied there once
 # ---------------------------------------------------------------------------
 TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN", "").strip()
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()

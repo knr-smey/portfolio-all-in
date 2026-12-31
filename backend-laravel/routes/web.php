@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AuthController;
+use App\Http\Controllers\Admin\SignalBotController;
 use App\Http\Controllers\Admin\TimelineController;
 use App\Http\Controllers\ContentController;
 use App\Http\Controllers\HomeController;
@@ -30,5 +31,8 @@ Route::prefix('api/admin')->middleware('cache.headers:no_store')->group(function
         Route::put('/home', [HomeController::class, 'update']);
         Route::get('/timeline', [TimelineController::class, 'index']);
         Route::put('/timeline/{kind}', [TimelineController::class, 'update']);
+        Route::get('/signal-bots', [SignalBotController::class, 'index']);
+        Route::put('/signal-bots/{bot}', [SignalBotController::class, 'update']);
+        Route::post('/signal-bots/{bot}/test', [SignalBotController::class, 'test'])->middleware('throttle:10,1');
     });
 });

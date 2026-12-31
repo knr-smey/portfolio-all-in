@@ -35,7 +35,7 @@ const emit = defineEmits<{
       <label for="source-lang" class="eyebrow">{{ text.sourceLabel }}</label>
       <select
         id="source-lang"
-        class="select"
+        class="input"
         :value="sourceLang"
         :disabled="status === 'generating'"
         @change="$emit('update:sourceLang', ($event.target as HTMLSelectElement).value)"
@@ -145,16 +145,6 @@ const emit = defineEmits<{
   margin: 0;
   padding: 0;
   border: 0;
-}
-
-.select {
-  min-height: 42px;
-  padding: 8px 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface-2);
-  color: var(--fg);
-  font: inherit;
 }
 
 .checks {

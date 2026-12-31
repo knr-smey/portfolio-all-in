@@ -1,0 +1,53 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\SignalBotRequest;
+use App\Models\SignalBot;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Http;
+
+/** The chart's Telegram bots. backend-chart-api/alert_bot.py reads these settings every minute. */
+class SignalBotController extends Controller
+{
+    public function index(): JsonResponse
+    {
+        return response()->json(SignalBot::orderBy('market')->get()->map->forDashboard());
+    }
+
+    public function update(SignalBotRequest $request, SignalBot $bot): JsonResponse
+    {
+        // touch() too: saving without a change still means "these are my settings"
+        $bot->fill([...$request->settings(), 'last_error' => null])->touch();
+
+        return response()->json($bot->forDashboard());
+    }
+
+    /** Sends one message with the saved settings, so mistakes show up right away. */
+    public function test(SignalBot $bot): JsonResponse
+    {
+        abort_unless($bot->token && $bot->chat_id, 422, 'Save the bot token and the chat first.');
+
+        $name = ['BTCUSD' => 'BTC', 'XAUUSD' => 'GOLD'][$bot->market] ?? $bot->market;
+        $text = $bot->language === 'km'
+            ? "✅ សារសាកល្បង៖ សញ្ញា {$name} ({$bot->timeframe}) នឹងផ្ញើមកទីនេះ"
+            : "✅ Test: {$name} signals ({$bot->timeframe}) will arrive here";
+
+        try {
+            $answer = Http::timeout(10)->asForm()
+                ->post("https://api.telegram.org/bot{$bot->token}/sendMessage", [
+                    'chat_id' => $bot->chat_id,
+                    'text' => $text,
+                    ...($bot->topic_id ? ['message_thread_id' => $bot->topic_id] : []),
+                ]);
+        } catch (ConnectionException) {
+            // Its message contains the address, and the address contains the token
+            abort(502, 'Telegram could not be reached. Try again in a minute.');
+        }
+        abort_unless($answer->json('ok') === true, 422, 'Telegram said: '.($answer->json('description') ?? 'error '.$answer->status()));
+
+        return response()->json(['ok' => true]);
+    }
+}

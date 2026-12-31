@@ -1,18 +1,11 @@
 <script setup lang="ts">
-// Bitcoin / Gold switch and the timeframe buttons (the less common ones are in a list).
+// Bitcoin / Gold switch and the timeframe buttons (the less common ones are under "More").
 import { chartText as text, markets, timeframes } from '~/data/tools/chart'
 
 const symbol = defineModel<string>('symbol', { required: true })
 const timeframe = defineModel<string>('timeframe', { required: true })
 
 const main = timeframes.filter((t) => t.main)
-const others = timeframes.filter((t) => !t.main)
-const otherValue = computed({
-  get: () => (others.some((t) => t.value === timeframe.value) ? timeframe.value : ''),
-  set: (value) => {
-    if (value) timeframe.value = value
-  },
-})
 </script>
 
 <template>
@@ -31,10 +24,7 @@ const otherValue = computed({
         <input v-model="timeframe" type="radio" name="chart-timeframe" :value="t.value" :aria-label="t.label" class="visually-hidden" />
         {{ t.value }}
       </label>
-      <select v-model="otherValue" class="more" :class="{ 'is-on': otherValue }" :aria-label="text.more">
-        <option value="" disabled>{{ text.more }}</option>
-        <option v-for="t in others" :key="t.value" :value="t.value">{{ t.label }}</option>
-      </select>
+      <ChartMoreTimes v-model="timeframe" />
     </fieldset>
   </div>
 </template>
@@ -56,8 +46,7 @@ const otherValue = computed({
   border: 0;
 }
 
-.option,
-.more {
+.option {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -77,22 +66,11 @@ const otherValue = computed({
   font-size: 0.8rem;
 }
 
-.more {
-  max-width: 110px;
-}
-
-.more option {
-  background: var(--surface);
-  color: var(--fg);
-}
-
-.option:hover,
-.more:hover {
+.option:hover {
   border-color: var(--muted);
 }
 
-.option:has(input:checked),
-.more.is-on {
+.option:has(input:checked) {
   border-color: var(--accent);
   color: var(--accent);
 }
@@ -111,12 +89,6 @@ const otherValue = computed({
   .option--short {
     padding-inline: 8px;
     font-size: 0.75rem;
-  }
-
-  .more {
-    max-width: 82px;
-    padding-inline: 8px;
-    font-size: 0.8rem;
   }
 }
 </style>

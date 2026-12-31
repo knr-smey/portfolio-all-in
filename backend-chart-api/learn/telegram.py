@@ -22,8 +22,9 @@ class Unknown(Exception):
 
 
 class Telegram:
-    def __init__(self, token: str, chat_id: str, wait=time.sleep):
+    def __init__(self, token: str, chat_id: str, wait=time.sleep, topic_id: str = ""):
         self._url, self._token, self._chat, self._wait = f"https://api.telegram.org/bot{token}/", token, chat_id, wait
+        self._topic = {"message_thread_id": topic_id} if topic_id else {}     # a topic of a group
 
     def _hide(self, error: object) -> str:
         # Errors from requests contain the address, and the address contains the token
@@ -61,7 +62,7 @@ class Telegram:
     def send(self, text: str, tries: int = 3) -> None:
         for attempt in range(1, tries + 1):
             try:
-                self._call("sendMessage", {"chat_id": self._chat, "text": text})
+                self._call("sendMessage", {"chat_id": self._chat, "text": text, **self._topic})
                 return
             except Refused as exc:
                 if attempt == tries:

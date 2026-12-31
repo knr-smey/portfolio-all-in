@@ -1,0 +1,239 @@
+<script setup lang="ts">
+// Settings of one Telegram bot. Nothing changes until "Save changes".
+import { BOT_MAX_SIGNALS, BOT_TIMEFRAMES, botSettings, validateSignalBot, type SignalBot, type SignalBotErrors } from '~/utils/signalBot'
+import { adminText } from '~/data/admin'
+
+const props = defineProps<{ bot: SignalBot }>()
+const dirty = defineModel<boolean>('dirty', { default: false })
+const emit = defineEmits<{ saved: [bot: SignalBot] }>()
+
+const text = adminText.bots
+const uid = useId()
+const toast = useToast()
+const { status: login } = useAdmin()
+
+const draft = ref(botSettings(props.bot))
+const errors = ref<SignalBotErrors>({})
+const message = ref('')
+const busy = ref<'save' | 'test' | null>(null)
+const root = ref<HTMLElement>()
+
+const saved = computed(() => JSON.stringify(botSettings(props.bot)))
+watch([draft, saved], () => (dirty.value = JSON.stringify(draft.value) !== saved.value), { deep: true })
+// New settings from the server: show them, unless something here isn't saved yet
+watch(saved, (_now, before) => {
+  if (JSON.stringify(draft.value) === before) draft.value = botSettings(props.bot)
+})
+
+const state = computed(() => {
+  const { enabled, error, running, sentToday, dailyLimit } = props.bot
+  if (!enabled) return { label: text.status.off, color: '' }
+  if (error) return { label: text.status.problem(error), color: 'is-bad' }
+  if (!running) return { label: text.status.notRunning, color: 'is-bad' }
+  return { label: text.status.on(sentToday, dailyLimit), color: 'is-good' }
+})
+const canTest = computed(() => !dirty.value && !!props.bot.tokenEnd && !!props.bot.chatId)
+
+async function showErrors(found: SignalBotErrors) {
+  errors.value = found
+  message.value = adminText.editor.checkFields
+  await nextTick()
+  root.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+}
+
+async function run(what: 'save' | 'test', action: () => Promise<void>) {
+  message.value = ''
+  errors.value = {}
+  busy.value = what
+  try {
+    await action()
+  } catch (err) {
+    const e = apiError(err)
+    if (e.status === 401 || e.status === 419) login.value = 'expired'
+    else if (e.errors) await showErrors(e.errors)
+    else message.value = adminError(err)
+  } finally {
+    busy.value = null
+  }
+}
+
+function save() {
+  const settings = { ...draft.value, token: draft.value.token.trim(), chatId: draft.value.chatId.trim(), topicId: draft.value.topicId.trim() }
+  const found = validateSignalBot(settings, !!props.bot.tokenEnd)
+  if (Object.keys(found).length) return showErrors(found)
+  return run('save', async () => {
+    const bot = await adminFetch<SignalBot>(`signal-bots/${props.bot.market}`, { method: 'PUT', body: settings })
+    draft.value = botSettings(bot)
+    emit('saved', bot)
+    toast.show(text.saved)
+  })
+}
+
+const test = () => run('test', async () => {
+  await adminFetch(`signal-bots/${props.bot.market}/test`, { method: 'POST' })
+  toast.show(text.tested)
+})
+
+function undo() {
+  draft.value = botSettings(props.bot)
+  errors.value = {}
+  message.value = ''
+}
+
+const describe = (field: keyof SignalBotErrors) => `${uid}-${field}-note`
+</script>
+
+<template>
+  <form ref="root" class="card bot" novalidate @submit.prevent="save">
+    <header>
+      <h2 class="bot__name">{{ text.names[bot.market] }}</h2>
+      <p class="bot__state" :class="state.color">{{ state.label }}</p>
+    </header>
+
+    <fieldset class="bot__fields" :disabled="!!busy">
+      <legend class="visually-hidden">{{ text.names[bot.market] }}</legend>
+      <label class="check"><input v-model="draft.enabled" type="checkbox" /> <strong>{{ text.enabled }}</strong></label>
+
+      <div class="field">
+        <label :for="`${uid}-token`">{{ text.token }}</label>
+        <input
+          :id="`${uid}-token`" v-model="draft.token" type="password" class="input" autocomplete="new-password" spellcheck="false"
+          :placeholder="text.tokenPlaceholder" :aria-invalid="!!errors.token" :aria-describedby="describe('token')"
+        />
+        <p :id="describe('token')" :class="errors.token ? 'error' : 'help'">{{ errors.token ?? (bot.tokenEnd ? text.tokenSaved(bot.tokenEnd) : text.tokenHelp) }}</p>
+      </div>
+
+      <div class="field">
+        <label :for="`${uid}-chat`">{{ text.chatId }}</label>
+        <input
+          :id="`${uid}-chat`" v-model="draft.chatId" class="input" autocomplete="off" spellcheck="false"
+          :placeholder="text.chatPlaceholder" :aria-invalid="!!errors.chatId" :aria-describedby="describe('chatId')"
+        />
+        <p :id="describe('chatId')" :class="errors.chatId ? 'error' : 'help'">{{ errors.chatId ?? text.chatHelp }}</p>
+      </div>
+
+      <div class="field">
+        <label :for="`${uid}-topic`">{{ text.topicId }}</label>
+        <input
+          :id="`${uid}-topic`" v-model="draft.topicId" class="input" inputmode="numeric" autocomplete="off"
+          :placeholder="text.topicPlaceholder" :aria-invalid="!!errors.topicId" :aria-describedby="describe('topicId')"
+        />
+        <p :id="describe('topicId')" :class="errors.topicId ? 'error' : 'help'">{{ errors.topicId ?? text.topicHelp }}</p>
+      </div>
+
+      <div class="field">
+        <label :for="`${uid}-limit`">{{ text.dailyLimit }}</label>
+        <input
+          :id="`${uid}-limit`" v-model.number="draft.dailyLimit" type="number" inputmode="numeric" min="1" :max="BOT_MAX_SIGNALS" class="input"
+          :aria-invalid="!!errors.dailyLimit" :aria-describedby="describe('dailyLimit')"
+        />
+        <p :id="describe('dailyLimit')" :class="errors.dailyLimit ? 'error' : 'help'">{{ errors.dailyLimit ?? text.dailyHelp }}</p>
+      </div>
+
+      <div class="pair">
+        <div class="field">
+          <label :for="`${uid}-timeframe`">{{ text.timeframe }}</label>
+          <select :id="`${uid}-timeframe`" v-model="draft.timeframe" class="input" :aria-describedby="describe('timeframe')">
+            <option v-for="t in BOT_TIMEFRAMES" :key="t" :value="t">{{ text.timeframes[t] }}</option>
+          </select>
+        </div>
+        <div class="field">
+          <label :for="`${uid}-language`">{{ text.language }}</label>
+          <select :id="`${uid}-language`" v-model="draft.language" class="input">
+            <option v-for="(name, key) in text.languages" :key="key" :value="key">{{ name }}</option>
+          </select>
+        </div>
+        <p :id="describe('timeframe')" class="help pair__help">{{ text.timeframeHelp }}</p>
+      </div>
+
+      <label class="check"><input v-model="draft.sendExits" type="checkbox" /> {{ text.sendExits }}</label>
+      <label class="check"><input v-model="draft.sendStatus" type="checkbox" /> {{ text.sendStatus }}</label>
+    </fieldset>
+
+    <p v-if="message" class="error" role="alert">{{ message }}</p>
+    <div class="actions">
+      <button type="submit" class="btn btn--primary" :disabled="!!busy || !dirty">{{ busy === 'save' ? adminText.editor.saving : adminText.editor.save }}</button>
+      <button v-if="dirty" type="button" class="btn" :disabled="!!busy" @click="undo">{{ adminText.editor.undo }}</button>
+      <button v-else type="button" class="btn" :disabled="!!busy || !canTest" @click="test">{{ busy === 'test' ? text.testing : text.test }}</button>
+    </div>
+    <p v-if="!canTest" class="help">{{ text.testFirst }}</p>
+  </form>
+</template>
+
+<style scoped>
+.bot,
+.bot__fields {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+.bot {
+  padding: clamp(16px, 3vw, 24px);
+}
+
+.bot__fields {
+  padding: 0;
+  border: 0;
+}
+
+.bot__name {
+  font-size: 1.1rem;
+}
+
+.bot__state {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.bot__state.is-good {
+  color: var(--success);
+}
+
+.bot__state.is-bad {
+  color: var(--danger);
+}
+
+.check {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.check input {
+  flex: none;
+  accent-color: var(--accent);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+}
+
+.pair__help {
+  grid-column: 1 / -1;
+}
+
+.help {
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.error {
+  font-size: 0.875rem;
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+</style>

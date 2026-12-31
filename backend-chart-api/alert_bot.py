@@ -1,31 +1,35 @@
 """
-alert_bot.py - Telegram alerts (Bitcoin by default, gold with --symbol XAUUSD): new BUY / SELL trades and their exits
-(TP hit, SL hit, or "stop buying / stop selling" early exit).
+alert_bot.py - The Telegram bots: one for Bitcoin, one for gold.
 
-Run forever (checks every 5 minutes):
-    python alert_bot.py --timeframe 1h
+Everything is set in the dashboard (/admin -> Signal bots): token, chat, topic,
+timeframe, language and how many signals a day. Changes work within a minute, without a restart.
 
-Run a single check and exit (good for testing):
-    python alert_bot.py --once
+A bot sends:
+  - new BUY / SELL signals, up to the daily limit (a new day starts at midnight in Cambodia)
+  - the result (TP, SL, early exit) of the signals it sent; these don't count
+  - optional: "what to do now" messages such as "BUY setup forming"; these don't count either
 
-If TELEGRAM_TOKEN / TELEGRAM_CHAT_ID are not set in .env, messages are only
-printed to the screen instead of being sent.
+Run forever:          python alert_bot.py
+Run a single check:   python alert_bot.py --once
 """
 import argparse
 import logging
 import signal
 import threading
 
-import requests
+import pandas as pd
+from psycopg.errors import UndefinedTable
 
-import config
+import bot_store
+from bot_store import Bot, utc
 from db import connect
 import market_service
 from assets import short_name
 import messages
-from config import DEFAULT_SETTINGS, TIMEFRAMES
+from config import CHECK_INTERVAL_SECONDS, DEFAULT_SETTINGS, TIMEFRAMES
 from backtest import run_backtest
-from strategy import SIGNAL_NAMES, BUY, generate_signals, last_closed_candle, market_status
+from learn.telegram import Refused, Telegram, Unknown
+from strategy import generate_signals, last_closed_candle, market_status
 
 logging.basicConfig(
     level=logging.INFO,
@@ -34,38 +38,12 @@ logging.basicConfig(
 )
 log = logging.getLogger("alert_bot")
 
-
-# ---------------------------------------------------------------------------
-# Telegram
-# ---------------------------------------------------------------------------
-def telegram_configured() -> bool:
-    return bool(config.TELEGRAM_TOKEN and config.TELEGRAM_CHAT_ID)
-
-
-def send_telegram(text: str) -> bool:
-    """
-    Send a message to your Telegram chat. Returns True if it worked.
-    Raises an exception with a clear message if Telegram returns an error.
-    """
-    if not telegram_configured():
-        raise RuntimeError("TELEGRAM_TOKEN or TELEGRAM_CHAT_ID missing in .env")
-
-    url = f"https://api.telegram.org/bot{config.TELEGRAM_TOKEN}/sendMessage"
-    response = requests.post(
-        url, data={"chat_id": config.TELEGRAM_CHAT_ID, "text": text}, timeout=15
-    )
-    if response.status_code != 200:
-        # Telegram explains the problem in the "description" field
-        try:
-            detail = response.json().get("description", response.text)
-        except ValueError:
-            detail = response.text
-        raise RuntimeError(f"Telegram error {response.status_code}: {detail}")
-    return True
+FRESH = pd.Timedelta(minutes=30)        # an older signal is not sent any more: the price has moved on
+RESULT_FRESH = pd.Timedelta(days=2)     # the same for results, e.g. after the bot was off for a week
 
 
 # ---------------------------------------------------------------------------
-# Remember which candle was already sent (so restarts don't send duplicates)
+# Last "what to do now" message per market (so it is only sent when it changes)
 # ---------------------------------------------------------------------------
 def load_sent() -> dict:
     with connect() as conn:
@@ -83,135 +61,134 @@ def save_sent(sent: dict) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Message + one check
+# One check of one bot
 # ---------------------------------------------------------------------------
-# Message text lives in messages.py (Khmer and English)
-def format_entry(trade: dict, candle, timeframe: str, name: str) -> str:
-    return messages.entry(trade, candle, timeframe, config.ALERT_LANGUAGE, name)
-
-
-def format_exit(trade, timeframe: str, name: str) -> str:
-    return messages.exit_(trade, timeframe, config.ALERT_LANGUAGE, name)
-
-
-def format_status(status: dict, candle, settings) -> str:
-    return messages.status(status, candle, settings.timeframe, settings, config.ALERT_LANGUAGE)
-
-
-def check_once(settings, status_alerts: bool = True) -> None:
-    """
-    Download data and replay the strategy (same rules as the backtest).
-    Alert when the last CLOSED candle opened a trade or closed one.
-    Also send a short "what to do now" status when it changes
-    (e.g. "NO SIGNAL – WAIT, entry missed" or "BUY SETUP FORMING").
-    """
-    prices = market_service.get_prices(
-        settings.symbol, settings.timeframe, refresh=True, allow_background=False
-    )
+def evaluate(market: str, timeframe: str):
+    """Replays the strategy (same rules as the chart). Returns (settings, result, last closed candle)."""
+    settings = DEFAULT_SETTINGS.with_changes(symbol=market, timeframe=timeframe)
+    prices = market_service.get_prices(market, timeframe, refresh=True, allow_background=False)
     df = generate_signals(prices, settings)
-    result = run_backtest(df, settings)
-    candle = last_closed_candle(df)
-    candle_time = candle.name
-    key = f"{settings.symbol}_{settings.timeframe}"
+    return settings, run_backtest(df, settings), last_closed_candle(df)
 
-    position = "flat"
-    if result.open_trade:
-        position = f"in {SIGNAL_NAMES[result.open_trade['side']]} from {result.open_trade['time']:%m-%d %H:%M}"
-    log.info(
-        "Checked %s %s | last closed %s | close %.2f | trend %s | RSI %.1f | signal %s | %s",
-        settings.symbol, settings.timeframe, candle_time.strftime("%Y-%m-%d %H:%M"),
-        candle["Close"], candle["trend"], candle["rsi"],
-        SIGNAL_NAMES[int(candle["signal"])], position,
-    )
 
-    # Events on the last closed candle: exits first, then a new entry
-    events = []
-    for _, trade in result.trades[result.trades["exit_date"] == candle_time].iterrows():
-        events.append(("exit", format_exit(trade, settings.timeframe, short_name(settings.symbol))))
-    if result.open_trade and result.open_trade["time"] == candle_time:
-        events.append(("entry", format_entry(result.open_trade, candle, settings.timeframe,
-                                             short_name(settings.symbol))))
+def deliver(telegram: Telegram, text: str) -> None:
+    """Sends a message. Unknown = it may have arrived, so it counts as sent (never send twice)."""
+    try:
+        telegram.send(text)
+    except Unknown as exc:
+        log.warning("Not sure if a message arrived: %s", exc)
 
-    sent = load_sent()
 
-    # "What to do now" status. Sent only when it changes, and not on a candle
-    # that already got an entry/exit alert (that message says enough).
+def send_results(bot: Bot, telegram: Telegram, evaluated: dict, now: pd.Timestamp) -> bool:
+    """TP / SL / exit of the signals this bot sent. True when something was sent."""
+    sent = False
+    for timeframe, entry_time in bot_store.open_signals(bot.market):
+        # Signals from before a timeframe change still get their result
+        if timeframe not in evaluated:
+            evaluated[timeframe] = evaluate(bot.market, timeframe)
+        trades = evaluated[timeframe][1].trades
+        for _, trade in trades.iterrows():
+            if utc(trade["date"]) != entry_time:
+                continue
+            if bot.send_exits and now - utc(trade["exit_date"]) < RESULT_FRESH:
+                deliver(telegram, messages.exit_(trade, timeframe, bot.language, short_name(bot.market)))
+                log.info("%s %s: %s result sent", bot.market, timeframe, trade["reason"])
+                sent = True
+            bot_store.close_signal(bot.market, timeframe, entry_time)
+    return sent
+
+
+def send_entry(bot: Bot, telegram: Telegram, result, candle, now: pd.Timestamp) -> bool:
+    """A new signal on the last closed candle, unless today's limit is reached."""
+    trade = result.open_trade
+    if not trade or trade["time"] != candle.name:
+        return False
+    if now - (utc(candle.name) + TIMEFRAMES[bot.timeframe]["candle"]) > FRESH:
+        return False
+    if bot_store.sent_today(bot.market) >= bot.daily_limit:
+        log.info("%s: new signal not sent, today's limit of %s is reached", bot.market, bot.daily_limit)
+        return False
+    if not bot_store.reserve(bot.market, bot.timeframe, candle.name):
+        return False
+    try:
+        deliver(telegram, messages.entry(trade, candle, bot.timeframe, bot.language, short_name(bot.market)))
+    except Refused:
+        bot_store.release(bot.market, bot.timeframe, candle.name)
+        raise
+    log.info("%s %s: signal sent", bot.market, bot.timeframe)
+    return True
+
+
+def send_status(bot: Bot, telegram: Telegram, settings, result, candle, quiet: bool) -> None:
+    """ "What to do now", when it changed. `quiet`: a signal or result was just sent, that says enough."""
     status = market_status(candle, settings, result.open_trade["side"] if result.open_trade else None)
-    status_key = f"{key}_status"
-    if status_alerts and sent.get(status_key) != status["code"]:
-        if not events and status["code"] not in ("HOLD_BUY", "HOLD_SELL"):
-            message = format_status(status, candle, settings)
-            if telegram_configured():
-                send_telegram(message)
-                log.info("Status alert sent: %s", status["title"])
-            else:
-                log.info("Telegram not configured - status would be:\n%s", message)
-        if telegram_configured():
-            sent[status_key] = status["code"]
-            save_sent(sent)
+    key = f"{bot.market}_{bot.timeframe}_status"
+    if load_sent().get(key) == status["code"]:
+        return
+    if not quiet and status["code"] not in ("HOLD_BUY", "HOLD_SELL"):
+        deliver(telegram, messages.status(status, candle, bot.timeframe, settings, bot.language))
+    save_sent({key: status["code"]})
 
-    for kind, message in events:
-        sent_key = f"{key}_{kind}"
-        if sent.get(sent_key) == candle_time.isoformat():
-            log.info("%s alert for %s already sent - skipping", kind, candle_time)
-            continue
-        if not telegram_configured():
-            log.info("Telegram not configured - message would be:\n%s", message)
-            continue
-        send_telegram(message)
-        sent[sent_key] = candle_time.isoformat()
-        save_sent(sent)
-        log.info("%s alert sent to Telegram", kind.capitalize())
+
+def check_bot(bot: Bot, now: pd.Timestamp | None = None) -> None:
+    now = now or pd.Timestamp.now(tz="UTC")
+    telegram = Telegram(bot.token, bot.chat_id, topic_id=bot.topic_id)
+    evaluated = {bot.timeframe: evaluate(bot.market, bot.timeframe)}
+    settings, result, candle = evaluated[bot.timeframe]
+    had_result = send_results(bot, telegram, evaluated, now)
+    had_entry = send_entry(bot, telegram, result, candle, now)
+    if bot.send_status:
+        send_status(bot, telegram, settings, result, candle, quiet=had_result or had_entry)
+
+
+def check_all() -> None:
+    """Every bot that is on. A problem with one never stops the other."""
+    for bot in bot_store.load_bots():
+        error = None
+        if bot.enabled and bot.token and bot.chat_id:
+            try:
+                check_bot(bot)
+            except Refused as exc:          # wrong token or chat: the text has no secrets in it
+                error = str(exc)
+            except Exception as exc:        # network, data, database... log and keep going
+                log.error("%s check failed: %s: %s", bot.market, type(exc).__name__, exc)
+                error = "Could not check the prices. Trying again every minute."
+            if error:
+                log.warning("%s: %s", bot.market, error)
+        bot_store.report(bot.market, error)
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Telegram alert bot")
-    parser.add_argument("--timeframe", default=DEFAULT_SETTINGS.timeframe, choices=list(TIMEFRAMES))
-    parser.add_argument("--symbol", default=DEFAULT_SETTINGS.symbol)
+    parser = argparse.ArgumentParser(description="Telegram signal bots")
     parser.add_argument("--once", action="store_true", help="run one check and exit")
-    parser.add_argument("--no-status", action="store_true",
-                        help="only alert on trades, not on 'wait / setup forming' status changes")
     args = parser.parse_args()
-
-    settings = DEFAULT_SETTINGS.with_changes(symbol=args.symbol, timeframe=args.timeframe)
-
-    # Check every minute (or once per candle if candles are even shorter)
-    candle_seconds = TIMEFRAMES[settings.timeframe]["candle"].total_seconds()
-    wait_seconds = int(min(config.CHECK_INTERVAL_SECONDS, candle_seconds))
-
-    log.info("Starting alert bot: %s %s, checking every %ss (Telegram %s)",
-             settings.symbol, settings.timeframe, wait_seconds,
-             "ON" if telegram_configured() else "OFF - no token in .env")
-
-    if telegram_configured():
-        try:
-            send_telegram(messages.started(settings.timeframe, config.ALERT_LANGUAGE,
-                                           short_name(settings.symbol)))
-        except Exception as exc:
-            log.error("Could not send start message: %s", exc)
 
     stop_event = threading.Event()
 
     def _stop(signum, _frame):
-        log.info("Received signal %s, stopping alert bot...", signum)
+        log.info("Received signal %s, stopping...", signum)
         stop_event.set()
 
     signal.signal(signal.SIGTERM, _stop)
     signal.signal(signal.SIGINT, _stop)
 
+    log.info("Signal bots started, checking every %s s. Settings: /admin -> Signal bots", CHECK_INTERVAL_SECONDS)
+    imported = False
     while not stop_event.is_set():
         try:
-            check_once(settings, status_alerts=not args.no_status)
-        except Exception as exc:   # network, data, Telegram... log and keep going
+            if not imported:
+                if bot_store.import_env_bot():
+                    log.info("Copied the bot from .env to the dashboard")
+                imported = True
+            check_all()
+        except UndefinedTable:
+            log.info("Waiting for Laravel to create the settings table")
+        except Exception as exc:
             log.error("Check failed: %s: %s", type(exc).__name__, exc)
-
         if args.once:
             break
-        stop_event.wait(wait_seconds)
+        stop_event.wait(CHECK_INTERVAL_SECONDS)
 
 
 if __name__ == "__main__":
-    try:
-        main()
-    except KeyboardInterrupt:
-        log.info("Stopped by user")
+    main()

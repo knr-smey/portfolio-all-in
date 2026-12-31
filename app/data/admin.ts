@@ -1,6 +1,6 @@
 // Menu and text for the dashboard (/admin).
 
-export const adminSections = ['overview', 'profile', 'experience', 'education', 'skills', 'technology', 'projects', 'posts', 'tools', 'site', 'pages', 'media'] as const
+export const adminSections = ['overview', 'profile', 'experience', 'education', 'skills', 'technology', 'projects', 'posts', 'tools', 'bots', 'site', 'pages', 'media'] as const
 export type AdminSection = (typeof adminSections)[number]
 
 export const adminText = {
@@ -14,6 +14,7 @@ export const adminText = {
     projects: { title: 'Projects', intro: 'Edit case studies, covers and screenshots.' },
     posts: { title: 'Share posts', intro: 'Publish roadmaps, tips and news. Newest dates appear first.' },
     tools: { title: 'Tools', intro: 'Edit registered tools and their interface text.' },
+    bots: { title: 'Signal bots', intro: 'Telegram bots that send the chart’s BUY and SELL signals, one for Bitcoin and one for gold.' },
     site: { title: 'Site settings', intro: 'Manage branding, navigation and default sharing images.' },
     pages: { title: 'Page text', intro: 'Edit headings, buttons and other text by page.' },
     media: { title: 'Media library', intro: 'Upload and reuse images and CV files across the site.' },
@@ -81,6 +82,42 @@ export const adminText = {
   overview: {
     first: (title: string) => `First: ${title}`,
     edit: 'Edit',
+  },
+  bots: {
+    names: { BTCUSD: 'Bitcoin', XAUUSD: 'Gold' },
+    status: {
+      off: 'Off',
+      on: (sent: number, limit: number) => `On · ${sent} of ${limit} signals sent today`,
+      notRunning: 'On, but the bot service is not running. Run ./server.sh start on the server.',
+      problem: (error: string) => `Problem: ${error}`,
+    },
+    enabled: 'Send signals to Telegram',
+    token: 'Bot token',
+    tokenPlaceholder: 'e.g. 123456789:AAExampleToken',
+    tokenSaved: (end: string) => `Saved, ends in ${end}. Leave empty to keep it.`,
+    tokenHelp: 'In Telegram, open @BotFather and send /newbot. It gives you the token.',
+    chatId: 'Send to (chat ID or @channel)',
+    chatPlaceholder: 'e.g. -1001234567890 or @mychannel',
+    chatHelp: 'Add the bot to your channel or group as an admin first.',
+    topicId: 'Topic number (optional)',
+    topicPlaceholder: 'e.g. 42',
+    topicHelp: 'Only for a group with topics. Copy the link of a message in the topic: in t.me/c/1234567890/42/100 the topic is 42.',
+    dailyLimit: 'Signals a day',
+    dailyHelp: 'Only new BUY and SELL signals count. Starts again at midnight, Cambodia time.',
+    timeframe: 'Timeframe',
+    timeframes: { '5m': '5 minutes', '15m': '15 minutes', '30m': '30 minutes', '1h': '1 hour', '4h': '4 hours', '1d': '1 day' },
+    timeframeHelp: 'Short timeframes give more signals, but more false ones.',
+    language: 'Language',
+    languages: { km: 'ខ្មែរ', en: 'English' },
+    sendExits: 'Also send the result (take profit, stop loss, early exit)',
+    sendStatus: 'Also send “what to do now” messages, e.g. “BUY setup forming”',
+    test: 'Send a test message',
+    testing: 'Sending…',
+    tested: 'Test sent. Check Telegram.',
+    testFirst: 'Save first, then you can send a test message.',
+    saved: 'Saved. The bot uses it within a minute.',
+    loadError: 'Could not load the bots.',
+    retry: 'Try again',
   },
   viewSite: 'View site',
   logOut: 'Log out',

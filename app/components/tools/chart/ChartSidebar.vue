@@ -4,8 +4,8 @@ import type { ChartView } from '~/data/tools/chart'
 import { site } from '~/data/site'
 import { chartText as text } from '~/data/tools/chart'
 
-// Trade Learn has its own pages, and no live price status
-const props = defineProps<{ view: ChartView | 'learn'; status?: { label: string; color: string } }>()
+// Trade Learn has its own pages
+const props = defineProps<{ view: ChartView | 'learn' }>()
 
 const route = useRoute()
 const linkTo = (view: ChartView) => ({
@@ -56,12 +56,6 @@ function leave(e: MouseEvent, path: string) {
       </NuxtLink>
       <NuxtLink to="/tools" class="item item--back" @click="leave($event, '/tools')"><ChartViewIcon name="back" />{{ text.back }}</NuxtLink>
     </nav>
-
-    <div class="foot">
-      <p v-if="status" :class="status.color"><span class="dot" aria-hidden="true" />{{ status.label }}</p>
-      <p>{{ text.sources }}</p>
-      <p class="is-warm">{{ text.shortDisclaimer }}</p>
-    </div>
   </div>
 </template>
 
@@ -134,24 +128,6 @@ small {
   margin-top: auto;
 }
 
-.foot {
-  display: grid;
-  gap: 4px;
-  padding: 14px 16px;
-  border-top: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 0.75rem;
-}
-
-.dot {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-right: 8px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
 @media (max-width: 767px) {
   .sidebar {
     width: 100%;
@@ -160,8 +136,7 @@ small {
     padding-bottom: env(safe-area-inset-bottom);
   }
 
-  .brand,
-  .foot {
+  .brand {
     display: none;
   }
 

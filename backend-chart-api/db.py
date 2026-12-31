@@ -46,6 +46,14 @@ CREATE TABLE IF NOT EXISTS sent_alerts (
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS bot_signals (
+    market     TEXT NOT NULL,
+    timeframe  TEXT NOT NULL,
+    entry_time TIMESTAMPTZ NOT NULL,
+    sent_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    closed_at  TIMESTAMPTZ,
+    PRIMARY KEY (market, timeframe, entry_time)
+);
 """
 
 _pool: ConnectionPool | None = None

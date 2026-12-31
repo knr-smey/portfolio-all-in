@@ -12,6 +12,8 @@ const view = computed<ChartView>(() => {
   const asked = String(route.query.view ?? '')
   return asked in text.views ? (asked as ChartView) : 'chart'
 })
+// Also true in the ready-made page, before the browser has asked for anything
+const waiting = computed(() => !data.value && (loading.value || !failed.value))
 const market = computed(() => markets.find((m) => m.symbol === symbol.value)!)
 
 const status = computed(() => {
@@ -35,11 +37,11 @@ function openTimeframe(value: string) {
 
 <template>
   <div class="chart-tool">
-    <ChartSidebar :view="view" :status="status" />
+    <ChartSidebar :view="view" />
 
     <div class="main">
       <header class="top">
-        <ChartQuote :data="data" :price="price" :status="status" />
+        <ChartQuote :data="data" :price="price" :status="status" :loading="waiting" />
         <ChartToolbar v-model:symbol="symbol" v-model:timeframe="timeframe" />
       </header>
 
@@ -52,14 +54,10 @@ function openTimeframe(value: string) {
         <h1 :class="view === 'chart' ? 'visually-hidden' : 'view__title'">{{ text.views[view] }}</h1>
 
         <template v-if="view === 'chart'">
-          <PriceChart :data="data" :bar="bar" :loading="loading" :label="text.chartLabel(market.label)" />
+          <PriceChart :data="data" :bar="bar" :loading="loading || waiting" :label="text.chartLabel(market.label)" />
           <aside class="side" :aria-label="text.sideLabel">
             <ChartSignal v-if="data" :data="data" :price="price" :units-per-lot="market.unitsPerLot" />
-            <p class="disclaimer">{{ text.disclaimer }}</p>
-            <!-- Required by the chart library's licence: keep it while the logo is hidden -->
-            <p class="credit">
-              {{ text.credit.before }} <a :href="text.credit.url" target="_blank" rel="noopener noreferrer">{{ text.credit.name }}</a>. {{ text.credit.copyright }}
-            </p>
+            <ChartSignalSkeleton v-else-if="waiting" />
           </aside>
         </template>
         <ChartAnalysis
@@ -76,6 +74,10 @@ function openTimeframe(value: string) {
         <ChartRules v-else />
 
         <p v-if="view !== 'chart'" class="disclaimer">{{ text.disclaimer }}</p>
+        <!-- Required by the chart library's licence: keep it while the logo is hidden -->
+        <p v-if="view === 'rules'" class="credit">
+          {{ text.credit.before }} <a :href="text.credit.url" target="_blank" rel="noopener noreferrer">{{ text.credit.name }}</a>. {{ text.credit.copyright }}
+        </p>
       </main>
     </div>
   </div>
@@ -164,12 +166,7 @@ function openTimeframe(value: string) {
   font-size: 0.8rem;
 }
 
-.side .disclaimer {
-  padding: 16px 20px;
-}
-
 .credit {
-  padding: 0 20px 16px;
   color: var(--muted);
   font-size: 0.75rem;
 }

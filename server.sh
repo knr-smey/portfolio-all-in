@@ -63,9 +63,7 @@ compose() {
   if [ -n "$(setting DOMAIN)" ]; then
     if [ "$(setting WEB_SERVER)" = "nginx" ]; then files+=(-f docker-compose.nginx.yml); else files+=(-f docker-compose.prod.yml); fi
   fi
-  # The Telegram alerts only run once your bot is set up
-  [ -z "$(setting TELEGRAM_TOKEN)" ] || files+=(--profile alerts)
-  # The same for Trade Learn's paper-trading bot
+  # Trade Learn's paper-trading bot only runs once it is set up
   [ -z "$(setting LEARN_TELEGRAM_TOKEN)" ] || files+=(--profile learn)
   "${DOCKER[@]}" compose "${files[@]}" "$@"
 }

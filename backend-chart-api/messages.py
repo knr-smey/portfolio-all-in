@@ -1,9 +1,7 @@
 """
 messages.py - The text of every Telegram alert, in Khmer ("km") and English ("en").
 
-Choose the language in your .env file:
-    ALERT_LANGUAGE=km     (Khmer)
-    ALERT_LANGUAGE=en     (English)
+The language is chosen per bot in the dashboard (/admin -> Signal bots).
 
 To change a sentence, just edit the text below. Trading words (BUY, SELL, SL,
 TP, EMA, RSI) are kept in English in brackets because brokers and TradingView

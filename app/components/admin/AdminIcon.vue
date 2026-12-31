@@ -6,6 +6,7 @@ const paths = {
   profile: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 20c1-4 4-5.500 8-5.500s7 1.500 8 5.500',
   technology: 'M4 4h16v13H4zM8 21h8M12 17v4',
   tools: 'M3 8h18v12H3zM8 8V4h8v4M3 13h18M12 11v4',
+  bots: 'M21 4 3 11l6 2.500L11.500 20 21 4ZM9 13.500 21 4',
   pages: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h4',
   media: 'M3 4h18v16H3zM3 17l5-6 4 4 3-3 6 6M15 8h1',
   skills: 'm8 7-5 5 5 5M16 7l5 5-5 5',

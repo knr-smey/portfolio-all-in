@@ -19,3 +19,9 @@ export const newYear = {
   done: 'Happy New Year',
   doneNote: 'Thanks for stopping by. Wishing you a good year ahead.',
 }
+
+/** Remembers, for this browser tab, that the visitor opened the curtain */
+export const curtainSeenKey = 'new-year-curtain-seen'
+
+/** Runs before the first paint: an opened (or outdated) curtain must not flash on every refresh */
+export const curtainInitScript = `try{if(sessionStorage.getItem('${curtainSeenKey}')==='1'||Date.now()>=new Date('${newYear.showUntil}').getTime())document.documentElement.dataset.curtain='seen'}catch(e){}`

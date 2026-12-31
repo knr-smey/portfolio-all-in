@@ -1,0 +1,51 @@
+// Settings of the chart's Telegram bots: shape and checks for the dashboard.
+// Laravel checks again with the same rules (backend-laravel/app/Http/Requests/SignalBotRequest.php).
+
+export const BOT_TIMEFRAMES = ['5m', '15m', '30m', '1h', '4h', '1d'] as const
+export const BOT_MAX_SIGNALS = 20
+
+export interface SignalBotSettings {
+  enabled: boolean
+  /** Always empty when it comes from the server. Empty when saving = keep the saved one. */
+  token: string
+  chatId: string
+  /** Topic of a group, empty = none */
+  topicId: string
+  timeframe: (typeof BOT_TIMEFRAMES)[number]
+  language: 'km' | 'en'
+  /** New signals a day; results and status messages don't count */
+  dailyLimit: number
+  sendExits: boolean
+  sendStatus: boolean
+}
+
+export interface SignalBot extends Omit<SignalBotSettings, 'token'> {
+  market: 'BTCUSD' | 'XAUUSD'
+  /** Last 4 characters of the saved token, or null */
+  tokenEnd: string | null
+  sentToday: number
+  /** The bot service looked at these settings in the last 5 minutes */
+  running: boolean
+  error: string | null
+}
+
+export type SignalBotErrors = Partial<Record<keyof SignalBotSettings, string>>
+
+export const botSettings = (bot: SignalBot): SignalBotSettings => ({
+  enabled: bot.enabled, token: '', chatId: bot.chatId, topicId: bot.topicId, timeframe: bot.timeframe, language: bot.language,
+  dailyLimit: bot.dailyLimit, sendExits: bot.sendExits, sendStatus: bot.sendStatus,
+})
+
+export function validateSignalBot(settings: SignalBotSettings, hasToken: boolean): SignalBotErrors {
+  const errors: SignalBotErrors = {}
+  if (settings.token && !/^\d{6,12}:[\w-]{30,60}$/.test(settings.token)) errors.token = 'This doesn’t look like a bot token. Copy it again from @BotFather.'
+  if (settings.chatId && !/^(-?\d{4,20}|@\w{5,32})$/.test(settings.chatId)) errors.chatId = 'Use a number like -1001234567890, or a name like @mychannel.'
+  // 1 is the General topic: Telegram only accepts that one without a number
+  if (settings.topicId && !/^([2-9]|[1-9]\d{1,8})$/.test(settings.topicId)) errors.topicId = 'Use the topic’s number, like 42. For the General topic, leave this empty.'
+  if (!Number.isInteger(settings.dailyLimit) || settings.dailyLimit < 1 || settings.dailyLimit > BOT_MAX_SIGNALS) {
+    errors.dailyLimit = `Choose a number from 1 to ${BOT_MAX_SIGNALS}.`
+  }
+  if (settings.enabled && !settings.token && !hasToken) errors.token = 'Add the bot token before you turn this on.'
+  if (settings.enabled && !settings.chatId) errors.chatId = 'Add the chat before you turn this on.'
+  return errors
+}
