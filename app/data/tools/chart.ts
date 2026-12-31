@@ -129,6 +129,7 @@ export const chartText = {
     none: 'No finished trades in this data.',
   },
 
+  learnLink: 'New to trading? Start with Trade Learn',
   rulesTitle: 'The rules',
   rules: [
     { title: 'Trend', body: 'UP when the price is above EMA 200 and EMA 50 is above EMA 200. DOWN is the opposite.' },

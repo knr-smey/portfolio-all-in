@@ -147,6 +147,10 @@ npm run api:stop   # stop it
 | `backend-tool-api/remove_bg.py` | Background remover, `POST /remove-bg` (ISNet AI model on the CPU, needs about 1.5 GB of free memory) |
 | `backend-tool-api/video_dl.py` | Video downloader, `/video/...` (yt-dlp + ffmpeg) |
 
+## Trade Learn (`/tools/trade-learn`)
+
+Lessons, calculator, results and a paper-trading bot. It has its own guide: [trade-learn.md](trade-learn.md).
+
 ## Chart (`/tools/chart`)
 
 Live Bitcoin and gold charts, moved here from the S_vipheas project. `backend-chart-api/` runs as three Docker services. They keep their data in the site's PostgreSQL, in its own `chart` schema:

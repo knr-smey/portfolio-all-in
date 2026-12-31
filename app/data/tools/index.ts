@@ -1,7 +1,7 @@
 // The tools list: one entry per tool page (/tools/<slug>). Add a tool here, then register its
-// component in app/pages/tools/[slug].vue.
+// component in app/pages/tools/[slug].vue. The chart and Trade Learn have their own pages instead.
 
-export type ToolIconName = 'removebg' | 'video' | 'subtitle' | 'chart'
+export type ToolIconName = 'removebg' | 'video' | 'subtitle' | 'chart' | 'learn'
 
 export interface Tool {
   image?: string
@@ -36,6 +36,12 @@ export const tools: Tool[] = [
     name: 'Chart',
     description: 'Live Bitcoin and gold charts with buy and sell signals, key levels and a backtest. For learning only.',
     icon: 'chart',
+  },
+  {
+    slug: 'trade-learn',
+    name: 'Trade Learn',
+    description: 'Learn trading in simple English: short lessons, quizzes, a position size calculator and an honest strategy test with fake money.',
+    icon: 'learn',
   },
 ]
 

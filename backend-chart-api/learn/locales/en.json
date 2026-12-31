@@ -1,0 +1,20 @@
+{
+  "openTitle": "🟢 PAPER TRADE · OPENED",
+  "closeTitle": { "target": "✅ PAPER TRADE · CLOSED (target)", "stop": "❌ PAPER TRADE · CLOSED (stop)" },
+  "market": "Market",
+  "timeframe": "Timeframe",
+  "entry": "Entry",
+  "stop": "Stop",
+  "target": "Target",
+  "exit": "Exit",
+  "reason": "Reason",
+  "result": "Result",
+  "resultOpen": "Open, no result yet",
+  "afterCosts": "after costs",
+  "outcome": { "target": "Price reached the target", "stop": "Price reached the stop" },
+  "candle": "Candle",
+  "late": "Sent late: the bot was offline.",
+  "test": "TEST: your Trade Learn bot is connected. This is not a signal.",
+  "replay": "SAMPLE: replay of old prices, not a live signal.",
+  "warning": "Education only. You can lose money."
+}

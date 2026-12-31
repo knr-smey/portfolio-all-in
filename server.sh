@@ -65,6 +65,8 @@ compose() {
   fi
   # The Telegram alerts only run once your bot is set up
   [ -z "$(setting TELEGRAM_TOKEN)" ] || files+=(--profile alerts)
+  # The same for Trade Learn's paper-trading bot
+  [ -z "$(setting LEARN_TELEGRAM_TOKEN)" ] || files+=(--profile learn)
   "${DOCKER[@]}" compose "${files[@]}" "$@"
 }
 

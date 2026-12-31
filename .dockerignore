@@ -17,7 +17,11 @@ logs
 .env.*
 !.env.example
 backend-tool-api/
-backend-chart-api/
+backend-chart-api/*
+# The website reads the market list from here
+!backend-chart-api/learn
+backend-chart-api/learn/*
+!backend-chart-api/learn/markets.json
 backend-laravel/
 docs/
 

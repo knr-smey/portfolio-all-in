@@ -9,6 +9,7 @@ import threading
 from psycopg_pool import ConnectionPool
 
 import config
+from learn.store import TABLES as LEARN_TABLES
 
 # cache and inflight are UNLOGGED: rewritten all the time and easy to download again,
 # so PostgreSQL may skip the crash-safety work (they are emptied after a crash).
@@ -64,6 +65,7 @@ def _open(url: str, schema: str) -> ConnectionPool:
             conn.execute("SELECT pg_advisory_xact_lock(hashtext('chart tables'))")
             conn.execute(f'CREATE SCHEMA IF NOT EXISTS "{schema}"')
             conn.execute(_TABLES)
+            conn.execute(LEARN_TABLES)
     except Exception:
         pool.close()
         raise

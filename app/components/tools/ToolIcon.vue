@@ -21,6 +21,9 @@ defineProps<{ name: ToolIconName }>()
       <rect x="4.5" y="7" width="5" height="9" rx="1.2" />
       <rect x="14.5" y="6" width="5" height="8" rx="1.2" />
     </template>
+    <template v-else-if="name === 'learn'">
+      <path d="M12 7c-2-1.6-4.700-2.200-8-2v13c3.300-.2 6 .4 8 2 2-1.600 4.700-2.200 8-2V5c-3.300-.2-6 .4-8 2zM12 7v13" />
+    </template>
     <template v-else>
       <rect x="3" y="4" width="18" height="13" rx="3" />
       <path d="m10.5 8 4 2.5-4 2.5zM12 19v2M9 20l3 1.5 3-1.5" />

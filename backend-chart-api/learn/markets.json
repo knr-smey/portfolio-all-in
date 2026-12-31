@@ -1,0 +1,48 @@
+[
+  {
+    "id": "btc-usdt",
+    "enabled": true,
+    "name": "Bitcoin",
+    "symbol": "BTC/USDT",
+    "currency": "USDT",
+    "unit": "BTC",
+    "dataSource": { "adapter": "binance_vision", "symbol": "BTCUSDT", "credit": "Binance Vision", "creditUrl": "https://data.binance.vision/", "licence": "CC BY-NC-SA 4.0", "licenceUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/" },
+    "tradingHours": { "type": "always" },
+    "timeframe": "4h",
+    "priceDecimals": 2,
+    "contractSize": 1,
+    "quantityStep": 0.00001,
+    "minimumOrder": 5,
+    "feePercent": 0.1,
+    "spread": 0.01,
+    "slippagePercent": 0.05,
+    "overnightCostPercent": 0,
+    "strategy": { "name": "ema_cross", "fast": 20, "slow": 50, "atrPeriod": 14, "stopAtr": 2, "targetStops": 2 }
+  },
+  {
+    "id": "xau-usd",
+    "enabled": false,
+    "name": "Gold",
+    "symbol": "XAU/USD",
+    "currency": "USD",
+    "unit": "lot",
+    "dataSource": null,
+    "tradingHours": {
+      "type": "weekly",
+      "timezone": "America/New_York",
+      "opens": { "day": "sun", "time": "18:00" },
+      "closes": { "day": "fri", "time": "17:00" },
+      "dailyBreak": { "from": "17:00", "to": "18:00" }
+    },
+    "timeframe": "4h",
+    "priceDecimals": 2,
+    "contractSize": 100,
+    "quantityStep": 0.01,
+    "minimumOrder": null,
+    "feePercent": null,
+    "spread": null,
+    "slippagePercent": null,
+    "overnightCostPercent": null,
+    "strategy": null
+  }
+]

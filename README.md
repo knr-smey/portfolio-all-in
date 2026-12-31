@@ -10,6 +10,7 @@ The personal portfolio of Rak Smey, a designer and creative developer in Phnom P
   - **Video downloader**: saves videos or audio from TikTok, YouTube and Facebook.
   - **Subtitle generator** (preview): the editor for timed subtitles in Khmer and other languages. It shows sample captions for now.
   - **Chart**: live Bitcoin and gold charts with signals and a backtest. For learning only.
+  - **Trade Learn**: trading lessons with quizzes, a position size calculator, and a strategy test with fake money. See the [Trade Learn guide](docs/trade-learn.md).
 - **Share**: roadmaps, tips and news.
 - **Dashboard**: a private page to edit experience and education.
 - Works on phones, with dark and light themes.
@@ -54,7 +55,7 @@ Then open http://localhost:3000.
 | `app/` | Website (Vue) |
 | `backend-laravel/` | Site API |
 | `backend-tool-api/` | Tools API |
-| `backend-chart-api/` | Chart API, live prices, Telegram alerts |
+| `backend-chart-api/` | Chart API, live prices, Telegram alerts, Trade Learn's paper-trading bot (`learn/`) |
 | `caddy/`, `nginx/` | Web server settings |
 
 Deploying to a server, HTTPS, tests and settings are in the [setup guide](docs/setup.md).

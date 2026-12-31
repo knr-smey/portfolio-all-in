@@ -5,6 +5,7 @@ import { projects } from './app/data/projects'
 import { posts } from './app/data/share'
 import { site } from './app/data/site'
 import { tools } from './app/data/tools'
+import { lessons } from './app/data/tools/trade-learn/en/lessons'
 import { themeInitScript } from './app/utils/themeInit'
 import { version } from './package.json'
 
@@ -67,6 +68,7 @@ export default defineNuxtConfig({
     urls: [
       ...projects.map((p) => `/work/${p.slug}`),
       ...tools.map((t) => `/tools/${t.slug}`),
+      ...lessons.map((l) => `/tools/trade-learn/lessons/${l.slug}`),
       ...posts.map((p) => `/share/${p.slug}`),
     ],
   },

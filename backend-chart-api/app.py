@@ -6,6 +6,7 @@ Routes (all read-only, no login: the page is public):
   - "/api/chart/data"      candles, indicators, signal and backtest
   - "/api/chart/analysis"  ratings, key levels, statistics, related markets
   - "/api/chart/live"      newest price
+  - "/api/chart/learn/results"  Trade Learn's paper trades (learn/api.py)
 
 The web server (caddy/site.caddy) sends /api/chart/... here. Only the known
 markets and timeframes are accepted, so visitors can't fill the cache or make
@@ -24,6 +25,7 @@ from assets import ASSETS
 from cache import get_cache
 from config import DEFAULT_SETTINGS, TIMEFRAMES
 from data import DataError
+from learn.api import router as learn_router
 import market_service
 
 log = logging.getLogger("app")
@@ -92,6 +94,7 @@ def create_app() -> FastAPI:
             return JSONResponse({"status": "error"}, status_code=503)
 
     api.include_router(router)
+    api.include_router(learn_router)
     return api
 
 

@@ -33,6 +33,10 @@ The site shows my work and offers free tools that visitors can use and share.
   Its data is in the same PostgreSQL, in the `chart` schema (backend-chart-api/db.py).
   The browser reaches it as /api/chart/... (caddy/site.caddy).
 
+- Trade Learn (/tools/trade-learn) teaches trading with fake money: text in app/data/tools/trade-learn/en/, bot in
+  backend-chart-api/learn/. Both read backend-chart-api/learn/markets.json. Guide: docs/trade-learn.md.
+  Never edit or delete saved signals, never promise profit. After changing costs or rules, run the backtest again.
+
 ## Design tokens
 - Warm neutrals with one orange accent. Dark / light values:
 - Background #1f1e1d / #faf9f5, surface #282725 / #ffffff, surface-2 #2b2a27 / #f0eee6, line #403e3a / #dedbd0

@@ -23,6 +23,7 @@ jobs:
           node-version: 22 # same as Dockerfile
           cache: npm
       - run: npm ci
+      - run: npm test
       - run: npx nuxt typecheck
       - run: npm run build
 
@@ -93,11 +94,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: bash -n server.sh
-      - run: docker compose --profile alerts config --quiet
-      - run: docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile alerts config --quiet
+      - run: docker compose --profile alerts --profile learn config --quiet
+      - run: docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile alerts --profile learn config --quiet
         env:
           DOMAIN: example.com
-      - run: docker compose -f docker-compose.yml -f docker-compose.nginx.yml --profile alerts config --quiet
+      - run: docker compose -f docker-compose.yml -f docker-compose.nginx.yml --profile alerts --profile learn config --quiet
         env:
           DOMAIN: example.com
 

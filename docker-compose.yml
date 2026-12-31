@@ -1,4 +1,4 @@
-# The chart page's backend: one image, three services
+# The backend of the chart and Trade Learn: one image, four services
 x-chart: &chart
   build:
     context: ./backend-chart-api
@@ -135,6 +135,16 @@ services:
       TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
       ALERT_LANGUAGE: ${ALERT_LANGUAGE:-km}
       ALERT_TIMEFRAME: ${ALERT_TIMEFRAME:-1h}
+
+  # Trade Learn's paper-trading bot (fake money). ./server.sh starts it when LEARN_TELEGRAM_TOKEN is set in .env
+  learn-bot:
+    <<: *chart
+    profiles: [learn]
+    command: ["python", "-m", "learn.bot"]
+    environment:
+      NUXT_DATABASE_URL: *database
+      LEARN_TELEGRAM_TOKEN: ${LEARN_TELEGRAM_TOKEN:-}
+      LEARN_TELEGRAM_CHAT_ID: ${LEARN_TELEGRAM_CHAT_ID:-}
 
 volumes:
   postgres_data:

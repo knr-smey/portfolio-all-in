@@ -8,6 +8,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir --retries 5 --timeout 60 -r requirements.txt
 COPY *.py ./
+COPY learn/ ./learn/
 
 # Runs without admin rights
 RUN useradd -r -s /usr/sbin/nologin appuser
