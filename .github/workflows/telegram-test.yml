@@ -1,0 +1,34 @@
+# Sends one test message to Telegram, to check the two secrets. It never deploys and never touches the server.
+# Runs when this file changes on the trade-learn branch, or with the "Run workflow" button (once it is on main).
+name: Telegram test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [trade-learn]
+    paths: [.github/workflows/telegram-test.yml]
+
+permissions: {}
+
+jobs:
+  test:
+    name: Send a test message
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          TOKEN: ${{ secrets.DEPLOY_TELEGRAM_TOKEN }}
+          CHAT: ${{ secrets.TEL_DEPLOY_CHAT_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          [ -n "$TOKEN" ] || { echo "::error::The secret DEPLOY_TELEGRAM_TOKEN is missing or empty."; exit 1; }
+          [ -n "$CHAT" ] || { echo "::error::The secret TEL_DEPLOY_CHAT_ID is missing or empty."; exit 1; }
+          text="🧪 TEST: deploy messages work. Nothing was deployed."$'\n'"$RUN_URL"
+          answer="$(curl -sS --max-time 20 "https://api.telegram.org/bot$TOKEN/sendMessage" \
+            --data-urlencode "chat_id=$CHAT" --data-urlencode "text=$text")" || { echo "::error::Telegram could not be reached."; exit 1; }
+          if [ "$(jq -r .ok <<<"$answer")" = true ]; then
+            echo "Sent. Look in Telegram."
+          else
+            echo "::error::Telegram refused the message: $(jq -r .description <<<"$answer")"
+            exit 1
+          fi
