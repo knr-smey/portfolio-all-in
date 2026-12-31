@@ -50,6 +50,12 @@ export const chartText = {
   showTrades: 'Show trades',
   timezone: (tz: string) => `${tz} time`,
   disclaimer: 'For learning only, not financial advice. The signals come from a simple set of rules and are often wrong. Prices can be late or incorrect.',
+  credit: {
+    before: 'Chart by',
+    name: 'TradingView Lightweight Charts™',
+    url: 'https://www.tradingview.com/',
+    copyright: 'Copyright © 2025 TradingView, Inc.',
+  },
   error: 'Market data isn’t available right now. Trying again soon.',
   retry: 'Try again',
 

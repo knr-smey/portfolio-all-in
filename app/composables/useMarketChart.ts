@@ -37,7 +37,7 @@ export function useMarketChart() {
 
   // Kept in the link, so a shared link opens the same chart
   const symbol = ref(markets.find((m) => m.symbol === route.query.market)?.symbol ?? 'BTCUSD')
-  const timeframe = ref(timeframes.find((t) => t.value === route.query.timeframe)?.value ?? '1h')
+  const timeframe = ref(timeframes.find((t) => t.value === route.query.timeframe)?.value ?? '1m')
 
   const data = shallowRef<ChartData | null>(null)
   const bar = shallowRef<Candle | null>(null) // the newest candle, moved by the live price

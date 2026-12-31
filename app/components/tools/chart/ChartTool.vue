@@ -56,6 +56,10 @@ function openTimeframe(value: string) {
           <aside class="side" :aria-label="text.sideLabel">
             <ChartSignal v-if="data" :data="data" :price="price" :units-per-lot="market.unitsPerLot" />
             <p class="disclaimer">{{ text.disclaimer }}</p>
+            <!-- Required by the chart library's licence: keep it while the logo is hidden -->
+            <p class="credit">
+              {{ text.credit.before }} <a :href="text.credit.url" target="_blank" rel="noopener noreferrer">{{ text.credit.name }}</a>. {{ text.credit.copyright }}
+            </p>
           </aside>
         </template>
         <ChartAnalysis
@@ -162,6 +166,12 @@ function openTimeframe(value: string) {
 
 .side .disclaimer {
   padding: 16px 20px;
+}
+
+.credit {
+  padding: 0 20px 16px;
+  color: var(--muted);
+  font-size: 0.75rem;
 }
 
 @media (max-width: 1023px) {

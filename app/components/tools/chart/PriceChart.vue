@@ -94,7 +94,8 @@ onMounted(async () => {
 
   const options = {
     autoSize: true,
-    layout: { fontFamily: 'Manrope, system-ui, sans-serif', fontSize: 11 },
+    // No logo on the chart: the credit the library's licence asks for is in the side panel (ChartTool.vue)
+    layout: { fontFamily: 'Manrope, system-ui, sans-serif', fontSize: 11, attributionLogo: false },
     rightPriceScale: { minimumWidth: 68 },
     timeScale: { timeVisible: true, secondsVisible: false },
     crosshair: { mode: CrosshairMode.Normal },
@@ -105,11 +106,9 @@ onMounted(async () => {
   // Sized from the start: the zoom set below is wrong on a chart that is still 0 pixels wide
   const sizeOf = (box: HTMLElement) => ({ width: box.clientWidth, height: box.clientHeight })
   priceChart = createChart(priceBox.value, { ...options, ...sizeOf(priceBox.value) })
-  // The TradingView credit (required by the library's licence) is on the price chart
   rsiChart = createChart(rsiBox.value, {
     ...options,
     ...sizeOf(rsiBox.value),
-    layout: { ...options.layout, attributionLogo: false },
     timeScale: { visible: false },
   })
   series = {
