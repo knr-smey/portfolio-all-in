@@ -84,15 +84,18 @@ If a check fails, the live site stays as it is. The deploy is skipped until you 
 
 After every deploy to the VPS, GitHub can send you a Telegram message: ✅ live, ❌ failed (with the name of the failed check), or ⚠️ stopped.
 
-1. Make a bot with **@BotFather** (`/newbot`), or use one you already have. Open a chat with it and press **Start**.
-2. Get your chat id. Write any message to the bot, then open `https://api.telegram.org/bot<TOKEN>/getUpdates` in a private browser window. The id is the number after `"chat":{"id":`. If the chart alerts already work, it is the same number as `TELEGRAM_CHAT_ID` in `.env`.
-3. On GitHub: **Settings → Secrets and variables → Actions → Secrets → New repository secret**. Add `DEPLOY_TELEGRAM_TOKEN` and `TEL_DEPLOY_CHAT_ID`.
+The messages go to one topic of a Telegram group, and nowhere else.
 
-To use a group, add your bot to the group first; its id starts with `-100`. If the group has topics, also add the secret `TEL_DEPLOY_TOPIC_ID`: copy the link of a message in that topic, `https://t.me/c/<group>/<topic>/<message>`, and use the middle number. Without it, messages go to General.
+1. Make a bot with **@BotFather** (`/newbot`), or use one you already have, and add it to the group.
+2. In the topic, copy the link of any message: `https://t.me/c/<group>/<topic>/<message>`.
+3. On GitHub: **Settings → Secrets and variables → Actions → Secrets → New repository secret**. Add:
+   - `DEPLOY_TELEGRAM_TOKEN`: the token from BotFather
+   - `TEL_DEPLOY_CHAT_ID`: `-100` followed by the group number
+   - `TEL_DEPLOY_TOPIC_ID`: the topic number (the middle one)
 
 To check the secrets without a deploy: **Actions → Telegram test → Run workflow**.
 
-Without these secrets, no message is sent and the deploy works as before. Use your own chat, not the Trade Learn channel.
+If one of these secrets is missing, no message is sent and the deploy works as before. Use your own chat, not the Trade Learn channel.
 
 ### Dashboard (`/admin`)
 

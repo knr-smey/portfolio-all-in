@@ -19,14 +19,15 @@ jobs:
       - env:
           TOKEN: ${{ secrets.DEPLOY_TELEGRAM_TOKEN }}
           CHAT: ${{ secrets.TEL_DEPLOY_CHAT_ID }}
-          TOPIC: ${{ secrets.TEL_DEPLOY_TOPIC_ID }} # optional: a topic inside a group
+          TOPIC: ${{ secrets.TEL_DEPLOY_TOPIC_ID }} # the only topic it may post in
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           [ -n "$TOKEN" ] || { echo "::error::The secret DEPLOY_TELEGRAM_TOKEN is missing or empty."; exit 1; }
           [ -n "$CHAT" ] || { echo "::error::The secret TEL_DEPLOY_CHAT_ID is missing or empty."; exit 1; }
+          [ -n "$TOPIC" ] || { echo "::error::The secret TEL_DEPLOY_TOPIC_ID is missing or empty."; exit 1; }
           text="🧪 TEST: deploy messages work. Nothing was deployed."$'\n'"$RUN_URL"
           answer="$(curl -sS --max-time 20 "https://api.telegram.org/bot$TOKEN/sendMessage" \
-            --data-urlencode "chat_id=$CHAT" ${TOPIC:+--data-urlencode "message_thread_id=$TOPIC"} --data-urlencode "text=$text")" || { echo "::error::Telegram could not be reached."; exit 1; }
+            --data-urlencode "chat_id=$CHAT" --data-urlencode "message_thread_id=$TOPIC" --data-urlencode "text=$text")" || { echo "::error::Telegram could not be reached."; exit 1; }
           if [ "$(jq -r .ok <<<"$answer")" = true ]; then
             echo "Sent. Look in Telegram."
           else

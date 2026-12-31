@@ -137,14 +137,14 @@ jobs:
         env: # texts go in as variables, never into the script itself: a commit message could contain commands
           TOKEN: ${{ secrets.DEPLOY_TELEGRAM_TOKEN }}
           CHAT: ${{ secrets.TEL_DEPLOY_CHAT_ID }}
-          TOPIC: ${{ secrets.TEL_DEPLOY_TOPIC_ID }} # optional: a topic inside a group
+          TOPIC: ${{ secrets.TEL_DEPLOY_TOPIC_ID }} # the only topic it may post in
           RESULTS: ${{ toJSON(needs) }}
           COMMIT_TEXT: ${{ github.event.head_commit.message }}
           ACTOR: ${{ github.actor }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          if [ -z "$TOKEN" ] || [ -z "$CHAT" ]; then
-            echo "::notice::No Telegram message: add the secrets DEPLOY_TELEGRAM_TOKEN and TEL_DEPLOY_CHAT_ID."
+          if [ -z "$TOKEN" ] || [ -z "$CHAT" ] || [ -z "$TOPIC" ]; then
+            echo "::notice::No Telegram message: add the secrets DEPLOY_TELEGRAM_TOKEN, TEL_DEPLOY_CHAT_ID and TEL_DEPLOY_TOPIC_ID."
             exit 0
           fi
           deploy="$(jq -r '.deploy.result' <<<"$RESULTS")"
@@ -165,5 +165,5 @@ jobs:
           } > message.txt
           # A message that can't be sent is only a warning: the deploy itself is already done
           curl -fsS --max-time 20 --retry 3 -o /dev/null "https://api.telegram.org/bot$TOKEN/sendMessage" \
-            --data-urlencode "chat_id=$CHAT" ${TOPIC:+--data-urlencode "message_thread_id=$TOPIC"} --data-urlencode "text@message.txt" -d disable_web_page_preview=true \
-            || echo "::warning::The Telegram message could not be sent. Check DEPLOY_TELEGRAM_TOKEN and TEL_DEPLOY_CHAT_ID."
+            --data-urlencode "chat_id=$CHAT" --data-urlencode "message_thread_id=$TOPIC" --data-urlencode "text@message.txt" -d disable_web_page_preview=true \
+            || echo "::warning::The Telegram message could not be sent. Check DEPLOY_TELEGRAM_TOKEN, TEL_DEPLOY_CHAT_ID and TEL_DEPLOY_TOPIC_ID."
