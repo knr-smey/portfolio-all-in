@@ -15,7 +15,6 @@ const isOn = (to: string) => (to === base ? path.value === base : path.value.sta
 <template>
   <header class="bar">
     <div class="container bar__inner">
-      <NuxtLink to="/tools" class="bar__back" :aria-label="text.back">←</NuxtLink>
       <p class="bar__name">{{ text.name }}</p>
       <nav class="bar__nav" :aria-label="text.navLabel">
         <NuxtLink v-for="item in items" :key="item.to" :to="item.to" :class="{ 'is-on': isOn(item.to) }" :aria-current="isOn(item.to) ? 'page' : undefined">
@@ -38,20 +37,9 @@ const isOn = (to: string) => (to === base ? path.value === base : path.value.sta
 
 .bar__inner {
   display: grid;
-  grid-template-columns: auto 1fr;
   align-items: center;
   column-gap: 12px;
-  padding-top: 8px;
-}
-
-.bar__back {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
-  text-decoration: none;
+  padding-top: 12px;
 }
 
 .bar__name {
@@ -62,7 +50,6 @@ const isOn = (to: string) => (to === base ? path.value === base : path.value.sta
 
 .bar__nav {
   display: flex;
-  grid-column: 1 / -1;
   justify-content: space-between;
 }
 
@@ -88,19 +75,18 @@ const isOn = (to: string) => (to === base ? path.value === base : path.value.sta
 
 @media (min-width: 640px) {
   .bar__inner {
-    grid-template-columns: auto auto 1fr;
+    grid-template-columns: auto 1fr;
     padding-top: 0;
-    min-height: 60px;
+    min-height: 64px;
   }
 
   .bar__nav {
-    grid-column: auto;
     justify-content: flex-end;
     gap: 24px;
   }
 
   .bar__nav a {
-    min-height: 60px;
+    min-height: 64px;
   }
 }
 </style>

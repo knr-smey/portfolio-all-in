@@ -1,27 +1,58 @@
 <script setup lang="ts">
-// Layout of Trade Learn: its own menu on top and the risk warning at the bottom of every page.
+// Trade Learn is part of the chart tool: the same menu on the left (at the bottom on phones),
+// its own tabs on top, and the risk warning at the end of every page.
 </script>
 
 <template>
   <div class="learn-shell">
     <SkipLink />
-    <LearnBar />
-    <main id="main" class="container learn-main">
-      <slot />
-    </main>
-    <LearnFooter />
+    <ChartSidebar view="learn" class="learn-menu" />
+    <div class="learn-page">
+      <LearnBar />
+      <main id="main" class="container learn-main">
+        <slot />
+      </main>
+      <LearnFooter />
+    </div>
   </div>
 </template>
 
 <style scoped>
 .learn-shell {
   display: flex;
-  flex-direction: column;
   min-height: 100dvh;
+}
+
+.learn-menu {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+}
+
+.learn-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .learn-main {
   flex: 1;
   padding-block: clamp(28px, 5vw, 48px) 80px;
+}
+
+/* Phones: the menu stays at the bottom of the screen */
+@media (max-width: 767px) {
+  .learn-shell {
+    flex-direction: column;
+  }
+
+  .learn-menu {
+    top: auto;
+    bottom: 0;
+    z-index: 50;
+    order: 1;
+    height: auto;
+  }
 }
 </style>

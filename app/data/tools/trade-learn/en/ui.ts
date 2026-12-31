@@ -2,7 +2,6 @@
 
 export const ui = {
   name: 'Trade Learn',
-  back: 'All tools',
   navLabel: 'Trade Learn menu',
   nav: { home: 'Home', lessons: 'Lessons', calculator: 'Calculator', results: 'Results' },
   warning: 'Education only. You can lose money.',

@@ -1,13 +1,17 @@
 <script setup lang="ts">
-// Menu of the chart app: a sidebar on wide screens, a bar at the bottom on phones.
+// Menu of the chart app and Trade Learn: a sidebar on wide screens, a bar at the bottom on phones.
 import type { ChartView } from '~/data/tools/chart'
 import { site } from '~/data/site'
 import { chartText as text } from '~/data/tools/chart'
 
-defineProps<{ view: ChartView; status: { label: string; color: string } }>()
+// Trade Learn has its own pages, and no live price status
+const props = defineProps<{ view: ChartView | 'learn'; status?: { label: string; color: string } }>()
 
 const route = useRoute()
-const linkTo = (view: ChartView) => ({ query: { ...route.query, view: view === 'chart' ? undefined : view } })
+const linkTo = (view: ChartView) => ({
+  path: '/tools/chart',
+  query: { ...(props.view === 'learn' ? {} : route.query), view: view === 'chart' ? undefined : view },
+})
 
 // Coming from the home page or the tools list, their links here go back to that same visit, so the
 // page is where the visitor left it (scroll position). Otherwise they are normal links.
@@ -47,11 +51,14 @@ function leave(e: MouseEvent, path: string) {
       >
         <ChartViewIcon :name="key" />{{ label }}
       </NuxtLink>
+      <NuxtLink to="/tools/trade-learn" class="item" :class="{ 'is-on': view === 'learn' }" :aria-current="view === 'learn' ? 'true' : undefined">
+        <ChartViewIcon name="learn" />{{ text.learn }}
+      </NuxtLink>
       <NuxtLink to="/tools" class="item item--back" @click="leave($event, '/tools')"><ChartViewIcon name="back" />{{ text.back }}</NuxtLink>
     </nav>
 
     <div class="foot">
-      <p :class="status.color"><span class="dot" aria-hidden="true" />{{ status.label }}</p>
+      <p v-if="status" :class="status.color"><span class="dot" aria-hidden="true" />{{ status.label }}</p>
       <p>{{ text.sources }}</p>
       <p class="is-warm">{{ text.shortDisclaimer }}</p>
     </div>

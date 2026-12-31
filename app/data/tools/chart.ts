@@ -28,7 +28,8 @@ export const chartText = {
   homeLabel: (name: string) => `${name}, home page`,
   tagline: 'BTC & gold signals',
   menuLabel: 'Chart menu',
-  views: { chart: 'Chart', analysis: 'Analysis', backtest: 'Backtest', rules: 'How it works' } satisfies Record<ChartView, string>,
+  views: { chart: 'Chart', analysis: 'Analysis', backtest: 'Backtest', rules: 'Rules' } satisfies Record<ChartView, string>,
+  learn: 'Learn',
   back: 'All tools',
   shortDisclaimer: 'For learning only, not financial advice.',
   sources: 'Data: Finnhub, Binance, Yahoo',
@@ -129,7 +130,6 @@ export const chartText = {
     none: 'No finished trades in this data.',
   },
 
-  learnLink: 'New to trading? Start with Trade Learn',
   rulesTitle: 'The rules',
   rules: [
     { title: 'Trend', body: 'UP when the price is above EMA 200 and EMA 50 is above EMA 200. DOWN is the opposite.' },

@@ -10,15 +10,10 @@ import { chartText as text } from '~/data/tools/chart'
         <dd>{{ rule.body }}</dd>
       </div>
     </dl>
-    <NuxtLink to="/tools/trade-learn" class="text-link learn">{{ text.learnLink }} <span aria-hidden="true">→</span></NuxtLink>
   </ChartPanel>
 </template>
 
 <style scoped>
-.learn {
-  margin-top: 20px;
-}
-
 .rules {
   display: grid;
   gap: 16px;

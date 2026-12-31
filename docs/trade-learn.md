@@ -1,6 +1,6 @@
 # Trade Learn guide
 
-Trade Learn (`/tools/trade-learn`) teaches trading and tests a strategy with **fake money**. It never places a real order and never connects to an exchange account.
+Trade Learn (`/tools/trade-learn`, **Learn** in the Chart tool's menu) teaches trading and tests a strategy with **fake money**. It never places a real order and never connects to an exchange account.
 
 **Education only. You can lose money.**
 
