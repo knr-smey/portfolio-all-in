@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\Locked;
 use Illuminate\Database\Eloquent\Model;
 
 /** Settings of the Telegram bot of one market (BTCUSD, XAUUSD). */
@@ -20,11 +21,19 @@ class SignalBot extends Model
     protected function casts(): array
     {
         return [
+            'token' => Locked::class,
+            'chat_id' => Locked::class,
             'enabled' => 'boolean',
             'send_exits' => 'boolean',
             'send_status' => 'boolean',
             'last_checked_at' => 'datetime',
         ];
+    }
+
+    /** Something is saved, but it was locked with another key */
+    private function cannotOpen(): bool
+    {
+        return ($this->getRawOriginal('token') && ! $this->token) || ($this->getRawOriginal('chat_id') && ! $this->chat_id);
     }
 
     /** What the dashboard may see. The token never leaves the server, only its last 4 characters. */
@@ -44,7 +53,7 @@ class SignalBot extends Model
             'sentToday' => $this->sent_today,
             // The bot looks every minute
             'running' => (bool) $this->last_checked_at?->isAfter(now()->subMinutes(5)),
-            'error' => $this->last_error,
+            'error' => $this->cannotOpen() ? 'BOT_KEY in .env has changed. Enter the bot token and the chat again.' : $this->last_error,
         ];
     }
 }

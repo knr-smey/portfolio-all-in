@@ -28,6 +28,8 @@ DB_SCHEMA = "chart"
 # ---------------------------------------------------------------------------
 TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN", "").strip()
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
+# Opens the bots' tokens and chat IDs in the database (see secret_box.py)
+BOT_KEY = os.getenv("BOT_KEY", "").strip()
 # Real-time gold from finnhub.io - free key. Empty = delayed gold (Bitcoin needs no key).
 FINNHUB_API_KEY = os.getenv("FINNHUB_API_KEY", "").strip()
 # How many days of real-time 1-minute candles to keep

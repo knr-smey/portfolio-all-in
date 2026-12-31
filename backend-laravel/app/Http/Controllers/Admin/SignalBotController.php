@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Casts\Locked;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SignalBotRequest;
 use App\Models\SignalBot;
@@ -19,6 +20,7 @@ class SignalBotController extends Controller
 
     public function update(SignalBotRequest $request, SignalBot $bot): JsonResponse
     {
+        abort_unless(Locked::ready(), 503, 'BOT_KEY is missing in .env. Run ./server.sh start: it makes one.');
         // touch() too: saving without a change still means "these are my settings"
         $bot->fill([...$request->settings(), 'last_error' => null])->touch();
 

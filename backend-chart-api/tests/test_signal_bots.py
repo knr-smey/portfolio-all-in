@@ -9,10 +9,12 @@ import bot_store
 import config
 from bot_store import Bot
 from db import connect
+import secret_box
 from learn.telegram import Refused, Telegram, Unknown
 
 NOW = pd.Timestamp.now(tz="UTC").floor("h") + pd.Timedelta(minutes=5)
 CANDLE = NOW.floor("h") - pd.Timedelta(hours=1)      # closed 5 minutes ago
+KEY = "only-for-tests-0123456789-abcdefghij"      # the same as in Laravel's phpunit.xml
 BOT = Bot("BTCUSD", True, "123:secret", "-100", "", "1h", "en", 3, True, False)
 
 
@@ -20,6 +22,7 @@ BOT = Bot("BTCUSD", True, "123:secret", "-100", "", "1h", "en", 3, True, False)
 def bots(database, monkeypatch):
     table = f"{database}.signal_bots"
     monkeypatch.setattr(bot_store, "BOTS_TABLE", table)
+    monkeypatch.setattr(config, "BOT_KEY", KEY)
     with connect() as conn:       # the same columns as Laravel's migration
         conn.execute(f"""CREATE TABLE {table} (market TEXT PRIMARY KEY, enabled BOOLEAN DEFAULT false, token TEXT,
             chat_id TEXT, topic_id TEXT, timeframe TEXT DEFAULT '1h', language TEXT DEFAULT 'km', daily_limit SMALLINT DEFAULT 3,
@@ -110,7 +113,8 @@ def test_gold_and_bitcoin_have_their_own_limit_and_chat(bots, telegram, market):
 @pytest.mark.parametrize("topic", ["42", None])
 def test_topic_is_optional(bots, market, monkeypatch, topic):
     with connect() as conn:
-        conn.execute(f"UPDATE {bots} SET enabled = true, token = 't', chat_id = '-100', topic_id = %s", (topic,))
+        conn.execute(f"UPDATE {bots} SET enabled = true, token = %s, chat_id = %s, topic_id = %s WHERE market = 'BTCUSD'",
+                     (secret_box.lock("t", "BTCUSD", "token"), secret_box.lock("-100", "BTCUSD", "chat_id"), topic))
     calls = []
     monkeypatch.setattr(Telegram, "_call", lambda self, method, data: calls.append(data) or {})
     market.signal(CANDLE)
@@ -164,7 +168,9 @@ def test_refused_is_tried_again_but_unknown_is_not(bots, telegram, market):
 
 def test_one_broken_bot_does_not_stop_the_other(bots, telegram, market, monkeypatch):
     with connect() as conn:
-        conn.execute(f"UPDATE {bots} SET enabled = true, token = 't', chat_id = market")
+        for name in ("BTCUSD", "XAUUSD"):
+            conn.execute(f"UPDATE {bots} SET enabled = true, token = %s, chat_id = %s WHERE market = %s",
+                         (secret_box.lock("t", name, "token"), secret_box.lock(name, name, "chat_id"), name))
     checked = []
 
     def check(bot):
@@ -186,6 +192,29 @@ def test_switched_off_bots_send_nothing(bots, telegram, market):
     assert telegram.sent == []
 
 
+def test_secrets_only_open_with_the_right_key_in_the_right_place(bots, telegram, market, monkeypatch):
+    stored = secret_box.lock("123:abc", "BTCUSD", "token")
+    assert "123:abc" not in stored and stored != secret_box.lock("123:abc", "BTCUSD", "token")
+    assert secret_box.unlock(stored, "BTCUSD", "token") == "123:abc"
+    with pytest.raises(secret_box.CannotOpen):
+        secret_box.unlock(stored, "XAUUSD", "token")
+    with connect() as conn:
+        conn.execute(f"UPDATE {bots} SET enabled = true, token = %s, chat_id = %s WHERE market = 'BTCUSD'",
+                     (stored, secret_box.lock("-100", "BTCUSD", "chat_id")))
+    market.signal(CANDLE)
+    for wrong in ("another-key-" * 4, ""):
+        monkeypatch.setattr(config, "BOT_KEY", wrong)
+        alert_bot.check_all()
+        with connect() as conn:
+            error = conn.execute(f"SELECT last_error FROM {bots} WHERE market = 'BTCUSD'").fetchone()[0]
+        assert telegram.sent == [] and "Can't open" in error
+
+
+def test_opens_a_known_value(monkeypatch):
+    monkeypatch.setattr(config, "BOT_KEY", KEY)     # Laravel's SignalBotTest opens the same text
+    assert secret_box.unlock("v1.sqmSejWGTIE9nafRZvVp3EI5Jd7+6qAEWrtB/CTxRzuYSWC5JVr8gSKsLrB4JgemcmNIKJmI", "XAUUSD", "token") == "123:python"
+
+
 def test_env_bot_is_copied_once(bots, monkeypatch):
     monkeypatch.setattr(config, "TELEGRAM_TOKEN", "123:abc")
     monkeypatch.setattr(config, "TELEGRAM_CHAT_ID", "42")
@@ -194,3 +223,5 @@ def test_env_bot_is_copied_once(bots, monkeypatch):
     bitcoin, gold = bot_store.load_bots()
     assert bitcoin.enabled and bitcoin.chat_id == "42" and not gold.enabled
     assert "123:abc" not in repr(bitcoin)
+    with connect() as conn:
+        assert "123:abc" not in conn.execute(f"SELECT token FROM {bots} WHERE market = 'BTCUSD'").fetchone()[0]

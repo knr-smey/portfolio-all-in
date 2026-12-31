@@ -6,6 +6,7 @@ use App\Models\SignalBot;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -76,6 +77,47 @@ class SignalBotTest extends TestCase
         $this->postJson($url)->assertOk();
         Http::assertSent(fn ($request) => $request['chat_id'] === '-1001234567890' && str_contains($request['text'], 'GOLD'));
         $this->postJson($url)->assertStatus(422)->assertJson(['message' => 'Telegram said: Bad Request: chat not found']);
+    }
+
+    public function test_the_token_and_chat_are_locked_in_the_database(): void
+    {
+        $this->logIn();
+        $save = fn (string $market) => $this->putJson("/api/admin/signal-bots/$market", $this->settings)->assertOk();
+        $row = fn (string $market) => DB::table('signal_bots')->where('market', $market)->first();
+        $save('XAUUSD');
+        $first = $row('XAUUSD');
+        $this->assertStringStartsWith('v1.', $first->token);
+        $this->assertStringStartsWith('v1.', $first->chat_id);
+        $this->assertStringNotContainsString(self::TOKEN, json_encode($first));
+        $this->assertStringNotContainsString('1001234567890', json_encode($first));
+        $this->assertSame(self::TOKEN, SignalBot::find('XAUUSD')->token);
+
+        // Another salt every time, and a value only opens in its own row
+        $save('XAUUSD');
+        $this->assertNotSame($first->token, $row('XAUUSD')->token);
+        DB::table('signal_bots')->where('market', 'BTCUSD')->update(['token' => $first->token]);
+        $this->assertNull(SignalBot::find('BTCUSD')->token);
+    }
+
+    public function test_another_key_cannot_open_it(): void
+    {
+        $this->logIn();
+        $url = '/api/admin/signal-bots/XAUUSD';
+        $this->putJson($url, $this->settings)->assertOk();
+        config(['services.signal_bots.key' => str_repeat('other-key-', 4)]);
+        $this->assertStringContainsString('BOT_KEY', $this->getJson('/api/admin/signal-bots')->assertOk()->json('1.error'));
+        $this->putJson($url, [...$this->settings, 'token' => ''])->assertStatus(422)->assertJsonValidationErrors('token');
+        $this->putJson($url, $this->settings)->assertOk()->assertJson(['error' => null, 'tokenEnd' => '3456']);
+
+        config(['services.signal_bots.key' => '']);
+        $this->putJson($url, $this->settings)->assertStatus(503);
+    }
+
+    public function test_opens_what_python_locked(): void
+    {
+        // The same text is in backend-chart-api/tests/test_signal_bots.py
+        DB::table('signal_bots')->where('market', 'XAUUSD')->update(['token' => 'v1.sqmSejWGTIE9nafRZvVp3EI5Jd7+6qAEWrtB/CTxRzuYSWC5JVr8gSKsLrB4JgemcmNIKJmI']);
+        $this->assertSame('123:python', SignalBot::find('XAUUSD')->token);
     }
 
     public function test_the_topic_is_optional(): void

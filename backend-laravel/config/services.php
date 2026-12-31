@@ -30,6 +30,11 @@ return [
         'folder' => env('CLOUDINARY_FOLDER', 'portfolio-local'),
     ],
 
+    // Locks the Telegram bots' tokens and chat IDs in the database (app/Casts/Locked.php)
+    'signal_bots' => [
+        'key' => env('BOT_KEY'),
+    ],
+
     'ses' => [
         'key' => env('AWS_ACCESS_KEY_ID'),
         'secret' => env('AWS_SECRET_ACCESS_KEY'),

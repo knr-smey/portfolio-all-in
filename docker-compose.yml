@@ -45,6 +45,7 @@ services:
       - "127.0.0.1:${LARAVEL_PORT:-8002}:8000" # for `npm run dev` on this computer
     environment:
       APP_KEY: ${APP_KEY:-}
+      BOT_KEY: ${BOT_KEY:-}
       DB_CONNECTION: pgsql
       DB_URL: &database postgres://portfolio:${POSTGRES_PASSWORD:-portfolio_dev}@postgres:5432/portfolio
       ALLOW_SETUP: ${ALLOW_SETUP:-false}
@@ -131,6 +132,7 @@ services:
     command: ["python", "alert_bot.py"]
     environment:
       NUXT_DATABASE_URL: *database
+      BOT_KEY: ${BOT_KEY:-}
       TELEGRAM_TOKEN: ${TELEGRAM_TOKEN:-}
       TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
       ALERT_LANGUAGE: ${ALERT_LANGUAGE:-km}

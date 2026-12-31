@@ -2,7 +2,8 @@
 bot_store.py - The Telegram bots' settings, and which signals they have sent.
 
 The settings are in the table `signal_bots`, made by Laravel and edited in the
-dashboard (/admin -> Signal bots). The sent signals are the chart's own data.
+dashboard (/admin -> Signal bots). The token and chat ID are locked there (see
+secret_box.py). The sent signals are the chart's own data.
 """
 from dataclasses import dataclass, field
 
@@ -10,6 +11,7 @@ import pandas as pd
 
 import config
 from db import connect
+from secret_box import CannotOpen, lock, unlock
 
 BOTS_TABLE = "public.signal_bots"
 DAY_TZ = "Asia/Phnom_Penh"      # the daily limit starts again at midnight here
@@ -21,13 +23,14 @@ class Bot:
     market: str
     enabled: bool
     token: str = field(repr=False)      # never in the logs
-    chat_id: str
+    chat_id: str = field(repr=False)
     topic_id: str       # topic of a group, '' = none
     timeframe: str
     language: str
     daily_limit: int
     send_exits: bool
     send_status: bool
+    problem: str = ""   # why the token or chat could not be opened
 
 
 def utc(time) -> pd.Timestamp:
@@ -38,10 +41,17 @@ def utc(time) -> pd.Timestamp:
 def load_bots() -> list[Bot]:
     with connect() as conn:
         rows = conn.execute(
-            f"""SELECT market, enabled, coalesce(token, ''), coalesce(chat_id, ''), coalesce(topic_id, ''),
+            f"""SELECT market, enabled, token, chat_id, coalesce(topic_id, ''),
                        timeframe, language, daily_limit, send_exits, send_status FROM {BOTS_TABLE} ORDER BY market"""
         ).fetchall()
-    return [Bot(*row) for row in rows]
+    return [_open(*row) for row in rows]
+
+
+def _open(market: str, enabled: bool, token: str | None, chat_id: str | None, *settings) -> Bot:
+    try:
+        return Bot(market, enabled, unlock(token, market, "token"), unlock(chat_id, market, "chat_id"), *settings)
+    except CannotOpen as exc:
+        return Bot(market, enabled, "", "", *settings, problem=f"Can't open the saved bot token: {exc}.")
 
 
 def import_env_bot() -> bool:
@@ -50,12 +60,14 @@ def import_env_bot() -> bool:
         return False
     timeframe = config.ALERT_TIMEFRAME if config.ALERT_TIMEFRAME in TIMEFRAMES else "1h"
     language = config.ALERT_LANGUAGE if config.ALERT_LANGUAGE in ("km", "en") else "en"
+    market = config.DEFAULT_SYMBOL
     with connect() as conn:
         done = conn.execute(
             f"""UPDATE {BOTS_TABLE} SET enabled = true, token = %s, chat_id = %s, timeframe = %s, language = %s,
                        daily_limit = 20, send_status = true, updated_at = now()
                 WHERE market = %s AND updated_at IS NULL""",
-            (config.TELEGRAM_TOKEN, config.TELEGRAM_CHAT_ID, timeframe, language, config.DEFAULT_SYMBOL),
+            (lock(config.TELEGRAM_TOKEN, market, "token"), lock(config.TELEGRAM_CHAT_ID, market, "chat_id"),
+             timeframe, language, market),
         )
     return done.rowcount == 1
 

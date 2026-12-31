@@ -180,7 +180,7 @@ Live Bitcoin and gold charts, moved here from the S_vipheas project. `backend-ch
 
 - `./server.sh start` runs all of it. With `npm run dev`, start the chart's backend with `npm run chart`.
 - Bitcoin needs no key. `FINNHUB_API_KEY` (free, for real-time gold) allows **one** connection: don't run the worker on your Mac and the VPS at the same time.
-- **Signal bots:** set them up in the dashboard (`/admin` → Signal bots): token, chat, topic (optional, for groups with topics), timeframe, language and how many signals a day. Changes work within a minute. The settings are in the `signal_bots` table; the tokens are stored as plain text there, so keep database backups private.
+- **Signal bots:** set them up in the dashboard (`/admin` → Signal bots): token, chat, topic (optional, for groups with topics), timeframe, language and how many signals a day. Changes work within a minute. The settings are in the `signal_bots` table; the token and chat ID are encrypted there (AES-256, with a random salt for each value). Opening them needs `BOT_KEY` from `.env`, which `./server.sh start` makes once. Keep a copy of it, but not next to the database backups. If it is lost, enter the tokens and chats again.
 - A bot set up in `.env` before (`TELEGRAM_TOKEN`) is copied to the dashboard once. After that only the dashboard counts.
 - Turn a bot on in one place only (Mac or VPS): each has its own database, so both would send every signal.
 - It is a full-screen app with its own page (`app/pages/tools/chart.vue`) and sidebar, not the shared tool page.

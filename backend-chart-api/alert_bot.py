@@ -144,7 +144,7 @@ def check_bot(bot: Bot, now: pd.Timestamp | None = None) -> None:
 def check_all() -> None:
     """Every bot that is on. A problem with one never stops the other."""
     for bot in bot_store.load_bots():
-        error = None
+        error = (bot.problem or None) if bot.enabled else None
         if bot.enabled and bot.token and bot.chat_id:
             try:
                 check_bot(bot)
@@ -153,8 +153,8 @@ def check_all() -> None:
             except Exception as exc:        # network, data, database... log and keep going
                 log.error("%s check failed: %s: %s", bot.market, type(exc).__name__, exc)
                 error = "Could not check the prices. Trying again every minute."
-            if error:
-                log.warning("%s: %s", bot.market, error)
+        if error:
+            log.warning("%s: %s", bot.market, error)
         bot_store.report(bot.market, error)
 
 
