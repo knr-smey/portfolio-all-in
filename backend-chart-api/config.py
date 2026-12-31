@@ -28,7 +28,7 @@ DB_SCHEMA = "chart"
 # ---------------------------------------------------------------------------
 TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN", "").strip()
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
-# Real-time prices (XAUUSD, BTCUSD) from finnhub.io - free key. Empty = delayed data only.
+# Real-time gold from finnhub.io - free key. Empty = delayed gold (Bitcoin needs no key).
 FINNHUB_API_KEY = os.getenv("FINNHUB_API_KEY", "").strip()
 # How many days of real-time 1-minute candles to keep
 LIVE_KEEP_DAYS = float(os.getenv("LIVE_KEEP_DAYS", "30"))

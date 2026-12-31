@@ -4,7 +4,7 @@ assets.py - The markets the website knows by name, and where their prices come f
     XAUUSD  spot gold.  Live: Finnhub OANDA:XAU_USD (real time).
                         History: Yahoo gold futures (GC=F) moved by the futures/spot
                         gap, plus the spot candles the live feed has recorded itself.
-    BTCUSD  Bitcoin.    Live: Finnhub BINANCE:BTCUSDT (real time).
+    BTCUSD  Bitcoin.    Live: Binance public stream (real time, no key).
                         History: Binance public API (free, no key, same as
                         TradingView's BINANCE:BTCUSDT).
 

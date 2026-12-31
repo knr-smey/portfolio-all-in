@@ -1,9 +1,11 @@
 // State and API calls for the chart tool (components/tools/chart/).
-// Full data (candles, signal, backtest) loads every minute; the live price moves the last candle in between.
+// Full data (candles, signal, backtest) loads every minute. In between, the server pushes the live price,
+// which moves the last candle. If that connection drops, the page asks for the price itself.
 import type { Candle, ChartAnalysis, ChartData, LivePrice } from '~/types/chart'
 import { markets, timeframes } from '~/data/tools/chart'
 
 const LIVE_MS = 2_000
+const STREAM_QUIET_MS = 5_000 // the server sends at least every 2 seconds
 const DATA_MS = 60_000
 const ANALYSIS_MS = 5 * 60_000
 const CHOICE_KEY = 'chart-choice'
@@ -115,19 +117,43 @@ export function useMarketChart() {
     }
   }
 
+  function showLive(price: LivePrice) {
+    live.value = price
+    liveFailed.value = false
+    if (!loading.value) moveBar(price)
+  }
+
+  let stream: EventSource | undefined
+  let streamAt = 0 // when the last pushed price arrived
+  const streaming = () => Date.now() - streamAt < STREAM_QUIET_MS
+
+  function closeStream() {
+    stream?.close()
+    stream = undefined
+    streamAt = 0
+  }
+
+  function openStream() {
+    closeStream()
+    if (document.hidden) return
+    stream = new EventSource(`/api/chart/stream?symbol=${symbol.value}`)
+    stream.onmessage = (event) => {
+      streamAt = Date.now()
+      showLive(JSON.parse(event.data))
+    }
+  }
+
+  /** Asks for the price, only while nothing is being pushed. */
   let liveBusy = false
   async function loadLive() {
-    if (liveBusy || document.hidden) return
+    if (liveBusy || document.hidden || streaming()) return
     liveBusy = true
     const asked = symbol.value
     try {
       const price = await $fetch<LivePrice>('/api/chart/live', { query: { symbol: asked } })
-      if (asked !== symbol.value) return
-      live.value = price
-      liveFailed.value = false
-      if (!loading.value) moveBar(price)
+      if (asked === symbol.value && !streaming()) showLive(price)
     } catch {
-      liveFailed.value = true
+      if (!streaming()) liveFailed.value = true
     } finally {
       liveBusy = false
     }
@@ -155,7 +181,10 @@ export function useMarketChart() {
   }
 
   watch([symbol, timeframe], ([newSymbol], [oldSymbol]) => {
-    if (newSymbol !== oldSymbol) live.value = null // the old market's price must not move this chart
+    if (newSymbol !== oldSymbol) {
+      live.value = null // the old market's price must not move this chart
+      openStream()
+    }
     data.value = null
     bar.value = null
     catchUps = 0
@@ -166,13 +195,21 @@ export function useMarketChart() {
 
   let timers: ReturnType<typeof setInterval>[] = []
   const onVisible = () => {
-    if (!document.hidden) load()
+    if (document.hidden) return closeStream()
+    openStream()
+    load()
+  }
+  const everyMinute = () => {
+    if (document.hidden) return
+    load()
+    // Browsers reconnect by themselves, except after an error answer (e.g. during a server update)
+    if (stream?.readyState === EventSource.CLOSED) openStream()
   }
   onMounted(async () => {
     document.addEventListener('visibilitychange', onVisible)
     timers = [
       setInterval(loadLive, LIVE_MS),
-      setInterval(() => !document.hidden && load(), DATA_MS),
+      setInterval(everyMinute, DATA_MS),
     ]
     // A link with its own market or timeframe wins over the remembered choice
     const choice = route.query.market || route.query.timeframe ? null : readChoice()
@@ -180,12 +217,14 @@ export function useMarketChart() {
       symbol.value = choice.symbol
       timeframe.value = choice.timeframe // the watcher above loads it
     } else {
+      openStream()
       await load()
     }
     loadLive()
   })
   onBeforeUnmount(() => {
     request++
+    closeStream()
     document.removeEventListener('visibilitychange', onVisible)
     clearTimeout(reloadTimer)
     timers.forEach(clearInterval)

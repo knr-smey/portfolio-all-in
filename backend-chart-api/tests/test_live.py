@@ -1,4 +1,5 @@
 """Tests for the real-time feed pieces: candle builder, live store, spot gold merge, BTC."""
+import asyncio
 import sys
 import time
 from pathlib import Path
@@ -13,7 +14,8 @@ import config  # noqa: E402
 import data  # noqa: E402
 import market_service  # noqa: E402
 from assets import ASSETS, lot_size  # noqa: E402
-from live_feed import CandleBuilder  # noqa: E402
+import live_stream  # noqa: E402
+from live_feed import BinanceSource, CandleBuilder, FinnhubSource  # noqa: E402
 from live_store import get_store  # noqa: E402
 from strategy import position_size  # noqa: E402
 
@@ -111,6 +113,7 @@ def test_live_payload_prefers_feed(store):
     now_ms = int(time.time() * 1000)
     minute = now_ms // 60000 * 60
     store.save("BTCUSD", [(minute, 100.0, 105.0, 99.0, 104.0, 3)], 104.0, now_ms)
+    store.heartbeat(["BTCUSD", "XAUUSD"])
     payload = market_service.get_live_payload("BTCUSD")
     assert payload["source"] == "live"
     assert payload["close"] == 104.0 and payload["delay_min"] == 0.0
@@ -119,6 +122,47 @@ def test_live_payload_prefers_feed(store):
     store.save("XAUUSD", [(old_ms // 60000 * 60, 1.0, 1.0, 1.0, 1.0, 1)], 1.0, old_ms)
     gold = market_service.get_live_payload("XAUUSD")
     assert gold["source"] == "live" and gold["delay_min"] > 30
+
+
+def test_gold_without_its_own_feed_is_not_live(store):
+    """Bitcoin running (no key needed) says nothing about gold (needs a Finnhub key)."""
+    now_ms = int(time.time() * 1000)
+    store.save("XAUUSD", [(now_ms // 60000 * 60, 1.0, 1.0, 1.0, 1.0, 1)], 1.0, now_ms)
+    store.heartbeat(["BTCUSD"])
+    assert market_service._feed_live_payload("XAUUSD") is None
+
+
+def test_sources_read_their_trades():
+    trade = {"stream": "btcusdt@aggTrade", "data": {"e": "aggTrade", "s": "BTCUSDT", "p": "48868.73", "T": 5}}
+    assert BinanceSource().ticks(trade) == [("BTCUSD", 48868.73, 5)]
+    assert BinanceSource().ticks({"result": None}) == []
+    finnhub = {"type": "trade", "data": [{"s": "OANDA:XAU_USD", "p": 4000.5, "t": 7},
+                                         {"s": "BINANCE:BTCUSDT", "p": 1, "t": 7}]}
+    assert FinnhubSource("key").ticks(finnhub) == [("XAUUSD", 4000.5, 7)]     # Bitcoin comes from Binance
+    assert FinnhubSource("key").ticks({"type": "ping"}) == []
+
+
+def test_saved_price_is_pushed_to_viewers(store, monkeypatch):
+    monkeypatch.setattr(live_stream, "CHECK_SECONDS", 30)     # only a notification can be this fast
+    now_ms = int(time.time() * 1000)
+
+    def save(price):
+        store.save("BTCUSD", [(now_ms // 60000 * 60, price, price, price, price, 1)], price, now_ms)
+
+    async def run():
+        stream = live_stream.LiveStream()
+        viewer = stream.watch("BTCUSD")
+        assert '"close": 100.0' in await asyncio.wait_for(anext(viewer), 5)
+        await asyncio.sleep(1)                                # let it start listening
+        await asyncio.to_thread(save, 101.0)
+        assert '"close": 101.0' in await asyncio.wait_for(anext(viewer), 5)
+        await viewer.aclose()
+        assert not stream.viewers["BTCUSD"]
+        await stream.close()
+
+    save(100.0)
+    store.heartbeat(["BTCUSD"])
+    asyncio.run(run())
 
 
 def test_lot_size_per_asset():

@@ -7,6 +7,7 @@ Routes (all read-only, no login: the page is public):
   - "/api/chart/analysis"  ratings, key levels, statistics, related markets
   - "/api/chart/live"      newest price
   - "/api/chart/learn/results"  Trade Learn's paper trades (learn/api.py)
+  - "/api/chart/stream"    newest price, pushed at every change (see live_stream.py)
 
 The web server (caddy/site.caddy) sends /api/chart/... here. Only the known
 markets and timeframes are accepted, so visitors can't fill the cache or make
@@ -15,17 +16,19 @@ us download anything else.
 Run in production:  uvicorn app:app --host 0.0.0.0 --port 8000 --workers 2
 Run locally:        uvicorn app:app --port 8001 --reload
 """
+from contextlib import asynccontextmanager
 import logging
 
 from fastapi import APIRouter, Depends, FastAPI, Request
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 
 from assets import ASSETS
 from cache import get_cache
 from config import DEFAULT_SETTINGS, TIMEFRAMES
 from data import DataError
 from learn.api import router as learn_router
+from live_stream import LiveStream
 import market_service
 
 log = logging.getLogger("app")
@@ -63,8 +66,24 @@ def chart_live(symbol: str = Depends(read_symbol)):
     return JSONResponse(market_service.get_live_payload(symbol))
 
 
+@router.get("/stream")
+async def chart_stream(request: Request, symbol: str = Depends(read_symbol)):
+    stream: LiveStream = request.app.state.stream
+    if stream.is_full():
+        return JSONResponse({"error": "Too many viewers"}, status_code=503)
+    return StreamingResponse(stream.watch(symbol), media_type="text/event-stream",
+                             headers={"X-Accel-Buffering": "no"})   # Nginx: pass prices on at once
+
+
+@asynccontextmanager
+async def lifespan(api: FastAPI):
+    yield
+    await api.state.stream.close()
+
+
 def create_app() -> FastAPI:
-    api = FastAPI(title="Chart API", docs_url=None, redoc_url=None, openapi_url=None)
+    api = FastAPI(lifespan=lifespan, title="Chart API", docs_url=None, redoc_url=None, openapi_url=None)
+    api.state.stream = LiveStream()
     # Big JSON answers get about 10x smaller
     api.add_middleware(GZipMiddleware, minimum_size=2048, compresslevel=5)
 

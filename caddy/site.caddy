@@ -2,7 +2,7 @@
 (site) {
 	encode zstd gzip
 
-	# Chart prices: Python (FastAPI). Straight there, because every open chart asks every 2 seconds.
+	# Chart prices: Python (FastAPI). Straight there, because every open chart gets several prices a second.
 	handle /api/chart/* {
 		reverse_proxy chart-api:8000 {
 			header_down -Server

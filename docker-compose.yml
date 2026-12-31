@@ -116,7 +116,7 @@ services:
       start_period: 60s
       start_interval: 2s
 
-  # Real-time prices (needs FINNHUB_API_KEY), and keeps the data fresh
+  # Real-time prices (Bitcoin needs no key, gold needs FINNHUB_API_KEY), and keeps the data fresh
   chart-worker:
     <<: *chart
     command: ["python", "worker.py"]

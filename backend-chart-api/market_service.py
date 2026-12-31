@@ -86,7 +86,7 @@ def prices_max_age(timeframe: str) -> float:
 
 BASIS_MAX_AGE = 300          # recompute the gold futures/spot gap every 5 minutes
 BASIS_RETRY_SECONDS = 30     # ...or every 30 s while it is still unknown
-FEED_ALIVE_SECONDS = 60      # BTC trades every second: no BTC tick for 60 s = feed is down
+FEED_ALIVE_SECONDS = 45      # no sign of life from the price source for this long = feed is down
 
 
 def get_basis(symbol: str, cache: SharedCache | None = None) -> float | None:
@@ -183,10 +183,9 @@ def _bar_payload(bar_time: pd.Timestamp, o, h, l, c, delay_min: float, source: s
     }
 
 
-def feed_is_alive(store=None) -> bool:
-    """True when the real-time feed is running (judged by BTC, which trades every second)."""
-    last = (store or get_store()).last("BTCUSD")
-    return bool(last) and time.time() - last["tick_ms"] / 1000 < FEED_ALIVE_SECONDS
+def feed_is_alive(symbol: str, store=None) -> bool:
+    """True when this symbol's real-time source is connected (also when its market is closed)."""
+    return time.time() - (store or get_store()).alive_at(symbol) < FEED_ALIVE_SECONDS
 
 
 def _feed_live_payload(symbol: str) -> dict | None:
@@ -196,7 +195,7 @@ def _feed_live_payload(symbol: str) -> dict | None:
         return None
     store = get_store()
     last = store.last(asset.symbol)
-    if last is None or not feed_is_alive(store):
+    if last is None or not feed_is_alive(asset.symbol, store):
         return None
     age_min = (time.time() - last["tick_ms"] / 1000) / 60
     bar_time = pd.Timestamp(last["t"], unit="s", tz="UTC").tz_convert(asset.tz)

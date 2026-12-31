@@ -137,6 +137,6 @@ export const chartText = {
     { title: 'Sell', body: 'Trend is DOWN, EMA 9 crosses below EMA 21, and RSI is between 30 and 60.' },
     { title: 'Stop loss and take profit', body: 'Stop loss is 1.5 × ATR from the entry, take profit is 3 × ATR. Only closed candles count.' },
     { title: 'Early exit', body: 'A trade closes early when EMA 9 crosses back over EMA 21.' },
-    { title: 'Where prices come from', body: 'Live prices: Finnhub. Bitcoin history: Binance. Gold history: Yahoo Finance futures moved to the spot price, so older gold candles are close but not exact.' },
+    { title: 'Where prices come from', body: 'Bitcoin: Binance. Live gold: Finnhub. Gold history: Yahoo Finance futures moved to the spot price, so older gold candles are close but not exact.' },
   ],
 }

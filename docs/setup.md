@@ -175,11 +175,11 @@ Live Bitcoin and gold charts, moved here from the S_vipheas project. `backend-ch
 | Service | What it does |
 | --- | --- |
 | `chart-api` | Prices, signals, backtest and analysis. Caddy sends `/api/chart/...` to it (`caddy/site.caddy`) |
-| `chart-worker` | Real-time prices from Finnhub, and keeps the data fresh |
+| `chart-worker` | Real-time prices (Bitcoin from Binance, gold from Finnhub), and keeps the data fresh |
 | `chart-alerts` | Your private Telegram alerts. Only runs when `TELEGRAM_TOKEN` is in `.env` |
 
 - `./server.sh start` runs all of it. With `npm run dev`, start the chart's backend with `npm run chart`.
-- `FINNHUB_API_KEY` (free) allows **one** connection: don't run the worker on your Mac and the VPS at the same time.
+- Bitcoin needs no key. `FINNHUB_API_KEY` (free, for real-time gold) allows **one** connection: don't run the worker on your Mac and the VPS at the same time.
 - It is a full-screen app with its own page (`app/pages/tools/chart.vue`) and sidebar, not the shared tool page.
 - Visitors can only choose the market and timeframe. Strategy settings are in `backend-chart-api/config.py`.
 - Tests: `pip install -r requirements.txt` in a Python environment, then `docker compose up -d postgres` and `pytest` inside `backend-chart-api/`. Each test uses its own temporary schema, never your data.
