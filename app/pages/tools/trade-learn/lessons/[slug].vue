@@ -15,26 +15,30 @@ useLearnSeo(lesson.title, lesson.summary)
   <article class="lesson">
     <NuxtLink to="/tools/trade-learn/lessons" class="back-link">← {{ text.all }}</NuxtLink>
     <LearnHead :title="lesson.title" :intro="lesson.summary" />
-    <LearnFigure v-if="lesson.figure" :figure="lesson.figure" />
+    <div class="read">
+      <LearnFigure v-if="lesson.figure" :figure="lesson.figure" />
 
-    <section v-for="section in lesson.sections" :key="section.title" class="part">
-      <h2>{{ section.title }}</h2>
-      <p>{{ section.body }}</p>
-      <ul v-if="section.points">
-        <li v-for="point in section.points" :key="point">{{ point }}</li>
-      </ul>
-    </section>
+      <section v-for="section in lesson.sections" :key="section.title" class="part">
+        <h2>{{ section.title }}</h2>
+        <p>{{ section.body }}</p>
+        <ul v-if="section.points">
+          <li v-for="point in section.points" :key="point">{{ point }}</li>
+        </ul>
+      </section>
 
-    <section class="card remember">
-      <h2>{{ text.remember }}</h2>
-      <ul>
-        <li v-for="line in lesson.remember" :key="line">{{ line }}</li>
-      </ul>
-    </section>
+      <section class="card remember">
+        <h2>{{ text.remember }}</h2>
+        <ul>
+          <li v-for="line in lesson.remember" :key="line">{{ line }}</li>
+        </ul>
+      </section>
+    </div>
 
-    <LearnQuiz :questions="lesson.quiz" />
+    <div class="practise">
+      <LearnQuiz :questions="lesson.quiz" />
 
-    <NuxtLink v-if="next" :to="`/tools/trade-learn/lessons/${next.slug}`" class="btn next">{{ text.next }}: {{ next.title }} →</NuxtLink>
+      <NuxtLink v-if="next" :to="`/tools/trade-learn/lessons/${next.slug}`" class="btn next">{{ text.next }}: {{ next.title }} →</NuxtLink>
+    </div>
   </article>
 </template>
 
@@ -42,8 +46,15 @@ useLearnSeo(lesson.title, lesson.summary)
 .lesson {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 36px;
-  max-width: 720px;
+  gap: 32px;
+}
+
+.read,
+.practise {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 32px;
 }
 
 .lesson > header {
@@ -72,5 +83,18 @@ ul {
 
 .next {
   justify-self: start;
+}
+
+/* Wide screens: read on the left, quiz on the right */
+@media (min-width: 1100px) {
+  .lesson {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 56px;
+  }
+
+  .lesson > .back-link,
+  .lesson > header {
+    grid-column: 1 / -1;
+  }
 }
 </style>

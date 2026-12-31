@@ -30,6 +30,7 @@
 }
 
 .learn-page {
+  --max: none; /* full width, like the chart */
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -38,7 +39,7 @@
 
 .learn-main {
   flex: 1;
-  padding-block: clamp(28px, 5vw, 48px) 80px;
+  padding-block: clamp(24px, 3vw, 36px) 64px;
 }
 
 /* Phones: the menu stays at the bottom of the screen */
