@@ -1,7 +1,8 @@
 // Draws the strategy's trades on the price chart: entry and exit
 // tags for finished trades, and profit / loss zones for the open one.
 import type { ISeriesPrimitive, ISeriesPrimitivePaneView, SeriesAttachedParameter, Time } from 'lightweight-charts'
-import type { Candle, ChartData, ChartStructure, Position } from '~/types/chart'
+import { drawMarket } from './marketDrawing'
+import type { Candle, ChartData, ChartStructure, MarketStructure, Position } from '~/types/chart'
 
 export interface ChartColors {
   bg: string
@@ -40,6 +41,8 @@ interface Box { x: number; y: number; w: number; h: number }
 
 /** What to draw. Changed by PriceChart, which then calls `update()`. */
 export interface TradesView {
+  market?: MarketStructure | null
+  profile?: Candle[]
   structure?: ChartStructure | null
   layers: { levels: boolean; zones: boolean; trends: boolean; patterns: boolean }
   data: ChartData | null
@@ -54,6 +57,9 @@ export class TradesPrimitive implements ISeriesPrimitive<Time> {
     zOrder: () => 'bottom',
     renderer: () => ({
       draw: (target) => target.useMediaCoordinateSpace(({ context, mediaSize }) => {
+        if (this.attachedTo && this.view && (this.view.market || this.view.profile)) {
+          drawMarket(context, mediaSize.width, mediaSize.height, this.attachedTo, this.view.colors, this.view.market, this.view.profile)
+        }
         if (this.attachedTo && this.view?.structure) drawStructure(context, mediaSize.width, this.attachedTo, this.view)
       }),
     }),

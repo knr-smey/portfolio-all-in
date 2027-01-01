@@ -3,8 +3,20 @@
 import type { ChartView } from '~/data/tools/chart'
 import { chartText as text, markets } from '~/data/tools/chart'
 
+const showStructure = ref(true)
 const chart = useMarketChart()
 const { symbol, timeframe, data, bar, price, touch, live, liveFailed, loading, failed, analysis, analysisLoading, analysisFailed } = chart
+
+const structure = computed(() => showStructure.value ? data.value?.chart.marketStructure : null)
+const structureTouch = shallowRef<ChartTouch | null>(null)
+watch([() => data.value?.chart.marketStructure?.plan, bar, symbol, timeframe], ([plan, candle, currentSymbol, currentFrame], old) => {
+  if (currentSymbol !== old[2] || currentFrame !== old[3]) structureTouch.value = null
+  const trade = plan ? {
+    side: plan.side, t1: plan.time, t2: null, entry: plan.entry, sl: plan.stop, tp: plan.target,
+    exit: null, reason: 'OPEN' as const, r: null,
+  } : undefined
+  structureTouch.value = chartTouch(structureTouch.value, trade, data.value?.candle_seconds ?? 0, candle)
+}, { immediate: true })
 
 // The open view is in the link (?view=analysis), so Back works and it can be shared
 const route = useRoute()
@@ -54,9 +66,11 @@ function openTimeframe(value: string) {
         <h1 :class="view === 'chart' ? 'visually-hidden' : 'view__title'">{{ text.views[view] }}</h1>
 
         <template v-if="view === 'chart'">
-          <PriceChart :data="data" :bar="bar" :loading="loading || waiting" :label="text.chartLabel(market.label)" />
+          <PriceChart v-model:structure="showStructure" :structure-touch="structureTouch?.reason" :data="data" :bar="bar" :loading="loading || waiting" :label="text.chartLabel(market.label)" />
           <aside class="side" :aria-label="text.sideLabel">
-            <ChartSignal v-if="data" :touch="touch?.reason" :data="data" :price="price" :units-per-lot="market.unitsPerLot" />
+            <ChartStructureSignal v-if="data && structure" :market="structure" :touch="structureTouch?.reason"
+              :closed="data.metrics.last_closed" :units-per-lot="market.unitsPerLot" />
+            <ChartSignal v-else-if="data" :touch="touch?.reason" :data="data" :price="price" :units-per-lot="market.unitsPerLot" />
             <ChartSignalSkeleton v-else-if="waiting" />
           </aside>
         </template>

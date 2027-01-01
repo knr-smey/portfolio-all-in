@@ -11,6 +11,7 @@ export interface Candle {
   high: number
   low: number
   close: number
+  volume?: Num
 }
 
 export interface LinePoint {
@@ -55,6 +56,25 @@ export interface Trade {
   r: number
 }
 
+export interface StructureSignal {
+  time: number
+  side: Side
+  entry: number
+  stop: number
+  target: number
+}
+
+interface PriceZone { time: number; low: number; high: number; up: boolean }
+
+export interface MarketStructure {
+  events: { start: number; end: number; price: number; name: string; up: boolean }[]
+  zones: PriceZone[]
+  gap: PriceZone | null
+  plan: StructureSignal | null
+  signals: StructureSignal[]
+  asOf: number
+}
+
 export interface ChartStructure {
   levels: { kind: 'Support' | 'Resistance'; price: number; radius: number; time: number }[]
   trends: { rising: boolean; points: LinePoint[] }[]
@@ -72,6 +92,7 @@ export interface ChartData {
   recent_signals: { time: string; side: Side; entry: number; status: ExitReason | 'Open' | 'Skipped'; r: Num }[]
   metrics: { price: number; trend: 'UP' | 'DOWN' | 'FLAT'; rsi: Num; atr: Num; last_closed: string }
   chart: {
+    marketStructure?: MarketStructure | null
     structure?: ChartStructure | null
     patterns?: {
       shape: { name: string; detail: string; time: number } | null

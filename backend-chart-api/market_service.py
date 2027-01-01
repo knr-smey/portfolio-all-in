@@ -12,6 +12,7 @@ import time
 import pandas as pd
 
 import analysis
+from market_structure import market_structure
 from patterns import chart_structure, scan_patterns
 from assets import get_asset, lot_size
 from backtest import run_backtest
@@ -308,8 +309,10 @@ def build_data_payload(prices: pd.DataFrame, settings: Settings) -> dict:
 
     times = [chart_time(t) for t in df.index]
     candles = [
-        {"time": t, "open": num(o), "high": num(h), "low": num(l), "close": num(c)}
-        for t, o, h, l, c in zip(times, df["Open"], df["High"], df["Low"], df["Close"])
+        {"time": t, "open": num(o), "high": num(h), "low": num(l), "close": num(c),
+         "volume": num(v, 8) if done else None}
+        for t, o, h, l, c, v, done in zip(times, df["Open"], df["High"], df["Low"], df["Close"],
+                                          df.get("Volume", [None] * len(df)), df["closed"])
     ]
 
     def line(column):
@@ -429,6 +432,7 @@ def build_data_payload(prices: pd.DataFrame, settings: Settings) -> dict:
         },
         "chart": {
             "candles": candles,
+            "marketStructure": market_structure(candles, df["closed"]),
             "structure": chart_structure(candles, df["closed"]),
             "patterns": scan_patterns(candles, df["closed"]),
             "ema_fast": line("ema_fast"),
@@ -461,7 +465,7 @@ def build_data_payload(prices: pd.DataFrame, settings: Settings) -> dict:
 
 def _data_cache_key(settings: Settings) -> str:
     return (
-        f"data:v3:{settings.symbol}:{settings.timeframe}:{settings.account_size}:"
+        f"data:v4:{settings.symbol}:{settings.timeframe}:{settings.account_size}:"
         f"{settings.risk_pct}:{settings.sl_atr_mult}:{settings.tp_atr_mult}:"
         f"{settings.cost}:{int(settings.exit_on_cross)}"
     )

@@ -43,7 +43,7 @@ const stopDistance = computed(() =>
 
 <template>
   <div class="grid">
-    <ChartPanel :title="text.now" :note="touch ? text.pending : open ? text.openTrade : undefined">
+    <ChartPanel :title="'EMA strategy · ' + text.now" :note="touch ? text.pending : open ? text.openTrade : undefined">
       <div v-if="touch" role="status">
         <p class="status" :class="touch === 'SL' ? 'is-down' : 'is-up'">{{ text.touched[touch] }}</p>
         <p class="muted">{{ text.checking }}</p>

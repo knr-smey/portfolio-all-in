@@ -4,16 +4,21 @@ import type { IChartApi, ISeriesApi, SeriesMarker, LineData, Time, WhitespaceDat
 import type { Candle, ChartData, LinePoint } from '~/types/chart'
 import { chartText as text } from '~/data/tools/chart'
 
-const props = defineProps<{ data: ChartData | null; bar: Candle | null; loading: boolean; label: string }>()
+const props = defineProps<{ structureTouch?: 'SL' | 'TP'; data: ChartData | null; bar: Candle | null; loading: boolean; label: string }>()
 
 const { theme } = useTheme()
 const priceBox = ref<HTMLElement>()
 const rsiBox = ref<HTMLElement>()
 const showTrades = ref(true)
+const showStructure = defineModel<boolean>('structure', { required: true })
+const showProfile = ref(false)
+const market = computed(() => showStructure.value ? props.data?.chart.marketStructure : null)
+const plan = computed(() => market.value?.plan)
+const hasVolume = computed(() => props.data?.chart.candles.some(c => (c.volume ?? 0) > 0))
 const layers = reactive({ levels: true, zones: true, trends: true, patterns: true, events: true })
-const structure = computed(() => props.data?.chart.structure)
+const structure = computed(() => market.value ? null : props.data?.chart.structure)
 const outline = computed(() => layers.patterns ? structure.value?.outline : null)
-const patterns = computed(() => layers.patterns ? props.data?.chart.patterns : undefined)
+const patterns = computed(() => !market.value && layers.patterns ? props.data?.chart.patterns : undefined)
 
 type Line = ISeriesApi<'Line'>
 let priceChart: IChartApi | undefined
@@ -30,7 +35,11 @@ let syncing = false // true while one chart is moving the other
 const points = (line: LinePoint[]) => line as unknown as (LineData<Time> | WhitespaceData<Time>)[]
 
 function redraw() {
-  trades?.update({ data: showTrades.value ? props.data : null, candles, colors, layers, structure: structure.value })
+  trades?.update({
+    data: !market.value && showTrades.value ? props.data : null, candles, colors, layers,
+    structure: structure.value, market: market.value && props.structureTouch ? { ...market.value, plan: null } : market.value,
+    profile: showProfile.value && hasVolume.value ? props.data?.chart.candles : undefined,
+  })
 }
 
 function drawPatterns() {
@@ -41,7 +50,16 @@ function drawPatterns() {
   series.neckline.setData(points(formation
     ? [path[0]!, path[path.length - 1]!].map(({ time }) => ({ time, value: formation.level }))
     : []))
+  for (const line of [series.fast, series.slow, series.long]) line.applyOptions({ visible: !market.value })
   const markers: SeriesMarker<Time>[] = []
+  for (const signal of market.value?.signals ?? []) {
+    const buy = signal.side === 'BUY'
+    markers.push({
+      time: signal.time as Time, position: buy ? 'belowBar' : 'aboveBar',
+      shape: buy ? 'arrowUp' : 'arrowDown', color: buy ? colors.up : colors.down,
+      text: 'FVG ' + signal.side + ' ' + formatNumber(signal.entry),
+    })
+  }
   if (shape) markers.push({
     time: shape.time as Time, position: 'aboveBar', shape: 'circle', color: colors.warm, text: shape.name,
   })
@@ -101,7 +119,8 @@ function showData() {
   if (chart && key !== shownKey) {
     const count = chart.candles.length
     const visible = window.innerWidth < 720 ? 60 : 140
-    const range = { from: count - visible, to: count + 6 }
+    const space = (market.value ? .18 : .04) + (showProfile.value && hasVolume.value ? .17 : 0)
+    const range = { from: count - visible, to: count + Math.round(visible * space / (1 - space)) }
     syncing = true
     priceChart.timeScale().setVisibleLogicalRange(range)
     rsiChart?.timeScale().setVisibleLogicalRange(range)
@@ -185,6 +204,24 @@ onBeforeUnmount(() => {
 watch(() => props.data, showData)
 watch(() => props.bar, showBar)
 watch(showTrades, redraw)
+watch(() => props.structureTouch, redraw)
+watch(showProfile, (enabled) => {
+  const scale = priceChart?.timeScale()
+  const range = scale?.getVisibleLogicalRange()
+  if (range && scale && props.data) {
+    const count = props.data.chart.candles.length
+    if (range.to >= count - 1) {
+      const fraction = (market.value ? .18 : .04) + (enabled ? .17 : 0)
+      const end = count + (range.to - range.from) * fraction
+      scale.setVisibleLogicalRange({ from: end - (range.to - range.from), to: end })
+    }
+  }
+  redraw()
+})
+watch(showStructure, () => {
+  drawPatterns()
+  redraw()
+})
 watch(layers, () => { drawPatterns(); redraw() })
 watch(theme, () => nextTick(applyColors))
 </script>
@@ -192,17 +229,24 @@ watch(theme, () => nextTick(applyColors))
 <template>
   <figure class="chart" :aria-label="label" :aria-busy="loading">
     <figcaption class="legend">
-      <span class="key key--fast">{{ text.ema(9) }}</span>
-      <span class="key key--slow">{{ text.ema(21) }}</span>
-      <span class="key key--long">{{ text.ema(200) }}</span>
-      <label class="toggle"><input v-model="showTrades" type="checkbox" /> {{ text.showTrades }}</label>
-      <label v-if="data?.chart.patterns" class="toggle"><input v-model="layers.patterns" type="checkbox" /> Patterns</label>
-      <template v-if="structure">
-        <label class="toggle"><input v-model="layers.levels" type="checkbox" /> Levels</label>
-        <label class="toggle"><input v-model="layers.zones" type="checkbox" /> Zones</label>
-        <label class="toggle"><input v-model="layers.trends" type="checkbox" /> Trendlines</label>
-        <label class="toggle"><input v-model="layers.events" type="checkbox" /> Breakouts &amp; reversals</label>
+      <label v-if="data?.chart.marketStructure" class="toggle mode">
+        <input v-model="showStructure" type="checkbox" /> Market structure
+      </label>
+      <label v-if="hasVolume" class="toggle"><input v-model="showProfile" type="checkbox" /> Volume profile</label>
+      <template v-if="!market">
+        <span class="key key--fast">{{ text.ema(9) }}</span>
+        <span class="key key--slow">{{ text.ema(21) }}</span>
+        <span class="key key--long">{{ text.ema(200) }}</span>
+        <label class="toggle"><input v-model="showTrades" type="checkbox" /> {{ text.showTrades }}</label>
+        <label v-if="data?.chart.patterns" class="toggle"><input v-model="layers.patterns" type="checkbox" /> Patterns</label>
+        <template v-if="structure">
+          <label class="toggle"><input v-model="layers.levels" type="checkbox" /> Levels</label>
+          <label class="toggle"><input v-model="layers.zones" type="checkbox" /> Zones</label>
+          <label class="toggle"><input v-model="layers.trends" type="checkbox" /> Trendlines</label>
+          <label class="toggle"><input v-model="layers.events" type="checkbox" /> Breakouts &amp; reversals</label>
+        </template>
       </template>
+      <span v-else>Swings · Supply &amp; demand · FVG retests</span>
     </figcaption>
     <div class="price">
       <div ref="priceBox" class="fill" />
@@ -213,6 +257,7 @@ watch(theme, () => nextTick(applyColors))
     </div>
     <p class="rsi-label">
       {{ text.rsi }}
+      <span v-if="showProfile && hasVolume">Estimated volume · visible candles · 70% value area</span>
       <template v-if="layers.levels">
         <span v-for="level in structure?.levels" :key="level.kind"
           :class="level.kind === 'Support' ? 'is-up' : 'is-down'">
@@ -224,6 +269,20 @@ watch(theme, () => nextTick(applyColors))
     <div class="rsi">
       <div ref="rsiBox" class="fill" />
       <ChartSkeleton v-if="!data && loading" kind="line" />
+    </div>
+    <div v-if="market" class="patterns" role="status">
+      <p v-if="structureTouch">{{ text.signal.touched[structureTouch] }} · Waiting for the candle to close</p>
+      <p v-else-if="plan">
+        <b :class="plan.side === 'BUY' ? 'is-up' : 'is-down'">FVG {{ plan.side }}</b>
+        · {{ plan.time === market.asOf ? 'Retest confirmed' : 'Earlier signal' }}
+        · Entry {{ formatNumber(plan.entry) }} · Stop {{ formatNumber(plan.stop) }} · Target {{ formatNumber(plan.target) }}
+      </p>
+      <p v-else-if="market.gap">
+        <strong>Watching {{ market.gap.up ? 'bullish' : 'bearish' }} gap</strong>
+        · {{ formatNumber(market.gap.low) }} – {{ formatNumber(market.gap.high) }} · Waiting for a retest
+      </p>
+      <p v-else>Waiting for a swing break and a fair value gap (FVG).</p>
+      <small>Closed candles through {{ data?.metrics.last_closed }} · Separate from the EMA strategy and Telegram alerts.</small>
     </div>
     <div v-if="patterns" class="patterns">
       <p v-if="outline"><strong>{{ outline.name }}</strong> · {{ outline.status }}</p>
@@ -275,6 +334,7 @@ watch(theme, () => nextTick(applyColors))
   margin-left: auto;
 }
 
+.toggle.mode { margin-left: 0; }
 .toggle + .toggle { margin-left: 0; }
 
 .patterns {
