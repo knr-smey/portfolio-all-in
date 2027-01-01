@@ -3,7 +3,7 @@
 import type { ChartView } from '~/data/tools/chart'
 import { markets } from '~/data/tools/chart'
 
-const { text, language } = useChartLanguage()
+const { text, language, word } = useChartLanguage()
 const languageKey = 'chart-language'
 onMounted(() => {
   try {
@@ -81,7 +81,7 @@ function openTimeframe(value: string) {
         <h1 :class="view === 'chart' ? 'visually-hidden' : 'view__title'">{{ text.views[view] }}</h1>
 
         <template v-if="view === 'chart'">
-          <PriceChart :ema-touch="touch?.reason" v-model:structure="showStructure" :structure-touch="structureTouch?.reason" :data="data" :bar="bar" :loading="loading || waiting" :label="text.chartLabel(market.label)" />
+          <PriceChart :ema-touch="touch?.reason" v-model:structure="showStructure" :structure-touch="structureTouch?.reason" :data="data" :bar="bar" :loading="loading || waiting" :label="text.chartLabel(word(market.label))" />
           <aside class="side" :aria-label="text.sideLabel">
             <ChartSignal v-if="data" :touch="touch?.reason" :data="data" :price="price" :units-per-lot="market.unitsPerLot"
               :gap-plan="structureTouch ? null : structure?.plan">
@@ -129,11 +129,6 @@ function openTimeframe(value: string) {
   min-height: 36px;
   cursor: pointer;
 }
-.language:lang(km), .chart-tool:lang(km) {
-  font-family: Manrope, "Noto Sans Khmer", "Khmer Sangam MN", sans-serif;
-  line-height: 1.65;
-}
-.chart-tool:lang(km) :deep(h2) { line-height: 1.65; }
 
 .main {
   display: flex;

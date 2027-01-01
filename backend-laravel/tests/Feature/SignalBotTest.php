@@ -50,13 +50,23 @@ class SignalBotTest extends TestCase
         $this->assertSame(1, SignalBot::find('XAUUSD')->daily_limit);
     }
 
+    public function test_short_timeframes_are_saved(): void
+    {
+        $this->logIn();
+        foreach (['1m', '2m', '3m'] as $timeframe) {
+            $this->putJson('/api/admin/signal-bots/BTCUSD', [...$this->settings, 'timeframe' => $timeframe])
+                ->assertOk()->assertJsonPath('timeframe', $timeframe);
+            $this->assertSame($timeframe, SignalBot::find('BTCUSD')->timeframe);
+        }
+    }
+
     public function test_checks_the_settings(): void
     {
         $this->logIn();
         $url = '/api/admin/signal-bots/BTCUSD';
         $this->putJson($url, [...$this->settings, 'token' => '', 'chatId' => ''])->assertStatus(422)->assertJsonValidationErrors(['token', 'chatId']);
         $this->putJson($url, [...$this->settings, 'enabled' => false, 'token' => '', 'chatId' => ''])->assertOk();
-        foreach (['token' => 'abc', 'chatId' => 'my chat', 'topicId' => '1', 'timeframe' => '1m', 'language' => 'fr', 'dailyLimit' => 0] as $field => $wrong) {
+        foreach (['token' => 'abc', 'chatId' => 'my chat', 'topicId' => '1', 'timeframe' => '4m', 'language' => 'fr', 'dailyLimit' => 0] as $field => $wrong) {
             $this->putJson($url, [...$this->settings, $field => $wrong])->assertStatus(422)->assertJsonValidationErrors($field);
         }
         $this->putJson($url, [...$this->settings, 'dailyLimit' => 21])->assertStatus(422);

@@ -16,6 +16,7 @@ import argparse
 import logging
 import signal
 import threading
+import time
 
 import pandas as pd
 from psycopg.errors import UndefinedTable
@@ -175,6 +176,8 @@ def main():
     log.info("Signal bots started, checking every %s s. Settings: /admin -> Signal bots", CHECK_INTERVAL_SECONDS)
     imported = False
     while not stop_event.is_set():
+        # Include evaluation time in the interval to avoid drifting past 1m candles.
+        started = time.monotonic()
         try:
             if not imported:
                 if bot_store.import_env_bot():
@@ -187,7 +190,7 @@ def main():
             log.error("Check failed: %s: %s", type(exc).__name__, exc)
         if args.once:
             break
-        stop_event.wait(CHECK_INTERVAL_SECONDS)
+        stop_event.wait(max(1, CHECK_INTERVAL_SECONDS - (time.monotonic() - started)))
 
 
 if __name__ == "__main__":

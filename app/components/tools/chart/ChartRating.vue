@@ -3,7 +3,7 @@
 import type { ChartAnalysis } from '~/types/chart'
 
 const props = defineProps<{ rating: NonNullable<ChartAnalysis['rating']> }>()
-const { text: chartText } = useChartLanguage()
+const { text: chartText, word } = useChartLanguage()
 const text = computed(() => chartText.value.analysis)
 
 const groups = computed(() => [
@@ -16,8 +16,8 @@ const voteClass = (action: string) => ({ BUY: 'is-up', SELL: 'is-down' })[action
 <template>
   <ChartPanel :title="text.rating">
     <div>
-      <p class="label" :class="gainClass(rating.label === 'NEUTRAL' ? 0 : rating.score)">{{ rating.label }}</p>
-      <div class="meter" role="img" :aria-label="text.meter(rating.label)">
+      <p class="label" :class="gainClass(rating.label === 'NEUTRAL' ? 0 : rating.score)">{{ word(rating.label) }}</p>
+      <div class="meter" role="img" :aria-label="text.meter(word(rating.label))">
         <span class="meter__mark" :style="{ left: `${((rating.score + 1) / 2) * 100}%` }" />
       </div>
       <p class="votes">
@@ -32,7 +32,7 @@ const voteClass = (action: string) => ({ BUY: 'is-up', SELL: 'is-down' })[action
         <ul>
           <li v-for="item in group.items" :key="item.name">
             <span>{{ item.name }}</span>
-            <span :class="voteClass(item.action)">{{ item.action }}</span>
+            <span :class="voteClass(item.action)">{{ word(item.action) }}</span>
           </li>
         </ul>
       </div>

@@ -195,6 +195,23 @@ p {
   border: 0;
 }
 
+/* ---------- Khmer ---------- */
+/* One Khmer font everywhere. Letters stack above and below the line, so lines need more height,
+   and spacing between letters breaks the clusters apart. */
+[lang='km'] {
+  --font-display: 'Kantumruy Pro', 'Noto Sans Khmer', 'Khmer OS Siemreap', system-ui, sans-serif;
+  --font-body: 'Kantumruy Pro', 'Noto Sans Khmer', 'Khmer OS Siemreap', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Kantumruy Pro', 'Noto Sans Khmer', monospace;
+
+  font-family: var(--font-body);
+  line-height: 1.7;
+}
+
+[lang='km'] :is(h1, h2, h3, h4, .eyebrow) {
+  line-height: 1.6;
+  letter-spacing: 0;
+}
+
 /* Small mono label above a title */
 .eyebrow {
   font-family: var(--font-mono);

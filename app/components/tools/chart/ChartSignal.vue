@@ -5,7 +5,7 @@ import type { ChartData, StructureSignal } from '~/types/chart'
 import type { Fact } from './ChartFacts.vue'
 
 const props = defineProps<{ data: ChartData; gapPlan?: StructureSignal | null; touch?: 'SL' | 'TP'; price: number | null; unitsPerLot: number }>()
-const { language, tr, text: chartText } = useChartLanguage()
+const { language, tr, word, text: chartText } = useChartLanguage()
 const text = computed(() => chartText.value.signal)
 
 const status = computed(() => {
@@ -13,7 +13,7 @@ const status = computed(() => {
   if (language.value !== 'km') return current
   return {
     title: current.title_km || current.title,
-    lines: current.lines.map((line, i) => current.lines_km?.[i] || line),
+    lines: current.lines_km ?? current.lines,
   }
 })
 const useGap = ref(false)
@@ -23,7 +23,7 @@ const open = computed(() => (props.data.signal?.active ? props.data.signal : nul
 const facts = computed<Fact[]>(() => {
   const { signal, metrics } = props.data
   const market: Fact[] = [
-    { label: text.value.trend, value: language.value === 'km' ? { UP: 'ឡើង', DOWN: 'ចុះ', FLAT: 'មិនច្បាស់' }[metrics.trend] : metrics.trend, color: { UP: 'is-up', DOWN: 'is-down', FLAT: '' }[metrics.trend] },
+    { label: text.value.trend, value: word(metrics.trend), color: { UP: 'is-up', DOWN: 'is-down', FLAT: '' }[metrics.trend] },
     { label: 'RSI 14', value: formatNumber(metrics.rsi) },
     { label: text.value.atr, value: formatNumber(metrics.atr) },
     { label: text.value.lastClosed, value: metrics.last_closed },
@@ -35,7 +35,7 @@ const facts = computed<Fact[]>(() => {
       { label: text.value.entry, value: formatNumber(signal.entry) },
       { label: text.value.stopLoss, value: formatNumber(signal.sl), color: 'is-down' },
       ...(!props.touch && signal.tp != null ? chartTargets(signal.entry, signal.tp).map(t => ({
-        label: t.name + tr(' · guide', ' · កម្រិតយោង'), value: formatNumber(t.price), color: 'is-up',
+        label: t.name + tr(' · guide', ' · សម្រាប់មើល'), value: formatNumber(t.price), color: 'is-up',
       })) : []),
       { label: tr('Final TP', 'TP ចុងក្រោយ'), value: formatNumber(signal.tp), color: 'is-up' },
       { label: text.value.nowVsEntry, value: formatSigned(gain), color: gainClass(gain) },
@@ -74,13 +74,13 @@ const stopDistance = computed(() =>
 
     <ChartLotSize :stop-distance="stopDistance" :units-per-lot="unitsPerLot">
       <label v-if="gapPlan" class="muted">
-        {{ tr('Stop distance source', 'ប្រភពគម្លាតកាត់ខាត') }}
+        {{ tr('Stop distance source', 'គិតគម្លាត SL តាម') }}
         <select v-model="useGap" class="input">
           <option :value="false">{{ open ? 'EMA' : '1.5 × ATR' }}</option>
           <option :value="true">FVG {{ gapPlan.side }}</option>
         </select>
       </label>
-      <small v-else class="muted">{{ tr('Stop distance source', 'ប្រភពគម្លាតកាត់ខាត') }} · {{ open ? 'EMA' : '1.5 × ATR' }}</small>
+      <small v-else class="muted">{{ tr('Stop distance source', 'គិតគម្លាត SL តាម') }} · {{ open ? 'EMA' : '1.5 × ATR' }}</small>
     </ChartLotSize>
 
     <ChartPanel :title="text.recent">

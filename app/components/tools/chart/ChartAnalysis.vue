@@ -5,7 +5,7 @@ import type { Fact } from './ChartFacts.vue'
 
 const props = defineProps<{ analysis: ChartAnalysis | null; loading: boolean; failed: boolean }>()
 defineEmits<{ timeframe: [value: string] }>()
-const { text: chartText } = useChartLanguage()
+const { text: chartText, word } = useChartLanguage()
 const text = computed(() => chartText.value.analysis)
 
 const percent = (value: number | null, digits = 2) => (value == null ? '—' : `${formatSigned(value, digits)}%`)
@@ -14,8 +14,8 @@ const facts = computed<Fact[]>(() => {
   const s = props.analysis?.stats
   if (!s) return []
   return [
-    ...s.returns.map((r) => ({ label: r.period, value: percent(r.change_pct), color: gainClass(r.change_pct) })),
-    { label: text.value.volatility, value: `${formatNumber(s.volatility_20d, 1)}% ${s.volatility_state}` },
+    ...s.returns.map((r) => ({ label: word(r.period), value: percent(r.change_pct), color: gainClass(r.change_pct) })),
+    { label: text.value.volatility, value: `${formatNumber(s.volatility_20d, 1)}% ${word(s.volatility_state)}` },
     { label: text.value.volatilityYear, value: `${formatNumber(s.volatility_1y, 1)}%` },
     { label: text.value.dailyAtr, value: `$${formatNumber(s.atr_14)}` },
     { label: text.value.dayRange, value: `$${formatNumber(s.avg_range_20d)}` },

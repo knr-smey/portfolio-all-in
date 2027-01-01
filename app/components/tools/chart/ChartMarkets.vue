@@ -3,7 +3,7 @@
 import type { RelatedMarket } from '~/types/chart'
 
 defineProps<{ markets: RelatedMarket[] }>()
-const { text: chartText } = useChartLanguage()
+const { text: chartText, word } = useChartLanguage()
 const text = computed(() => chartText.value.analysis)
 </script>
 
@@ -16,7 +16,7 @@ const text = computed(() => chartText.value.analysis)
         </thead>
         <tbody>
           <tr v-for="m in markets" :key="m.symbol">
-            <th scope="row">{{ m.name }}</th>
+            <th scope="row">{{ word(m.name) }}</th>
             <td>{{ formatNumber(m.price) }}</td>
             <td :class="gainClass(m.change_1d)">{{ formatSigned(m.change_1d) }}%</td>
             <td :class="gainClass(m.change_1m)">{{ formatSigned(m.change_1m) }}%</td>

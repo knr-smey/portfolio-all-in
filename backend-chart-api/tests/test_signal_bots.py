@@ -215,12 +215,15 @@ def test_opens_a_known_value(monkeypatch):
     assert secret_box.unlock("v1.sqmSejWGTIE9nafRZvVp3EI5Jd7+6qAEWrtB/CTxRzuYSWC5JVr8gSKsLrB4JgemcmNIKJmI", "XAUUSD", "token") == "123:python"
 
 
-def test_env_bot_is_copied_once(bots, monkeypatch):
+@pytest.mark.parametrize("timeframe", ["1m", "2m", "3m", "1h"])
+def test_env_bot_is_copied_once(bots, monkeypatch, timeframe):
+    monkeypatch.setattr(config, "ALERT_TIMEFRAME", timeframe)
     monkeypatch.setattr(config, "TELEGRAM_TOKEN", "123:abc")
     monkeypatch.setattr(config, "TELEGRAM_CHAT_ID", "42")
     assert bot_store.import_env_bot()
     assert not bot_store.import_env_bot()       # the dashboard's settings are never overwritten
     bitcoin, gold = bot_store.load_bots()
+    assert bitcoin.timeframe == timeframe
     assert bitcoin.enabled and bitcoin.chat_id == "42" and not gold.enabled
     assert "123:abc" not in repr(bitcoin)
     with connect() as conn:

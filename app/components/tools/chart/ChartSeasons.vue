@@ -3,7 +3,7 @@
 import type { Seasonality } from '~/types/chart'
 
 const props = defineProps<{ seasons: Seasonality }>()
-const { text: chartText } = useChartLanguage()
+const { text: chartText, word } = useChartLanguage()
 const text = computed(() => chartText.value.analysis)
 
 const bars = computed(() => {
@@ -26,14 +26,14 @@ const bars = computed(() => {
         <span class="plot" aria-hidden="true">
           <span class="bar" :class="(bar.avg ?? 0) < 0 ? 'bar--down' : 'bar--up'" :style="{ top: `${bar.top}%`, height: `${bar.height}%` }" />
         </span>
-        <span class="name">{{ bar.name }}</span>
+        <span class="name">{{ word(bar.name) }}</span>
         <span class="value" :class="gainClass(bar.avg)">{{ formatSigned(bar.avg, 1) }}%</span>
       </li>
     </ul>
     <h3 class="eyebrow">{{ text.weekdays }}</h3>
     <ul class="weekdays">
       <li v-for="day in seasons.weekdays" :key="day.name">
-        <span class="muted">{{ day.name }}</span>
+        <span class="muted">{{ word(day.name) }}</span>
         <span class="value" :class="gainClass(day.avg)">{{ formatSigned(day.avg) }}%</span>
       </li>
     </ul>

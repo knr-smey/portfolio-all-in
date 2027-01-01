@@ -17,7 +17,7 @@ class SignalBotRequest extends FormRequest
             'chatId' => ['nullable', 'string', 'regex:/^(-?\d{4,20}|@\w{5,32})$/D'],
             // 1 is the General topic: Telegram only accepts that one without a number
             'topicId' => ['nullable', 'string', 'regex:/^([2-9]|[1-9]\d{1,8})$/D'],
-            'timeframe' => ['required', Rule::in(['5m', '15m', '30m', '1h', '4h', '1d'])],
+            'timeframe' => ['required', Rule::in(['1m', '2m', '3m', '5m', '15m', '30m', '1h', '4h', '1d'])],
             'language' => ['required', Rule::in(['km', 'en'])],
             'dailyLimit' => ['required', 'integer:strict', 'between:1,20'],
             'sendExits' => ['required', 'boolean:strict'],

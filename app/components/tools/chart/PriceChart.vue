@@ -31,6 +31,18 @@ let trades: TradesPrimitive | undefined
 let removed = false
 let syncing = false // true while one chart is moving the other
 
+const { autoFit, setAutoFit, zoom, move, reset, stop, onPress, onDrag, onRelease } = useChartZoom(
+  () => priceChart, () => props.data?.chart.candles.length ?? 0, homeRange,
+)
+
+/** The zoom a chart opens with: the newest candles, with room on the right for a plan or the volume. */
+function homeRange() {
+  const count = props.data?.chart.candles.length ?? 0
+  const visible = window.innerWidth < 720 ? 60 : 140
+  const space = (market.value || props.data?.signal?.active ? .22 : .04) + (showProfile.value && hasVolume.value ? .17 : 0)
+  return { from: count - visible, to: count + Math.round(visible * space / (1 - space)) }
+}
+
 // Our times are plain numbers; the chart library wants its own branded type
 const points = (line: LinePoint[]) => line as unknown as (LineData<Time> | WhitespaceData<Time>)[]
 
@@ -124,10 +136,9 @@ function showData() {
 
   const key = props.data ? `${props.data.symbol} ${props.data.candle_seconds}` : ''
   if (chart && key !== shownKey) {
-    const count = chart.candles.length
-    const visible = window.innerWidth < 720 ? 60 : 140
-    const space = (market.value || props.data?.signal?.active ? .22 : .04) + (showProfile.value && hasVolume.value ? .17 : 0)
-    const range = { from: count - visible, to: count + Math.round(visible * space / (1 - space)) }
+    const range = homeRange()
+    stop()
+    setAutoFit(true)
     syncing = true
     priceChart.timeScale().setVisibleLogicalRange(range)
     rsiChart?.timeScale().setVisibleLogicalRange(range)
@@ -239,24 +250,25 @@ watch(theme, () => nextTick(applyColors))
       <label v-if="data?.chart.marketStructure" class="toggle mode">
         <input v-model="showStructure" type="checkbox" /> {{ tr('Market structure', 'រចនាសម្ព័ន្ធទីផ្សារ') }}
       </label>
-      <label v-if="hasVolume" class="toggle"><input v-model="showProfile" type="checkbox" /> {{ tr('Volume profile', 'បរិមាណតាមតម្លៃ') }}</label>
+      <label v-if="hasVolume" class="toggle"><input v-model="showProfile" type="checkbox" /> {{ tr('Volume profile', 'បរិមាណជួញដូរតាមតម្លៃ') }}</label>
       <template v-if="!market">
         <span class="key key--fast">{{ text.ema(9) }}</span>
         <span class="key key--slow">{{ text.ema(21) }}</span>
         <span class="key key--long">{{ text.ema(200) }}</span>
         <label class="toggle"><input v-model="showTrades" type="checkbox" /> {{ text.showTrades }}</label>
-        <label v-if="data?.chart.patterns" class="toggle"><input v-model="layers.patterns" type="checkbox" /> {{ tr('Patterns', 'លំនាំ') }}</label>
+        <label v-if="data?.chart.patterns" class="toggle"><input v-model="layers.patterns" type="checkbox" /> {{ tr('Patterns', 'ទម្រង់ក្រាហ្វ') }}</label>
         <template v-if="structure">
-          <label class="toggle"><input v-model="layers.levels" type="checkbox" /> {{ tr('Levels', 'កម្រិត') }}</label>
+          <label class="toggle"><input v-model="layers.levels" type="checkbox" /> {{ tr('Levels', 'កម្រិតតម្លៃ') }}</label>
           <label class="toggle"><input v-model="layers.zones" type="checkbox" /> {{ tr('Zones', 'តំបន់') }}</label>
           <label class="toggle"><input v-model="layers.trends" type="checkbox" /> {{ tr('Trendlines', 'បន្ទាត់និន្នាការ') }}</label>
-          <label class="toggle"><input v-model="layers.events" type="checkbox" /> {{ tr('Breakouts & reversals', 'ការបំបែកកម្រិត និងការប្ដូរទិស') }}</label>
+          <label class="toggle"><input v-model="layers.events" type="checkbox" /> {{ tr('Breakouts & reversals', 'ការបំបែក និងការប្ដូរទិស') }}</label>
         </template>
       </template>
-      <span v-else>{{ tr('Swings · Supply & demand · FVG retests', 'កំពូល និងបាត · ផ្គត់ផ្គង់ និងតម្រូវការ · ការសាកល្បង FVG') }}</span>
+      <span v-else>{{ tr('Swings · Supply & demand · FVG retests', 'កំពូល និងបាត · តំបន់ Supply និង Demand · Retest FVG') }}</span>
     </figcaption>
     <div class="price">
-      <div ref="priceBox" class="fill" />
+      <div ref="priceBox" class="fill" @pointerdown.capture="onPress" @pointermove.capture="onDrag" @wheel.capture.passive="stop" @dblclick="onRelease" />
+      <ChartZoomBar v-if="data" :auto-fit="autoFit" @zoom="zoom" @move="move" @reset="reset" @fit="setAutoFit(true)" />
       <template v-if="!data && loading">
         <ChartSkeleton kind="candles" />
         <p class="visually-hidden" role="status">{{ text.loading }}</p>
@@ -264,7 +276,7 @@ watch(theme, () => nextTick(applyColors))
     </div>
     <p class="rsi-label">
       {{ text.rsi }}
-      <span v-if="showProfile && hasVolume">{{ tr('Estimated volume · visible candles · 70% value area', 'បរិមាណប៉ាន់ស្មាន · ទៀនដែលមើលឃើញ · តំបន់តម្លៃ 70%') }}</span>
+      <span v-if="showProfile && hasVolume">{{ tr('Estimated volume · visible candles · 70% value area', 'បរិមាណប៉ាន់ស្មាន · ទៀនលើអេក្រង់ · Value area 70%') }}</span>
       <template v-if="layers.levels">
         <span v-for="level in structure?.levels" :key="level.kind"
           :class="level.kind === 'Support' ? 'is-up' : 'is-down'">
@@ -278,25 +290,25 @@ watch(theme, () => nextTick(applyColors))
       <ChartSkeleton v-if="!data && loading" kind="line" />
     </div>
     <div v-if="market" class="patterns" role="status">
-      <p v-if="structureTouch">{{ text.signal.touched[structureTouch] }} · {{ tr('Waiting for the candle to close', 'រង់ចាំទៀនបិទ') }}</p>
+      <p v-if="structureTouch">{{ text.signal.touched[structureTouch] }} · {{ tr('Waiting for the candle to close', 'កំពុងរង់ចាំទៀនបិទ') }}</p>
       <p v-else-if="plan">
         <b :class="plan.side === 'BUY' ? 'is-up' : 'is-down'">FVG {{ plan.side }}</b>
-        · {{ plan.time === market.asOf ? tr('Retest confirmed', 'បានបញ្ជាក់ការសាកល្បងឡើងវិញ') : tr('Earlier signal', 'សញ្ញាពីមុន') }}
+        · {{ plan.time === market.asOf ? tr('Retest confirmed', 'Retest បានបញ្ជាក់ហើយ') : tr('Earlier signal', 'សញ្ញាពីមុន') }}
         · {{ text.signal.entry }} {{ formatNumber(plan.entry) }} · {{ text.signal.stopLoss }} {{ formatNumber(plan.stop) }} · {{ text.signal.takeProfit }} {{ formatNumber(plan.target) }}
       </p>
       <p v-else-if="market.gap">
-        <strong>{{ market.gap.up ? tr('Watching bullish gap', 'កំពុងតាមដាន FVG ឡើង') : tr('Watching bearish gap', 'កំពុងតាមដាន FVG ចុះ') }}</strong>
-        · {{ formatNumber(market.gap.low) }} – {{ formatNumber(market.gap.high) }} · {{ tr('Waiting for a retest', 'រង់ចាំការសាកល្បងឡើងវិញ') }}
+        <strong>{{ market.gap.up ? tr('Watching bullish gap', 'កំពុងតាមមើល FVG ឡើង') : tr('Watching bearish gap', 'កំពុងតាមមើល FVG ចុះ') }}</strong>
+        · {{ formatNumber(market.gap.low) }} – {{ formatNumber(market.gap.high) }} · {{ tr('Waiting for a retest', 'រង់ចាំតម្លៃត្រឡប់មក Retest') }}
       </p>
-      <p v-else>{{ tr('Waiting for a swing break and a fair value gap (FVG).', 'រង់ចាំការបំបែកកម្រិត និង FVG។') }}</p>
-      <small>{{ tr('Closed candles through', 'ទៀនបានបិទដល់') }} {{ data?.metrics.last_closed }} · {{ tr('Separate from the EMA strategy and Telegram alerts.', 'ដាច់ដោយឡែកពីយុទ្ធសាស្ត្រ EMA និងការជូនដំណឹង Telegram។') }}</small>
+      <p v-else>{{ tr('Waiting for a swing break and a fair value gap (FVG).', 'រង់ចាំតម្លៃបំបែកកំពូល ឬបាត ហើយបង្កើត FVG។') }}</p>
+      <small>{{ tr('Closed candles through', 'គិតត្រឹមទៀនបិទនៅ') }} {{ data?.metrics.last_closed }} · {{ tr('Separate from the EMA strategy and Telegram alerts.', 'មិនពាក់ព័ន្ធនឹងយុទ្ធសាស្ត្រ EMA និងសារជូនដំណឹងតាម Telegram ទេ។') }}</small>
     </div>
     <div v-if="patterns" class="patterns">
       <p v-if="outline"><strong>{{ outline.name }}</strong> · {{ outline.status }}</p>
       <p v-if="patterns.formation"><strong>{{ patterns.formation.name }}</strong> · {{ patterns.formation.detail }}</p>
       <p v-if="patterns.shape"><strong>{{ patterns.shape.name }}</strong> · {{ patterns.shape.detail }}</p>
-      <p v-if="!outline && !patterns.formation && !patterns.shape">{{ tr('No recent formation or last-candle pattern detected.', 'មិនឃើញលំនាំថ្មីទេ។') }}</p>
-      <small>{{ tr('Closed candles only · Patterns do not trigger trades.', 'តែទៀនបិទរួច · លំនាំមិនបង្កើតការជួញដូរទេ។') }}</small>
+      <p v-if="!outline && !patterns.formation && !patterns.shape">{{ tr('No recent formation or last-candle pattern detected.', 'មិនទាន់ឃើញទម្រង់ក្រាហ្វថ្មីៗទេ។') }}</p>
+      <small>{{ tr('Closed candles only · Patterns do not trigger trades.', 'គិតតែទៀនដែលបិទរួច · ទម្រង់ក្រាហ្វមិនមែនជាសញ្ញាចូលទេ។') }}</small>
     </div>
   </figure>
 </template>
@@ -362,6 +374,10 @@ watch(theme, () => nextTick(applyColors))
   position: relative;
   flex: 1;
   min-height: 0;
+}
+
+@media (hover: hover) {
+  .price:not(:hover, :focus-within) :deep(.zoom) { opacity: 0; }
 }
 
 .fill {

@@ -15,7 +15,7 @@ from secret_box import CannotOpen, lock, unlock
 
 BOTS_TABLE = "public.signal_bots"
 DAY_TZ = "Asia/Phnom_Penh"      # the daily limit starts again at midnight here
-TIMEFRAMES = ("5m", "15m", "30m", "1h", "4h", "1d")     # same list as Laravel's SignalBotRequest
+TIMEFRAMES = ("1m", "2m", "3m", "5m", "15m", "30m", "1h", "4h", "1d")     # same list as Laravel's SignalBotRequest
 
 
 @dataclass(frozen=True)

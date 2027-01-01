@@ -46,6 +46,16 @@ export const chartText = {
   ema: (period: number) => `EMA ${period}`,
   rsi: 'RSI 14',
   showTrades: 'Show trades',
+  zoom: {
+    label: 'Zoom and move the chart',
+    in: 'Zoom in',
+    out: 'Zoom out',
+    back: 'Move back in time',
+    forward: 'Move forward in time',
+    reset: 'Reset the chart',
+    fit: 'Auto',
+    fitHint: 'Fit the price axis to the candles',
+  },
   timezone: (tz: string) => `${tz} time`,
   credit: {
     before: 'Chart by',

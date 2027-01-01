@@ -1,7 +1,7 @@
 // Settings of the chart's Telegram bots: shape and checks for the dashboard.
 // Laravel checks again with the same rules (backend-laravel/app/Http/Requests/SignalBotRequest.php).
 
-export const BOT_TIMEFRAMES = ['5m', '15m', '30m', '1h', '4h', '1d'] as const
+export const BOT_TIMEFRAMES = ['1m', '2m', '3m', '5m', '15m', '30m', '1h', '4h', '1d'] as const
 export const BOT_MAX_SIGNALS = 20
 
 export interface SignalBotSettings {

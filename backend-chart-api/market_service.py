@@ -296,6 +296,12 @@ def build_data_payload(prices: pd.DataFrame, settings: Settings) -> dict:
             f"Price and EMA {settings.ema_trend} were {direction} EMA {settings.ema_long}. "
             f"RSI was {entry['rsi']:.1f}."
         )
+        cross_km, side_km = ("កាត់ឡើងលើ", "លើ") if open_t["side"] == BUY else ("កាត់ចុះក្រោម", "ក្រោម")
+        km_lines.append(
+            f"ពេលចូល EMA {settings.ema_fast} បាន{cross_km} EMA {settings.ema_slow}។ "
+            f"តម្លៃ និង EMA {settings.ema_trend} នៅ{side_km} EMA {settings.ema_long}។ "
+            f"RSI គឺ {entry['rsi']:.1f}។"
+        )
     elif now_status["code"] in ("WAIT_UP", "WAIT_DOWN"):
         direction = "above" if now_status["code"] == "WAIT_UP" else "below"
         low, high = ((settings.buy_rsi_min, settings.buy_rsi_max) if direction == "above"
@@ -305,6 +311,12 @@ def build_data_payload(prices: pd.DataFrame, settings: Settings) -> dict:
             f"is {last['ema_slow']:,.2f}. "
             f"A new entry needs a fresh cross {direction} EMA {settings.ema_slow} "
             f"with RSI between {low:g} and {high:g}. Current RSI is {last['rsi']:.1f}."
+        )
+        cross_km = "កាត់ឡើងលើ" if direction == "above" else "កាត់ចុះក្រោម"
+        km_lines.append(
+            f"ឥឡូវ EMA {settings.ema_fast} = {last['ema_fast']:,.2f} និង EMA {settings.ema_slow} = {last['ema_slow']:,.2f}។ "
+            f"ចំណុចចូលថ្មីត្រូវការ EMA {settings.ema_fast} {cross_km} EMA {settings.ema_slow} ម្ដងទៀត "
+            f"ហើយ RSI នៅចន្លោះ {low:g} ដល់ {high:g}។ RSI ឥឡូវ {last['rsi']:.1f}។"
         )
 
     times = [chart_time(t) for t in df.index]

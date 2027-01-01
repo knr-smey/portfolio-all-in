@@ -2,7 +2,7 @@
 // Menu of the chart app and Trade Learn: a sidebar on wide screens, a bar at the bottom on phones.
 import type { ChartView } from '~/data/tools/chart'
 import { site } from '~/data/site'
-const { text } = useChartLanguage()
+const { text, language } = useChartLanguage()
 
 // Trade Learn has its own pages
 const props = defineProps<{ view: ChartView | 'learn' }>()
@@ -34,7 +34,7 @@ function leave(e: MouseEvent, path: string) {
 </script>
 
 <template>
-  <div class="sidebar">
+  <div class="sidebar" :lang="language">
     <NuxtLink to="/" class="brand" @click="leave($event, '/')" :aria-label="text.homeLabel(site.name)">
       <img src="/favicon.svg" alt="" width="34" height="34" />
       <span class="brand__name">{{ site.name }}<small>{{ text.tagline }}</small></span>

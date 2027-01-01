@@ -2,7 +2,7 @@
 // "More" button with the less common timeframes in a small menu.
 import { timeframes } from '~/data/tools/chart'
 
-const { text } = useChartLanguage()
+const { text, word } = useChartLanguage()
 
 const timeframe = defineModel<string>({ required: true })
 
@@ -63,7 +63,7 @@ onBeforeUnmount(() => {
       type="button"
       class="toggle"
       :class="{ 'is-on': chosen }"
-      :aria-label="chosen ? `${text.more}: ${chosen.label}` : undefined"
+      :aria-label="chosen ? `${text.more}: ${word(chosen.label)}` : undefined"
       :aria-expanded="open"
       aria-controls="chart-more-times"
       @click="toggle"
@@ -77,7 +77,7 @@ onBeforeUnmount(() => {
     <ul v-show="open" id="chart-more-times" class="menu">
       <li v-for="t in others" :key="t.value">
         <button type="button" class="item" :aria-pressed="t.value === timeframe" @click="choose(t.value)">
-          {{ t.label }}
+          {{ word(t.label) }}
         </button>
       </li>
     </ul>

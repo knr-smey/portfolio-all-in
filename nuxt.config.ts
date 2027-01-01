@@ -31,6 +31,8 @@ export default defineNuxtConfig({
       { name: 'Manrope', provider: 'google', weights: [400, 600], preload: true },
       { name: 'Manrope', provider: 'google', weights: [500, 700] },
       { name: 'JetBrains Mono', provider: 'google', weights: [400, 500] },
+      // Khmer text (the chart tool): only downloaded when a page shows Khmer letters
+      { name: 'Kantumruy Pro', provider: 'google', weights: [400, 500, 600, 700], styles: ['normal'], subsets: ['khmer', 'latin'] },
     ],
     defaults: { subsets: ['latin'] },
   },

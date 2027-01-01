@@ -112,7 +112,10 @@ export const adminText = {
     dailyLimit: 'Signals a day',
     dailyHelp: 'Only new BUY and SELL signals count. Starts again at midnight, Cambodia time.',
     timeframe: 'Timeframe',
-    timeframes: { '5m': '5 minutes', '15m': '15 minutes', '30m': '30 minutes', '1h': '1 hour', '4h': '4 hours', '1d': '1 day' },
+    timeframes: {
+      '1m': '1 minute', '2m': '2 minutes', '3m': '3 minutes',
+      '5m': '5 minutes', '15m': '15 minutes', '30m': '30 minutes', '1h': '1 hour', '4h': '4 hours', '1d': '1 day',
+    },
     timeframeHelp: 'Short timeframes give more signals, but more false ones.',
     language: 'Language',
     languages: { km: 'ខ្មែរ', en: 'English' },

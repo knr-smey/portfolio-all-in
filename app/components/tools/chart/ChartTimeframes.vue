@@ -4,7 +4,7 @@ import type { ChartAnalysis } from '~/types/chart'
 
 defineProps<{ rows: ChartAnalysis['timeframes']; bias: ChartAnalysis['bias'] }>()
 defineEmits<{ select: [timeframe: string] }>()
-const { text: chartText } = useChartLanguage()
+const { text: chartText, word } = useChartLanguage()
 const text = computed(() => chartText.value.analysis)
 
 const ratingClass = (label: string) => (label.includes('BUY') ? 'is-up' : label.includes('SELL') ? 'is-down' : '')
@@ -18,10 +18,10 @@ const ratingClass = (label: string) => (label.includes('BUY') ? 'is-up' : label.
       </thead>
       <tbody>
         <tr v-for="row in rows" :key="row.timeframe">
-          <td><button type="button" class="open" @click="$emit('select', row.timeframe)">{{ row.label }}</button></td>
-          <td :class="{ 'is-up': row.trend === 'UP', 'is-down': row.trend === 'DOWN' }">{{ row.trend }}</td>
+          <td><button type="button" class="open" @click="$emit('select', row.timeframe)">{{ word(row.label) }}</button></td>
+          <td :class="{ 'is-up': row.trend === 'UP', 'is-down': row.trend === 'DOWN' }">{{ word(row.trend) }}</td>
           <td>{{ formatNumber(row.rsi, 1) }}</td>
-          <td :class="ratingClass(row.rating_label)">{{ row.rating_label }}</td>
+          <td :class="ratingClass(row.rating_label)">{{ word(row.rating_label) }}</td>
         </tr>
       </tbody>
     </table>
