@@ -30,6 +30,7 @@ class Bot:
     daily_limit: int
     send_exits: bool
     send_status: bool
+    strategy: str = "ema"
     problem: str = ""   # why the token or chat could not be opened
 
 
@@ -42,7 +43,7 @@ def load_bots() -> list[Bot]:
     with connect() as conn:
         rows = conn.execute(
             f"""SELECT market, enabled, token, chat_id, coalesce(topic_id, ''),
-                       timeframe, language, daily_limit, send_exits, send_status FROM {BOTS_TABLE} ORDER BY market"""
+                       timeframe, language, daily_limit, send_exits, send_status, strategy FROM {BOTS_TABLE} ORDER BY market"""
         ).fetchall()
     return [_open(*row) for row in rows]
 
@@ -86,7 +87,9 @@ def sent_today(market: str) -> int:
     midnight = pd.Timestamp.now(tz=DAY_TZ).normalize()
     with connect() as conn:
         return conn.execute(
-            "SELECT count(*) FROM bot_signals WHERE market = %s AND sent_at >= %s", (market, midnight.to_pydatetime())
+            """SELECT (SELECT count(*) FROM bot_signals WHERE market = %(market)s AND sent_at >= %(start)s)
+                    + (SELECT count(*) FROM fvg_signals WHERE market = %(market)s AND sent_at >= %(start)s)""",
+            {"market": market, "start": midnight.to_pydatetime()},
         ).fetchone()[0]
 
 
@@ -121,3 +124,36 @@ def close_signal(market: str, timeframe: str, entry_time) -> None:
     with connect() as conn:
         conn.execute("UPDATE bot_signals SET closed_at = now() WHERE market = %s AND timeframe = %s AND entry_time = %s",
                      (market, timeframe, utc(entry_time).to_pydatetime()))
+
+
+def reserve_fvg(bot, plan):
+    with connect() as conn:
+        return conn.execute(
+            """INSERT INTO fvg_signals (market,timeframe,entry_time,entry,stop_price,target)
+               VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING""",
+            (bot.market, bot.timeframe, plan["time"], plan["entry"], plan["stop"], plan["target"]),
+        ).rowcount == 1
+
+
+def release_fvg(bot, plan):
+    with connect() as conn:
+        conn.execute("DELETE FROM fvg_signals WHERE market=%s AND timeframe=%s AND entry_time=%s",
+                     (bot.market, bot.timeframe, plan["time"]))
+
+
+def pending_fvg(market):
+    with connect() as conn:
+        return conn.execute(
+            """SELECT timeframe,entry_time,entry,stop_price,target,stage FROM fvg_signals
+               WHERE market=%s AND stage<3 AND sent_at > now() - interval '90 days'""", (market,)
+        ).fetchall()
+
+
+def set_fvg_stage(market, timeframe, entry_time, previous, stage):
+    """Claim each milestone once, even if two workers overlap during a restart."""
+    with connect() as conn:
+        return conn.execute(
+            """UPDATE fvg_signals SET stage=%s
+               WHERE market=%s AND timeframe=%s AND entry_time=%s AND stage=%s""",
+            (stage, market, timeframe, entry_time, previous),
+        ).rowcount == 1

@@ -25,7 +25,7 @@ def bots(database, monkeypatch):
     monkeypatch.setattr(config, "BOT_KEY", KEY)
     with connect() as conn:       # the same columns as Laravel's migration
         conn.execute(f"""CREATE TABLE {table} (market TEXT PRIMARY KEY, enabled BOOLEAN DEFAULT false, token TEXT,
-            chat_id TEXT, topic_id TEXT, timeframe TEXT DEFAULT '1h', language TEXT DEFAULT 'km', daily_limit SMALLINT DEFAULT 3,
+            chat_id TEXT, topic_id TEXT, strategy TEXT DEFAULT 'ema', timeframe TEXT DEFAULT '1h', language TEXT DEFAULT 'km', daily_limit SMALLINT DEFAULT 3,
             send_exits BOOLEAN DEFAULT true, send_status BOOLEAN DEFAULT false, updated_at TIMESTAMPTZ,
             last_checked_at TIMESTAMPTZ, sent_today SMALLINT DEFAULT 0, last_error TEXT)""")
         conn.execute(f"INSERT INTO {table} (market) VALUES ('BTCUSD'), ('XAUUSD')")
@@ -70,7 +70,7 @@ def market(monkeypatch):
         result = SimpleNamespace(open_trade=state.open,
                                  trades=pd.DataFrame(state.trades, columns=["date", "side", "entry", "exit",
                                                                             "exit_date", "reason", "result_r"]))
-        return config.DEFAULT_SETTINGS.with_changes(symbol=symbol, timeframe=timeframe), result, candle
+        return config.DEFAULT_SETTINGS.with_changes(symbol=symbol, timeframe=timeframe), result, candle, None
 
     monkeypatch.setattr(alert_bot, "evaluate", evaluate)
     state.signal, state.close = signal, close
@@ -228,3 +228,80 @@ def test_env_bot_is_copied_once(bots, monkeypatch, timeframe):
     assert "123:abc" not in repr(bitcoin)
     with connect() as conn:
         assert "123:abc" not in conn.execute(f"SELECT token FROM {bots} WHERE market = 'BTCUSD'").fetchone()[0]
+
+
+@pytest.mark.parametrize("strategy,count", [("ema", 1), ("fvg", 1), ("both", 2)])
+def test_fvg_and_ema_same_candle(bots, telegram, market, monkeypatch, strategy, count):
+    from dataclasses import replace
+    import fvg_alerts
+
+    market.signal(CANDLE)
+    stamp = int(CANDLE.timestamp())
+    plan = dict(time=stamp, entry=100., stop=90., target=120., side="BUY")
+    state = dict(asOf=stamp, events=[], gap=None, plan=plan)
+    bars = [dict(time=stamp, low=50, high=150)]
+    monkeypatch.setattr(fvg_alerts, "scan", lambda frame: (bars, state))
+    bot = replace(BOT, strategy=strategy)
+    for _ in range(2):
+        alert_bot.check_bot(bot, NOW)
+    assert len(telegram.sent) == bot_store.sent_today(bot.market) == count
+    if strategy == "ema":
+        assert "FVG" not in telegram.sent[0][1]
+        return
+    text = telegram.sent[-1][1]
+    assert "FVG BUY" in text and "TP1 (guide): 110.00" in text and "TP2 (guide): 115.00" in text
+    assert "SL: 90.00" in text and "Final TP: 120.00" in text
+    bars.append(dict(time=stamp + 3600, low=95, high=116))
+    state.update(asOf=stamp+3600, plan=None)
+    for _ in range(2):
+        alert_bot.check_bot(bot, NOW)
+    assert len(telegram.sent) == count + 2
+    assert "TP1 reached" in telegram.sent[-2][1] and "TP2 reached" in telegram.sent[-1][1]
+    bars.append(dict(time=stamp + 7200, low=101, high=122))
+    alert_bot.check_bot(bot, NOW)
+    assert "Final TP reached" in telegram.sent[-1][1]
+    assert not bot_store.pending_fvg(bot.market)
+
+
+def test_fvg_setup_limit_and_retry(bots, telegram, market, monkeypatch):
+    from dataclasses import replace
+    import fvg_alerts
+
+    stamp = int(CANDLE.timestamp())
+    gap = dict(time=stamp-7200, up=False, low=100, high=110)
+    state = dict(asOf=stamp, events=[], gap=gap, plan=None)
+    monkeypatch.setattr(fvg_alerts, "scan", lambda frame: ([dict(time=stamp)], state))
+    bot = replace(BOT, strategy="fvg", send_status=True, daily_limit=1, language="km")
+    for _ in range(2):
+        alert_bot.check_bot(bot, NOW)
+    assert len(telegram.sent) == 1 and "រង់ចាំ" in telegram.sent[0][1]
+    assert bot_store.sent_today(bot.market) == 0
+    state["plan"] = dict(time=stamp, entry=99., stop=110., target=77., side="SELL")
+    alert_bot.check_bot(bot, NOW + pd.Timedelta(hours=2))
+    assert len(telegram.sent) == 1
+    telegram.fail = Refused("test")
+    with pytest.raises(Refused):
+        alert_bot.check_bot(bot, NOW)
+    assert not bot_store.pending_fvg(bot.market)
+    telegram.fail = None
+    alert_bot.check_bot(bot, NOW)
+    assert "FVG SELL" in telegram.sent[-1][1] and "តម្លៃចូល" in telegram.sent[-1][1]
+    market.signal(CANDLE)
+    alert_bot.check_bot(replace(bot, strategy="both"), NOW)
+    assert bot_store.sent_today(bot.market) == 1 and len(telegram.sent) == 2
+
+
+def test_fvg_candle_replay():
+    import fvg_alerts
+
+    prices = [100, 103, 106, 104, 102, 103, 110, 112, 109]
+    frame = pd.DataFrame(dict(Open=[100, 100, 103, 106, 104, 102, 103, 110, 112],
+                              High=[p+1 for p in prices], Low=[p-1 for p in prices],
+                              Close=prices, closed=True),
+                         index=pd.date_range("2026-01-01", periods=len(prices), freq="h", tz="UTC"))
+    frame.loc[frame.index[-1], "closed"] = False
+    bars, state = fvg_alerts.scan(frame)
+    assert len(bars) == 8 and state["asOf"] == int(frame.index[-2].timestamp())
+    assert state["gap"] and not state["plan"]
+    bars = [dict(time=1), dict(time=2, high=115, low=75)]
+    assert list(fvg_alerts.milestones(bars, {"events": []}, 1, 100., 110., 80., 0)) == [(3, "SL", 110., 2)]

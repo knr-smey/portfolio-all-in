@@ -22,6 +22,7 @@ import pandas as pd
 from psycopg.errors import UndefinedTable
 
 import bot_store
+import fvg_alerts
 from bot_store import Bot, utc
 from db import connect
 import market_service
@@ -65,11 +66,11 @@ def save_sent(sent: dict) -> None:
 # One check of one bot
 # ---------------------------------------------------------------------------
 def evaluate(market: str, timeframe: str):
-    """Replays the strategy (same rules as the chart). Returns (settings, result, last closed candle)."""
+    """Replays the strategy (same rules as the chart). Returns (settings, result, last closed candle, signal frame)."""
     settings = DEFAULT_SETTINGS.with_changes(symbol=market, timeframe=timeframe)
     prices = market_service.get_prices(market, timeframe, refresh=True, allow_background=False)
     df = generate_signals(prices, settings)
-    return settings, run_backtest(df, settings), last_closed_candle(df)
+    return settings, run_backtest(df, settings), last_closed_candle(df), df
 
 
 def deliver(telegram: Telegram, text: str) -> None:
@@ -135,11 +136,32 @@ def check_bot(bot: Bot, now: pd.Timestamp | None = None) -> None:
     now = now or pd.Timestamp.now(tz="UTC")
     telegram = Telegram(bot.token, bot.chat_id, topic_id=bot.topic_id)
     evaluated = {bot.timeframe: evaluate(bot.market, bot.timeframe)}
-    settings, result, candle = evaluated[bot.timeframe]
+    settings, result, candle, frame = evaluated[bot.timeframe]
     had_result = send_results(bot, telegram, evaluated, now)
-    had_entry = send_entry(bot, telegram, result, candle, now)
-    if bot.send_status:
-        send_status(bot, telegram, settings, result, candle, quiet=had_result or had_entry)
+
+    def send(text):
+        deliver(telegram, text)
+
+    # Reuse the same price fetch for both strategies. Finish tracking previously
+    # sent entries even if the dashboard timeframe or strategy has changed.
+    scans = {}
+    for row in bot_store.pending_fvg(bot.market):
+        tf = row[0]
+        if tf not in evaluated:
+            evaluated[tf] = evaluate(bot.market, tf)
+        if tf not in scans:
+            scans[tf] = fvg_alerts.scan(evaluated[tf][3])
+        cutoff = (now - RESULT_FRESH - TIMEFRAMES[tf]["candle"]).timestamp()
+        fvg_alerts.results(bot, row, scans[tf], send, cutoff)
+
+    if bot.strategy in ("ema", "both"):
+        had_entry = send_entry(bot, telegram, result, candle, now)
+        if bot.send_status:
+            send_status(bot, telegram, settings, result, candle, quiet=had_result or had_entry)
+    if bot.strategy in ("fvg", "both"):
+        _, state = scans.get(bot.timeframe) or fvg_alerts.scan(frame)
+        age = now - (utc(candle.name) + TIMEFRAMES[bot.timeframe]["candle"])
+        fvg_alerts.notify(bot, state, send, pd.Timedelta(0) <= age <= FRESH)
 
 
 def check_all() -> None:

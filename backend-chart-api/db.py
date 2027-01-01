@@ -46,6 +46,17 @@ CREATE TABLE IF NOT EXISTS sent_alerts (
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS fvg_signals (
+    market TEXT NOT NULL,
+    timeframe TEXT NOT NULL,
+    entry_time BIGINT NOT NULL,
+    entry DOUBLE PRECISION NOT NULL,
+    stop_price DOUBLE PRECISION NOT NULL,
+    target DOUBLE PRECISION NOT NULL,
+    stage SMALLINT NOT NULL DEFAULT 0,
+    sent_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (market, timeframe, entry_time)
+);
 CREATE TABLE IF NOT EXISTS bot_signals (
     market     TEXT NOT NULL,
     timeframe  TEXT NOT NULL,

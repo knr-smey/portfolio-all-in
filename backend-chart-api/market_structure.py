@@ -1,4 +1,4 @@
-"""Closed-bar structure and FVG retests for the chart only. No orders or alerts."""
+"""Closed-bar structure and FVG retests for the chart and Telegram."""
 from patterns import _closed_bars
 
 
@@ -29,7 +29,7 @@ def _retest(gap, candle):
             "entry": entry, "stop": stop, "target": target}
 
 
-def market_structure(candles, closed):
+def market_structure(candles, closed, *, event_limit=8):
     bars = _closed_bars(candles, closed, 180)
     if len(bars) < 6:
         return None
@@ -93,5 +93,5 @@ def market_structure(candles, closed):
             gap = _gap(bars, i, direction)
             created = i
 
-    return {"events": events[-8:], "zones": list(zones.values()), "gap": gap,
+    return {"events": events[-event_limit:], "zones": list(zones.values()), "gap": gap,
             "plan": plan, "signals": signals[-4:], "asOf": bars[-1]["time"]}

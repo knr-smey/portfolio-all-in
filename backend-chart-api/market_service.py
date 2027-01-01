@@ -246,6 +246,15 @@ def get_live_payload(
     )
 
 
+def chart_candles(df, times):
+    return [
+        {"time": t, "open": num(o), "high": num(h), "low": num(l), "close": num(c),
+         "volume": num(v, 8) if done else None}
+        for t, o, h, l, c, v, done in zip(times, df["Open"], df["High"], df["Low"], df["Close"],
+                                          df.get("Volume", [None] * len(df)), df["closed"])
+    ]
+
+
 def build_data_payload(prices: pd.DataFrame, settings: Settings) -> dict:
     """Compute the full /api/data JSON payload from a prices DataFrame."""
     tf = settings.timeframe
@@ -320,12 +329,7 @@ def build_data_payload(prices: pd.DataFrame, settings: Settings) -> dict:
         )
 
     times = [chart_time(t) for t in df.index]
-    candles = [
-        {"time": t, "open": num(o), "high": num(h), "low": num(l), "close": num(c),
-         "volume": num(v, 8) if done else None}
-        for t, o, h, l, c, v, done in zip(times, df["Open"], df["High"], df["Low"], df["Close"],
-                                          df.get("Volume", [None] * len(df)), df["closed"])
-    ]
+    candles = chart_candles(df, times)
 
     def line(column):
         return [

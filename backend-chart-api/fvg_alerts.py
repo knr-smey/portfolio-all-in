@@ -1,0 +1,121 @@
+"""FVG Telegram notifications use the chart scanner and closed candles only."""
+from datetime import datetime, timezone
+from decimal import Decimal
+
+import bot_store
+import market_service
+from assets import short_name
+from learn.telegram import Refused
+from market_structure import market_structure
+
+
+def scan(frame):
+    closed = frame.loc[frame["closed"]].tail(180)
+    # Keep UTC identities for deduplication even when chart labels use exchange time.
+    times = [int(bot_store.utc(t).timestamp()) for t in closed.index]
+    bars = market_service.chart_candles(closed, times)
+    return bars, market_structure(bars, closed["closed"], event_limit=360)
+
+
+def targets(entry, target):
+    # Match app/utils/chartTargets.ts including rounding at half cents.
+    seen = {entry, target}
+    for stage, fraction in enumerate((.5, .75), 1):
+        price = float(Decimal.from_float(entry + (target - entry) * fraction).quantize(Decimal("0.01")))
+        if price not in seen:
+            yield stage, price
+            seen.add(price)
+    yield 3, target
+
+
+def header(bot, tf, side, timestamp):
+    when = datetime.fromtimestamp(timestamp, timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    return f"FVG {side} · {short_name(bot.market)} ({tf}) · {when}"
+
+
+def notify(bot, state, send, fresh):
+    """Only a new retest on the most recently closed bar can become an entry."""
+    if not state or not fresh:
+        return
+    km = bot.language == "km"
+    plan, gap = state["plan"], state["gap"]
+    if not plan:
+        if gap and bot.send_status:
+            key = f"{bot.market}_{bot.timeframe}_fvg_setup"
+            identity = str(gap["time"])
+            with bot_store.connect() as conn:
+                row = conn.execute("SELECT value FROM sent_alerts WHERE key=%s", (key,)).fetchone()
+                if row and row[0] == identity:
+                    return
+                side = "BUY" if gap["up"] else "SELL"
+                title = "រង់ចាំការសាកល្បងឡើងវិញ" if km else "WAIT · setup only, awaiting retest"
+                send(f"👀 {title}\n{header(bot, bot.timeframe, side, state['asOf'])}\n"
+                     f"FVG: {gap['low']:.2f} – {gap['high']:.2f}")
+                conn.execute("""INSERT INTO sent_alerts (key,value) VALUES (%s,%s)
+                                ON CONFLICT (key) DO UPDATE SET value=excluded.value""", (key, identity))
+        return
+    if plan["time"] != state["asOf"] or bot_store.sent_today(bot.market) >= bot.daily_limit:
+        return
+    title = "បញ្ជាក់ការសាកល្បងឡើងវិញ" if km else "Retest confirmed"
+    entry = "តម្លៃចូល" if km else "Entry"
+    guide = "កម្រិតយោង" if km else "guide"
+    final = "TP ចុងក្រោយ" if km else "Final TP"
+    lines = [header(bot, bot.timeframe, plan["side"], plan["time"]), title,
+             f"{entry}: {plan['entry']:.2f}", f"SL: {plan['stop']:.2f}"]
+    for stage, price in targets(plan["entry"], plan["target"]):
+        label = final if stage == 3 else f"TP{stage} ({guide})"
+        lines.append(f"{label}: {price:.2f}")
+    if bot_store.reserve_fvg(bot, plan):
+        try:
+            send("\n".join(lines))
+        except Refused:
+            bot_store.release_fvg(bot, plan)
+            raise
+
+
+def milestones(bars, state, timestamp, entry, stop, target, stage):
+    """Replay later bars only. On an ambiguous candle use the stop first."""
+    if not bars or timestamp < bars[0]["time"]:
+        yield 3, "EXPIRED", None, None
+        return
+    breaks = {event["end"] for event in state["events"] if event["name"] != "Liquidity sweep"}
+    buy = target > entry
+    for bar in bars:
+        t = bar["time"]
+        if t <= timestamp:
+            continue
+        if (bar["low"] <= stop if buy else bar["high"] >= stop):
+            yield 3, "SL", stop, t
+            return
+        for step, price in targets(entry, target):
+            if step > stage and (bar["high"] >= price if buy else bar["low"] <= price):
+                yield step, "Final TP" if step == 3 else f"TP{step}", price, t
+                stage = step
+                if step == 3:
+                    return
+        if t in breaks:
+            yield 3, "INVALIDATED", None, t
+            return
+
+
+def results(bot, row, snapshot, send, cutoff):
+    tf, timestamp, entry, stop, target, stage = row
+    bars, state = snapshot
+    if not state:
+        return
+    side = "BUY" if target > entry else "SELL"
+    for step, name, price, time in milestones(bars, state, timestamp, entry, stop, target, stage):
+        if not bot_store.set_fvg_stage(bot.market, tf, timestamp, stage, step):
+            return
+        if bot.send_exits and time is not None and time >= cutoff:
+            km = bot.language == "km"
+            label = "សញ្ញាអស់សុពលភាព" if km else "Setup invalidated"
+            if price is not None:
+                verb = "បានប៉ះ" if km else "reached"
+                label = f"{name} {verb} · {price:.2f}"
+            try:
+                send(f"{header(bot, tf, side, timestamp)}\n{label}")
+            except Refused:
+                bot_store.set_fvg_stage(bot.market, tf, timestamp, step, stage)
+                raise
+        stage = step
