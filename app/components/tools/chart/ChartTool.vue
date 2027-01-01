@@ -4,7 +4,7 @@ import type { ChartView } from '~/data/tools/chart'
 import { chartText as text, markets } from '~/data/tools/chart'
 
 const chart = useMarketChart()
-const { symbol, timeframe, data, bar, price, live, liveFailed, loading, failed, analysis, analysisLoading, analysisFailed } = chart
+const { symbol, timeframe, data, bar, price, touch, live, liveFailed, loading, failed, analysis, analysisLoading, analysisFailed } = chart
 
 // The open view is in the link (?view=analysis), so Back works and it can be shared
 const route = useRoute()
@@ -56,7 +56,7 @@ function openTimeframe(value: string) {
         <template v-if="view === 'chart'">
           <PriceChart :data="data" :bar="bar" :loading="loading || waiting" :label="text.chartLabel(market.label)" />
           <aside class="side" :aria-label="text.sideLabel">
-            <ChartSignal v-if="data" :data="data" :price="price" :units-per-lot="market.unitsPerLot" />
+            <ChartSignal v-if="data" :touch="touch?.reason" :data="data" :price="price" :units-per-lot="market.unitsPerLot" />
             <ChartSignalSkeleton v-else-if="waiting" />
           </aside>
         </template>

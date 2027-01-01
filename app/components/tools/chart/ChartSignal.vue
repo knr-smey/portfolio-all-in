@@ -4,7 +4,7 @@ import type { ChartData } from '~/types/chart'
 import type { Fact } from './ChartFacts.vue'
 import { chartText } from '~/data/tools/chart'
 
-const props = defineProps<{ data: ChartData; price: number | null; unitsPerLot: number }>()
+const props = defineProps<{ data: ChartData; touch?: 'SL' | 'TP'; price: number | null; unitsPerLot: number }>()
 const text = chartText.signal
 
 const open = computed(() => (props.data.signal?.active ? props.data.signal : null))
@@ -43,8 +43,12 @@ const stopDistance = computed(() =>
 
 <template>
   <div class="grid">
-    <ChartPanel :title="text.now" :note="open ? text.openTrade : undefined">
-      <div>
+    <ChartPanel :title="text.now" :note="touch ? text.pending : open ? text.openTrade : undefined">
+      <div v-if="touch" role="status">
+        <p class="status" :class="touch === 'SL' ? 'is-down' : 'is-up'">{{ text.touched[touch] }}</p>
+        <p class="muted">{{ text.checking }}</p>
+      </div>
+      <div v-else>
         <p class="status" :class="{ 'is-up': open?.side === 'BUY', 'is-down': open?.side === 'SELL' }">{{ data.status.title }}</p>
         <p v-for="line in data.status.lines" :key="line" class="muted">{{ line }}</p>
       </div>
@@ -63,7 +67,7 @@ const stopDistance = computed(() =>
             <small class="muted">{{ s.time }}</small>
           </span>
           <span class="recent__result">
-            {{ text.outcome[s.status] }}
+            {{ touch && s.status === 'Open' ? text.pending : text.outcome[s.status] }}
             <small v-if="s.r != null" class="mono" :class="gainClass(s.r)">{{ formatSigned(s.r) }}R</small>
           </span>
         </li>

@@ -60,6 +60,9 @@ export const chartText = {
   signal: {
     now: 'Right now',
     openTrade: 'The strategy has a trade open',
+    pending: 'Pending confirmation',
+    touched: { SL: 'STOP LOSS TOUCHED', TP: 'TAKE PROFIT TOUCHED' },
+    checking: 'The live price reached this level. Waiting for the strategy to confirm the exit.',
     entry: 'Entry',
     stopLoss: 'Stop loss',
     takeProfit: 'Take profit',

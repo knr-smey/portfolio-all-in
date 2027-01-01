@@ -2,6 +2,7 @@
 // Full data (candles, signal, backtest) loads every minute. In between, the server pushes the live price,
 // which moves the last candle. If that connection drops, the page asks for the price itself.
 import type { Candle, ChartAnalysis, ChartData, LivePrice } from '~/types/chart'
+import { chartTouch, type ChartTouch } from '~/utils/chartTouch'
 import { markets, timeframes } from '~/data/tools/chart'
 
 const LIVE_MS = 2_000
@@ -54,7 +55,25 @@ export function useMarketChart() {
   let request = 0 // a newer request (other market or timeframe) makes older answers useless
   let reloadTimer: ReturnType<typeof setTimeout> | undefined
   let catchUps = 0
+  const touch = shallowRef<ChartTouch | null>(null)
   let stopReloadAt = 0
+
+  function checkTouch(price: LivePrice | null) {
+    const snapshot = data.value
+    const trade = snapshot?.signal?.active ? snapshot.chart.positions.at(-1) : undefined
+    const next = chartTouch(touch.value, trade, snapshot?.candle_seconds ?? 0, price)
+    if (next === touch.value) return
+    touch.value = next
+    stopReloadAt = Date.now()
+    if (next) reloadIn(300)
+  }
+
+  // A cached response can still say OPEN. Recheck even if the price has bounced back.
+  function confirmTouch() {
+    if (!touch.value || loading.value || document.hidden || Date.now() - stopReloadAt < 10_000) return
+    stopReloadAt = Date.now()
+    reloadIn(0)
+  }
 
   async function load() {
     const id = ++request
@@ -65,6 +84,7 @@ export function useMarketChart() {
       const next = await $fetch<ChartData>('/api/chart/data', { query: { symbol: symbol.value, timeframe: timeframe.value } })
       if (id !== request) return
       data.value = next
+      checkTouch(live.value)
       bar.value = next.chart.candles.at(-1) ?? null
       failed.value = false
       if (live.value) moveBar(live.value)
@@ -104,23 +124,13 @@ export function useMarketChart() {
     } else {
       catchUps = 0
     }
-
-    // The price touched the open trade's stop loss or take profit: reload so the trade closes on screen
-    const open = data.value.signal?.active ? data.value.signal : null
-    if (open?.sl && open.tp && Date.now() - stopReloadAt > 10_000) {
-      const buy = open.side === 'BUY'
-      const hit = buy ? price.low <= open.sl || price.high >= open.tp : price.high >= open.sl || price.low <= open.tp
-      if (hit) {
-        stopReloadAt = Date.now()
-        reloadIn(300)
-      }
-    }
   }
 
   function showLive(price: LivePrice) {
     live.value = price
     liveFailed.value = false
-    if (!loading.value) moveBar(price)
+    checkTouch(price)
+    moveBar(price)
   }
 
   let stream: EventSource | undefined
@@ -185,6 +195,7 @@ export function useMarketChart() {
       live.value = null // the old market's price must not move this chart
       openStream()
     }
+    touch.value = null
     data.value = null
     bar.value = null
     catchUps = 0
@@ -209,6 +220,7 @@ export function useMarketChart() {
     document.addEventListener('visibilitychange', onVisible)
     timers = [
       setInterval(loadLive, LIVE_MS),
+      setInterval(confirmTouch, LIVE_MS),
       setInterval(everyMinute, DATA_MS),
     ]
     // A link with its own market or timeframe wins over the remembered choice
@@ -232,5 +244,5 @@ export function useMarketChart() {
 
   const price = computed(() => bar.value?.close ?? null)
 
-  return { symbol, timeframe, data, bar, price, live, liveFailed, loading, failed, load, analysis, analysisLoading, analysisFailed, loadAnalysis }
+  return { symbol, timeframe, data, bar, price, touch, live, liveFailed, loading, failed, load, analysis, analysisLoading, analysisFailed, loadAnalysis }
 }
