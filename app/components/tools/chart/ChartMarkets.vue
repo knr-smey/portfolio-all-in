@@ -1,10 +1,10 @@
 <script setup lang="ts">
 // Dollar, yields, stocks… and how closely each one moves with this market.
 import type { RelatedMarket } from '~/types/chart'
-import { chartText } from '~/data/tools/chart'
 
 defineProps<{ markets: RelatedMarket[] }>()
-const text = chartText.analysis
+const { text: chartText } = useChartLanguage()
+const text = computed(() => chartText.value.analysis)
 </script>
 
 <template>

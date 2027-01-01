@@ -1,10 +1,10 @@
 <script setup lang="ts">
 // How the rules did on past prices: totals, a line of the running result, and every trade.
 import type { ChartData } from '~/types/chart'
-import { chartText } from '~/data/tools/chart'
 
 const props = defineProps<{ backtest: ChartData['backtest'] }>()
-const text = chartText.backtest
+const { text: chartText } = useChartLanguage()
+const text = computed(() => chartText.value.backtest)
 
 const W = 720
 const H = 180
@@ -13,11 +13,11 @@ const PAD = 8
 const stats = computed(() => {
   const b = props.backtest
   return [
-    { label: text.stats.trades, value: String(b.trades) },
-    { label: text.stats.winRate, value: `${formatNumber(b.win_rate, 1)}%` },
-    { label: text.stats.total, value: `${formatSigned(b.total_r)}R`, color: gainClass(b.total_r) },
-    { label: text.stats.average, value: `${formatSigned(b.avg_r, 3)}R`, color: gainClass(b.avg_r) },
-    { label: text.stats.drawdown, value: `${formatNumber(b.max_dd)}R` },
+    { label: text.value.stats.trades, value: String(b.trades) },
+    { label: text.value.stats.winRate, value: `${formatNumber(b.win_rate, 1)}%` },
+    { label: text.value.stats.total, value: `${formatSigned(b.total_r)}R`, color: gainClass(b.total_r) },
+    { label: text.value.stats.average, value: `${formatSigned(b.avg_r, 3)}R`, color: gainClass(b.avg_r) },
+    { label: text.value.stats.drawdown, value: `${formatNumber(b.max_dd)}R` },
   ]
 })
 

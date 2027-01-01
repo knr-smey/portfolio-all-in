@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Grey placeholder with the same shape as ChartSignal, so nothing jumps when the data arrives.
 // Hidden from screen readers: the chart next to it already says that it is loading.
-import { chartText as text } from '~/data/tools/chart'
+const { text } = useChartLanguage()
 
 // Width of each row's value
 const now = ['4ch', '5ch', '16ch', '20ch', '9ch', '6ch']

@@ -2,11 +2,11 @@
 // Analysis tab: rating, timeframes, key levels, statistics, seasons and related markets.
 import type { ChartAnalysis } from '~/types/chart'
 import type { Fact } from './ChartFacts.vue'
-import { chartText } from '~/data/tools/chart'
 
 const props = defineProps<{ analysis: ChartAnalysis | null; loading: boolean; failed: boolean }>()
 defineEmits<{ timeframe: [value: string] }>()
-const text = chartText.analysis
+const { text: chartText } = useChartLanguage()
+const text = computed(() => chartText.value.analysis)
 
 const percent = (value: number | null, digits = 2) => (value == null ? '—' : `${formatSigned(value, digits)}%`)
 
@@ -15,12 +15,12 @@ const facts = computed<Fact[]>(() => {
   if (!s) return []
   return [
     ...s.returns.map((r) => ({ label: r.period, value: percent(r.change_pct), color: gainClass(r.change_pct) })),
-    { label: text.volatility, value: `${formatNumber(s.volatility_20d, 1)}% ${s.volatility_state}` },
-    { label: text.volatilityYear, value: `${formatNumber(s.volatility_1y, 1)}%` },
-    { label: text.dailyAtr, value: `$${formatNumber(s.atr_14)}` },
-    { label: text.dayRange, value: `$${formatNumber(s.avg_range_20d)}` },
-    { label: text.best, value: `${percent(s.best_day.change_pct)} ${s.best_day.date}` },
-    { label: text.worst, value: `${percent(s.worst_day.change_pct)} ${s.worst_day.date}` },
+    { label: text.value.volatility, value: `${formatNumber(s.volatility_20d, 1)}% ${s.volatility_state}` },
+    { label: text.value.volatilityYear, value: `${formatNumber(s.volatility_1y, 1)}%` },
+    { label: text.value.dailyAtr, value: `$${formatNumber(s.atr_14)}` },
+    { label: text.value.dayRange, value: `$${formatNumber(s.avg_range_20d)}` },
+    { label: text.value.best, value: `${percent(s.best_day.change_pct)} ${s.best_day.date}` },
+    { label: text.value.worst, value: `${percent(s.worst_day.change_pct)} ${s.worst_day.date}` },
   ]
 })
 </script>

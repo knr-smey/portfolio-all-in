@@ -1,10 +1,10 @@
 <script setup lang="ts">
 // Lot size = money at risk ÷ (stop distance × units in one lot). Runs in the browser; nothing is sent.
 import type { Fact } from './ChartFacts.vue'
-import { chartText } from '~/data/tools/chart'
 
 const props = defineProps<{ stopDistance: number; unitsPerLot: number }>()
-const text = chartText.lots
+const { text: chartText } = useChartLanguage()
+const text = computed(() => chartText.value.lots)
 
 const account = ref<number | ''>(1000)
 const risk = ref<number | ''>(1)
@@ -14,15 +14,16 @@ const facts = computed<Fact[]>(() => {
   // Rounded down, so the risk is never more than chosen
   const lots = props.stopDistance ? Math.floor((money / (props.stopDistance * props.unitsPerLot)) * 100 + 1e-9) / 100 : 0
   return [
-    { label: text.stop, value: `$${formatNumber(props.stopDistance)}` },
-    { label: text.atRisk, value: `$${formatNumber(money)}` },
-    { label: text.size, value: money > 0 && lots < 0.01 ? text.tooSmall : formatNumber(lots) },
+    { label: text.value.stop, value: `$${formatNumber(props.stopDistance)}` },
+    { label: text.value.atRisk, value: `$${formatNumber(money)}` },
+    { label: text.value.size, value: money > 0 && lots < 0.01 ? text.value.tooSmall : formatNumber(lots) },
   ]
 })
 </script>
 
 <template>
   <ChartPanel :title="text.title">
+    <slot />
     <div class="inputs">
       <div class="field">
         <label for="lot-account">{{ text.account }}</label>

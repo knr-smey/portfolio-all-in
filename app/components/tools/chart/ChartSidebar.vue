@@ -2,7 +2,7 @@
 // Menu of the chart app and Trade Learn: a sidebar on wide screens, a bar at the bottom on phones.
 import type { ChartView } from '~/data/tools/chart'
 import { site } from '~/data/site'
-import { chartText as text } from '~/data/tools/chart'
+const { text } = useChartLanguage()
 
 // Trade Learn has its own pages
 const props = defineProps<{ view: ChartView | 'learn' }>()
@@ -156,6 +156,13 @@ small {
     padding: 4px 2px;
     font-size: 0.7rem;
     white-space: nowrap;
+  }
+
+  .item:lang(km) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+    line-height: 1.6;
   }
 
   .item--back {

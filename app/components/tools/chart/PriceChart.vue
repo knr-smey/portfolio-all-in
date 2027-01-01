@@ -2,7 +2,7 @@
 // Candles with moving averages, RSI below, and the strategy's trades drawn on top.
 import type { IChartApi, ISeriesApi, SeriesMarker, LineData, Time, WhitespaceData } from 'lightweight-charts'
 import type { Candle, ChartData, LinePoint } from '~/types/chart'
-import { chartText as text } from '~/data/tools/chart'
+const { text, tr } = useChartLanguage()
 
 const props = defineProps<{ structureTouch?: 'SL' | 'TP'; data: ChartData | null; bar: Candle | null; loading: boolean; label: string }>()
 
@@ -230,23 +230,23 @@ watch(theme, () => nextTick(applyColors))
   <figure class="chart" :aria-label="label" :aria-busy="loading">
     <figcaption class="legend">
       <label v-if="data?.chart.marketStructure" class="toggle mode">
-        <input v-model="showStructure" type="checkbox" /> Market structure
+        <input v-model="showStructure" type="checkbox" /> {{ tr('Market structure', 'រចនាសម្ព័ន្ធទីផ្សារ') }}
       </label>
-      <label v-if="hasVolume" class="toggle"><input v-model="showProfile" type="checkbox" /> Volume profile</label>
+      <label v-if="hasVolume" class="toggle"><input v-model="showProfile" type="checkbox" /> {{ tr('Volume profile', 'បរិមាណតាមតម្លៃ') }}</label>
       <template v-if="!market">
         <span class="key key--fast">{{ text.ema(9) }}</span>
         <span class="key key--slow">{{ text.ema(21) }}</span>
         <span class="key key--long">{{ text.ema(200) }}</span>
         <label class="toggle"><input v-model="showTrades" type="checkbox" /> {{ text.showTrades }}</label>
-        <label v-if="data?.chart.patterns" class="toggle"><input v-model="layers.patterns" type="checkbox" /> Patterns</label>
+        <label v-if="data?.chart.patterns" class="toggle"><input v-model="layers.patterns" type="checkbox" /> {{ tr('Patterns', 'លំនាំ') }}</label>
         <template v-if="structure">
-          <label class="toggle"><input v-model="layers.levels" type="checkbox" /> Levels</label>
-          <label class="toggle"><input v-model="layers.zones" type="checkbox" /> Zones</label>
-          <label class="toggle"><input v-model="layers.trends" type="checkbox" /> Trendlines</label>
-          <label class="toggle"><input v-model="layers.events" type="checkbox" /> Breakouts &amp; reversals</label>
+          <label class="toggle"><input v-model="layers.levels" type="checkbox" /> {{ tr('Levels', 'កម្រិត') }}</label>
+          <label class="toggle"><input v-model="layers.zones" type="checkbox" /> {{ tr('Zones', 'តំបន់') }}</label>
+          <label class="toggle"><input v-model="layers.trends" type="checkbox" /> {{ tr('Trendlines', 'បន្ទាត់និន្នាការ') }}</label>
+          <label class="toggle"><input v-model="layers.events" type="checkbox" /> {{ tr('Breakouts & reversals', 'ការបំបែកកម្រិត និងការប្ដូរទិស') }}</label>
         </template>
       </template>
-      <span v-else>Swings · Supply &amp; demand · FVG retests</span>
+      <span v-else>{{ tr('Swings · Supply & demand · FVG retests', 'កំពូល និងបាត · ផ្គត់ផ្គង់ និងតម្រូវការ · ការសាកល្បង FVG') }}</span>
     </figcaption>
     <div class="price">
       <div ref="priceBox" class="fill" />
@@ -257,11 +257,11 @@ watch(theme, () => nextTick(applyColors))
     </div>
     <p class="rsi-label">
       {{ text.rsi }}
-      <span v-if="showProfile && hasVolume">Estimated volume · visible candles · 70% value area</span>
+      <span v-if="showProfile && hasVolume">{{ tr('Estimated volume · visible candles · 70% value area', 'បរិមាណប៉ាន់ស្មាន · ទៀនដែលមើលឃើញ · តំបន់តម្លៃ 70%') }}</span>
       <template v-if="layers.levels">
         <span v-for="level in structure?.levels" :key="level.kind"
           :class="level.kind === 'Support' ? 'is-up' : 'is-down'">
-          {{ level.kind }} {{ formatNumber(level.price) }}
+          {{ level.kind === 'Support' ? text.analysis.support : text.analysis.resistance }} {{ formatNumber(level.price) }}
         </span>
       </template>
       <span v-if="data" class="timezone">{{ text.timezone(data.tz) }}</span>
@@ -271,25 +271,25 @@ watch(theme, () => nextTick(applyColors))
       <ChartSkeleton v-if="!data && loading" kind="line" />
     </div>
     <div v-if="market" class="patterns" role="status">
-      <p v-if="structureTouch">{{ text.signal.touched[structureTouch] }} · Waiting for the candle to close</p>
+      <p v-if="structureTouch">{{ text.signal.touched[structureTouch] }} · {{ tr('Waiting for the candle to close', 'រង់ចាំទៀនបិទ') }}</p>
       <p v-else-if="plan">
         <b :class="plan.side === 'BUY' ? 'is-up' : 'is-down'">FVG {{ plan.side }}</b>
-        · {{ plan.time === market.asOf ? 'Retest confirmed' : 'Earlier signal' }}
-        · Entry {{ formatNumber(plan.entry) }} · Stop {{ formatNumber(plan.stop) }} · Target {{ formatNumber(plan.target) }}
+        · {{ plan.time === market.asOf ? tr('Retest confirmed', 'បានបញ្ជាក់ការសាកល្បងឡើងវិញ') : tr('Earlier signal', 'សញ្ញាពីមុន') }}
+        · {{ text.signal.entry }} {{ formatNumber(plan.entry) }} · {{ text.signal.stopLoss }} {{ formatNumber(plan.stop) }} · {{ text.signal.takeProfit }} {{ formatNumber(plan.target) }}
       </p>
       <p v-else-if="market.gap">
-        <strong>Watching {{ market.gap.up ? 'bullish' : 'bearish' }} gap</strong>
-        · {{ formatNumber(market.gap.low) }} – {{ formatNumber(market.gap.high) }} · Waiting for a retest
+        <strong>{{ market.gap.up ? tr('Watching bullish gap', 'កំពុងតាមដាន FVG ឡើង') : tr('Watching bearish gap', 'កំពុងតាមដាន FVG ចុះ') }}</strong>
+        · {{ formatNumber(market.gap.low) }} – {{ formatNumber(market.gap.high) }} · {{ tr('Waiting for a retest', 'រង់ចាំការសាកល្បងឡើងវិញ') }}
       </p>
-      <p v-else>Waiting for a swing break and a fair value gap (FVG).</p>
-      <small>Closed candles through {{ data?.metrics.last_closed }} · Separate from the EMA strategy and Telegram alerts.</small>
+      <p v-else>{{ tr('Waiting for a swing break and a fair value gap (FVG).', 'រង់ចាំការបំបែកកម្រិត និង FVG។') }}</p>
+      <small>{{ tr('Closed candles through', 'ទៀនបានបិទដល់') }} {{ data?.metrics.last_closed }} · {{ tr('Separate from the EMA strategy and Telegram alerts.', 'ដាច់ដោយឡែកពីយុទ្ធសាស្ត្រ EMA និងការជូនដំណឹង Telegram។') }}</small>
     </div>
     <div v-if="patterns" class="patterns">
       <p v-if="outline"><strong>{{ outline.name }}</strong> · {{ outline.status }}</p>
       <p v-if="patterns.formation"><strong>{{ patterns.formation.name }}</strong> · {{ patterns.formation.detail }}</p>
       <p v-if="patterns.shape"><strong>{{ patterns.shape.name }}</strong> · {{ patterns.shape.detail }}</p>
-      <p v-if="!outline && !patterns.formation && !patterns.shape">No recent formation or last-candle pattern detected.</p>
-      <small>Closed candles only · Patterns do not trigger trades.</small>
+      <p v-if="!outline && !patterns.formation && !patterns.shape">{{ tr('No recent formation or last-candle pattern detected.', 'មិនឃើញលំនាំថ្មីទេ។') }}</p>
+      <small>{{ tr('Closed candles only · Patterns do not trigger trades.', 'តែទៀនបិទរួច · លំនាំមិនបង្កើតការជួញដូរទេ។') }}</small>
     </div>
   </figure>
 </template>

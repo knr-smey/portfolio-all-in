@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Price now, change over 24 hours, and whether the price is live.
 import type { ChartData } from '~/types/chart'
-import { chartText as text } from '~/data/tools/chart'
+const { text } = useChartLanguage()
 
 const props = defineProps<{ data: ChartData | null; price: number | null; status: { label: string; color: string }; loading: boolean }>()
 

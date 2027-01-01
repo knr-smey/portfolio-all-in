@@ -72,7 +72,7 @@ export const chartText = {
     trend: 'Trend',
     atr: 'ATR 14',
     lastClosed: 'Last closed candle',
-    recent: 'Recent signals',
+    recent: 'Recent EMA signals',
     none: 'No signals in this data.',
     outcome: { TP: 'Take profit', SL: 'Stop loss', EXIT: 'Early exit', Open: 'Open', Skipped: 'Skipped' },
   },

@@ -88,7 +88,7 @@ export interface ChartData {
   ref_price: number
   candle_seconds: number
   signal: Signal | null
-  status: { title: string; lines: string[]; tone: 'buy' | 'sell' | 'setup' | 'wait' | 'out' }
+  status: { title: string; title_km?: string; lines: string[]; lines_km?: string[]; tone: 'buy' | 'sell' | 'setup' | 'wait' | 'out' }
   recent_signals: { time: string; side: Side; entry: number; status: ExitReason | 'Open' | 'Skipped'; r: Num }[]
   metrics: { price: number; trend: 'UP' | 'DOWN' | 'FLAT'; rsi: Num; atr: Num; last_closed: string }
   chart: {

@@ -34,7 +34,7 @@ The following controls work independently of Show trades. These overlays use up 
 
 ## Market structure mode
 
-The chart opens in Market structure when the API has enough completed candles. Turn it off to see the original EMA strategy and its pattern controls. The chart and sidebar use the same mode. The backtest and Telegram bot still use their own existing rules.
+The chart opens in Market structure when the API has enough completed candles. Turn it off to see the original EMA strategy and its pattern controls. The sidebar shows both FVG analysis and the EMA strategy. The Market structure checkbox only changes the drawings. The shared calculator defaults to the EMA stop or 1.5 × ATR. When an FVG plan is active, its stop distance is also selectable. Use the language button in the header to switch between English and Khmer. The browser remembers your choice. The backtest and Telegram bot still use their own existing rules.
 
 The scanner reads up to 180 closed candles. A swing needs two bars on each side. Supply and demand span the outer wick of the most recent qualifying swing high or low. A wick through a swing with a close back inside marks a liquidity sweep. A close beyond a swing marks a break of structure (BOS). A change of direction is labelled CHoCH, or MSS if the opposite swing was swept first. These labels describe the scanner's rules.
 

@@ -1,19 +1,19 @@
 <script setup lang="ts">
 // Pivot levels with the price slotted in, nearby support / resistance, and the 1-year range.
 import type { ChartAnalysis } from '~/types/chart'
-import { chartText } from '~/data/tools/chart'
 
 const props = defineProps<{ levels: NonNullable<ChartAnalysis['levels']>; price: number | null }>()
-const text = chartText.analysis
+const { text: chartText } = useChartLanguage()
+const text = computed(() => chartText.value.analysis)
 
 const ladder = computed(() => {
   const rows = ['R3', 'R2', 'R1', 'P', 'S1', 'S2', 'S3'].map((name) => ({ name, value: props.levels.pivots[name] ?? 0, now: false }))
-  if (props.price != null) rows.push({ name: text.priceNow, value: props.price, now: true })
+  if (props.price != null) rows.push({ name: text.value.priceNow, value: props.price, now: true })
   return rows.sort((a, b) => b.value - a.value)
 })
 const sides = computed(() => [
-  { name: text.resistance, list: props.levels.resistance, color: 'is-down' },
-  { name: text.support, list: props.levels.support, color: 'is-up' },
+  { name: text.value.resistance, list: props.levels.resistance, color: 'is-down' },
+  { name: text.value.support, list: props.levels.support, color: 'is-up' },
 ])
 </script>
 

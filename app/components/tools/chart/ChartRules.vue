@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { chartText as text } from '~/data/tools/chart'
+const { text } = useChartLanguage()
 </script>
 
 <template>

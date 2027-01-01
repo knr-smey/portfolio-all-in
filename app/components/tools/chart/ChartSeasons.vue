@@ -1,10 +1,10 @@
 <script setup lang="ts">
 // Average return per calendar month (bars around zero) and per weekday.
 import type { Seasonality } from '~/types/chart'
-import { chartText } from '~/data/tools/chart'
 
 const props = defineProps<{ seasons: Seasonality }>()
-const text = chartText.analysis
+const { text: chartText } = useChartLanguage()
+const text = computed(() => chartText.value.analysis)
 
 const bars = computed(() => {
   const values = props.seasons.months.map((m) => m.avg ?? 0)

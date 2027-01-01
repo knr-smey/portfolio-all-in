@@ -1,6 +1,8 @@
 <script setup lang="ts">
 // "More" button with the less common timeframes in a small menu.
-import { chartText as text, timeframes } from '~/data/tools/chart'
+import { timeframes } from '~/data/tools/chart'
+
+const { text } = useChartLanguage()
 
 const timeframe = defineModel<string>({ required: true })
 

@@ -1,61 +1,83 @@
 <script setup lang="ts">
 // What the strategy says now, the lot size calculator, and the latest signals.
-import type { ChartData } from '~/types/chart'
+import type { ChartData, StructureSignal } from '~/types/chart'
 import type { Fact } from './ChartFacts.vue'
-import { chartText } from '~/data/tools/chart'
 
-const props = defineProps<{ data: ChartData; touch?: 'SL' | 'TP'; price: number | null; unitsPerLot: number }>()
-const text = chartText.signal
+const props = defineProps<{ data: ChartData; gapPlan?: StructureSignal | null; touch?: 'SL' | 'TP'; price: number | null; unitsPerLot: number }>()
+const { language, tr, text: chartText } = useChartLanguage()
+const text = computed(() => chartText.value.signal)
 
+const status = computed(() => {
+  const current = props.data.status
+  if (language.value !== 'km') return current
+  return {
+    title: current.title_km || current.title,
+    lines: current.lines.map((line, i) => current.lines_km?.[i] || line),
+  }
+})
+const useGap = ref(false)
+watch(() => props.gapPlan?.time, () => { useGap.value = false })
 const open = computed(() => (props.data.signal?.active ? props.data.signal : null))
 
 const facts = computed<Fact[]>(() => {
   const { signal, metrics } = props.data
   const market: Fact[] = [
-    { label: text.trend, value: metrics.trend, color: { UP: 'is-up', DOWN: 'is-down', FLAT: '' }[metrics.trend] },
-    { label: text.atr, value: formatNumber(metrics.atr) },
-    { label: text.lastClosed, value: metrics.last_closed },
+    { label: text.value.trend, value: language.value === 'km' ? { UP: 'ឡើង', DOWN: 'ចុះ', FLAT: 'មិនច្បាស់' }[metrics.trend] : metrics.trend, color: { UP: 'is-up', DOWN: 'is-down', FLAT: '' }[metrics.trend] },
+    { label: 'RSI 14', value: formatNumber(metrics.rsi) },
+    { label: text.value.atr, value: formatNumber(metrics.atr) },
+    { label: text.value.lastClosed, value: metrics.last_closed },
   ]
   if (!signal) return market
   if (signal.active) {
     const gain = ((props.price ?? metrics.price) - signal.entry) * (signal.side === 'BUY' ? 1 : -1)
     return [
-      { label: text.entry, value: formatNumber(signal.entry) },
-      { label: text.stopLoss, value: formatNumber(signal.sl), color: 'is-down' },
-      { label: text.takeProfit, value: formatNumber(signal.tp), color: 'is-up' },
-      { label: text.nowVsEntry, value: formatSigned(gain), color: gainClass(gain) },
+      { label: text.value.entry, value: formatNumber(signal.entry) },
+      { label: text.value.stopLoss, value: formatNumber(signal.sl), color: 'is-down' },
+      { label: text.value.takeProfit, value: formatNumber(signal.tp), color: 'is-up' },
+      { label: text.value.nowVsEntry, value: formatSigned(gain), color: gainClass(gain) },
       ...market,
     ]
   }
   return [
     ...market,
-    { label: text.lastTrade, value: `${signal.side} ${signal.time}` },
-    { label: text.closedBy, value: signal.reason ? text.outcome[signal.reason] : '—' },
-    { label: text.result, value: `${formatSigned(signal.r)}R`, color: gainClass(signal.r) },
+    { label: text.value.lastTrade, value: `${signal.side} ${signal.time}` },
+    { label: text.value.closedBy, value: signal.reason ? text.value.outcome[signal.reason] : '—' },
+    { label: text.value.result, value: `${formatSigned(signal.r)}R`, color: gainClass(signal.r) },
   ]
 })
 
 // An open trade has its own stop; otherwise use the strategy's rule: 1.5 × ATR
 const stopDistance = computed(() =>
+  useGap.value && props.gapPlan ? Math.abs(props.gapPlan.entry - props.gapPlan.stop) :
   open.value?.sl ? Math.abs(open.value.entry - open.value.sl) : (props.data.metrics.atr ?? 0) * 1.5,
 )
 </script>
 
 <template>
   <div class="grid">
-    <ChartPanel :title="'EMA strategy · ' + text.now" :note="touch ? text.pending : open ? text.openTrade : undefined">
+    <slot />
+    <ChartPanel :title="tr('EMA strategy', 'យុទ្ធសាស្ត្រ EMA') + ' · ' + text.now" :note="touch ? text.pending : open ? text.openTrade : undefined">
       <div v-if="touch" role="status">
         <p class="status" :class="touch === 'SL' ? 'is-down' : 'is-up'">{{ text.touched[touch] }}</p>
         <p class="muted">{{ text.checking }}</p>
       </div>
       <div v-else>
-        <p class="status" :class="{ 'is-up': open?.side === 'BUY', 'is-down': open?.side === 'SELL' }">{{ data.status.title }}</p>
-        <p v-for="line in data.status.lines" :key="line" class="muted">{{ line }}</p>
+        <p class="status" :class="{ 'is-up': open?.side === 'BUY', 'is-down': open?.side === 'SELL' }">{{ status.title }}</p>
+        <p v-for="line in status.lines" :key="line" class="muted">{{ line }}</p>
       </div>
       <ChartFacts :facts="facts" />
     </ChartPanel>
 
-    <ChartLotSize :stop-distance="stopDistance" :units-per-lot="unitsPerLot" />
+    <ChartLotSize :stop-distance="stopDistance" :units-per-lot="unitsPerLot">
+      <label v-if="gapPlan" class="muted">
+        {{ tr('Stop distance source', 'ប្រភពគម្លាតកាត់ខាត') }}
+        <select v-model="useGap" class="input">
+          <option :value="false">{{ open ? 'EMA' : '1.5 × ATR' }}</option>
+          <option :value="true">FVG {{ gapPlan.side }}</option>
+        </select>
+      </label>
+      <small v-else class="muted">{{ tr('Stop distance source', 'ប្រភពគម្លាតកាត់ខាត') }} · {{ open ? 'EMA' : '1.5 × ATR' }}</small>
+    </ChartLotSize>
 
     <ChartPanel :title="text.recent">
       <p v-if="!data.recent_signals.length" class="muted">{{ text.none }}</p>

@@ -1,13 +1,25 @@
 <script setup lang="ts">
 // Full-screen chart app: sidebar (bottom menu on phones), top bar, and the open view.
 import type { ChartView } from '~/data/tools/chart'
-import { chartText as text, markets } from '~/data/tools/chart'
+import { markets } from '~/data/tools/chart'
+
+const { text, language } = useChartLanguage()
+const languageKey = 'chart-language'
+onMounted(() => {
+  try {
+    if (localStorage.getItem(languageKey) === 'km') language.value = 'km'
+  } catch { /* Storage may be disabled. */ }
+})
+function toggleLanguage() {
+  language.value = language.value === 'en' ? 'km' : 'en'
+  try { localStorage.setItem(languageKey, language.value) } catch { /* Keep the session choice. */ }
+}
 
 const showStructure = ref(true)
 const chart = useMarketChart()
 const { symbol, timeframe, data, bar, price, touch, live, liveFailed, loading, failed, analysis, analysisLoading, analysisFailed } = chart
 
-const structure = computed(() => showStructure.value ? data.value?.chart.marketStructure : null)
+const structure = computed(() => data.value?.chart.marketStructure)
 const structureTouch = shallowRef<ChartTouch | null>(null)
 watch([() => data.value?.chart.marketStructure?.plan, bar, symbol, timeframe], ([plan, candle, currentSymbol, currentFrame], old) => {
   if (currentSymbol !== old[2] || currentFrame !== old[3]) structureTouch.value = null
@@ -22,18 +34,18 @@ watch([() => data.value?.chart.marketStructure?.plan, bar, symbol, timeframe], (
 const route = useRoute()
 const view = computed<ChartView>(() => {
   const asked = String(route.query.view ?? '')
-  return asked in text.views ? (asked as ChartView) : 'chart'
+  return asked in text.value.views ? (asked as ChartView) : 'chart'
 })
 // Also true in the ready-made page, before the browser has asked for anything
 const waiting = computed(() => !data.value && (loading.value || !failed.value))
 const market = computed(() => markets.find((m) => m.symbol === symbol.value)!)
 
 const status = computed(() => {
-  if (liveFailed.value) return { label: text.offline, color: 'is-down' }
-  if (!live.value) return { label: text.connecting, color: '' }
+  if (liveFailed.value) return { label: text.value.offline, color: 'is-down' }
+  if (!live.value) return { label: text.value.connecting, color: '' }
   const minutes = live.value.delay_min
-  if (minutes > 30) return { label: text.closed, color: 'is-warm' }
-  return { label: minutes < 1 ? text.live : text.delayed(Math.round(minutes)), color: 'is-up' }
+  if (minutes > 30) return { label: text.value.closed, color: 'is-warm' }
+  return { label: minutes < 1 ? text.value.live : text.value.delayed(Math.round(minutes)), color: 'is-up' }
 })
 
 // The analysis downloads several markets, so it only loads while it is open
@@ -48,12 +60,15 @@ function openTimeframe(value: string) {
 </script>
 
 <template>
-  <div class="chart-tool">
+  <div class="chart-tool" :lang="language">
     <ChartSidebar :view="view" />
 
     <div class="main">
       <header class="top">
         <ChartQuote :data="data" :price="price" :status="status" :loading="waiting" />
+        <button type="button" class="language" :lang="language === 'en' ? 'km' : 'en'" @click="toggleLanguage">
+          {{ language === 'en' ? 'ភាសាខ្មែរ' : 'English' }}
+        </button>
         <ChartToolbar v-model:symbol="symbol" v-model:timeframe="timeframe" />
       </header>
 
@@ -68,9 +83,10 @@ function openTimeframe(value: string) {
         <template v-if="view === 'chart'">
           <PriceChart v-model:structure="showStructure" :structure-touch="structureTouch?.reason" :data="data" :bar="bar" :loading="loading || waiting" :label="text.chartLabel(market.label)" />
           <aside class="side" :aria-label="text.sideLabel">
-            <ChartStructureSignal v-if="data && structure" :market="structure" :touch="structureTouch?.reason"
-              :closed="data.metrics.last_closed" :units-per-lot="market.unitsPerLot" />
-            <ChartSignal v-else-if="data" :touch="touch?.reason" :data="data" :price="price" :units-per-lot="market.unitsPerLot" />
+            <ChartSignal v-if="data" :touch="touch?.reason" :data="data" :price="price" :units-per-lot="market.unitsPerLot"
+              :gap-plan="structureTouch ? null : structure?.plan">
+              <ChartStructureSignal v-if="structure" :market="structure" :touch="structureTouch?.reason" :closed="data.metrics.last_closed" />
+            </ChartSignal>
             <ChartSignalSkeleton v-else-if="waiting" />
           </aside>
         </template>
@@ -102,6 +118,21 @@ function openTimeframe(value: string) {
   height: 100dvh;
   overflow: hidden;
 }
+
+.language {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  padding: 6px 14px;
+  color: var(--accent);
+  background: var(--surface);
+  min-height: 36px;
+  cursor: pointer;
+}
+.language:lang(km), .chart-tool:lang(km) {
+  font-family: Manrope, "Noto Sans Khmer", "Khmer Sangam MN", sans-serif;
+  line-height: 1.65;
+}
+.chart-tool:lang(km) :deep(h2) { line-height: 1.65; }
 
 .main {
   display: flex;

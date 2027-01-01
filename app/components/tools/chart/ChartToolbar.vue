@@ -1,6 +1,8 @@
 <script setup lang="ts">
 // Bitcoin / Gold switch and the timeframe buttons (the less common ones are under "More").
-import { chartText as text, markets, timeframes } from '~/data/tools/chart'
+import { markets, timeframes } from '~/data/tools/chart'
+
+const { text, tr } = useChartLanguage()
 
 const symbol = defineModel<string>('symbol', { required: true })
 const timeframe = defineModel<string>('timeframe', { required: true })
@@ -14,7 +16,7 @@ const main = timeframes.filter((t) => t.main)
       <legend class="visually-hidden">{{ text.marketLabel }}</legend>
       <label v-for="m in markets" :key="m.symbol" class="option">
         <input v-model="symbol" type="radio" name="chart-market" :value="m.symbol" class="visually-hidden" />
-        {{ m.label }}
+        {{ m.symbol === 'XAUUSD' ? tr('Gold', 'មាស') : m.label }}
       </label>
     </fieldset>
 

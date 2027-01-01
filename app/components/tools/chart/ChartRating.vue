@@ -1,14 +1,14 @@
 <script setup lang="ts">
 // Strong sell … strong buy meter, from 15 indicators, with each indicator's vote.
 import type { ChartAnalysis } from '~/types/chart'
-import { chartText } from '~/data/tools/chart'
 
 const props = defineProps<{ rating: NonNullable<ChartAnalysis['rating']> }>()
-const text = chartText.analysis
+const { text: chartText } = useChartLanguage()
+const text = computed(() => chartText.value.analysis)
 
 const groups = computed(() => [
-  { name: text.averages, ...props.rating.averages },
-  { name: text.oscillators, ...props.rating.oscillators },
+  { name: text.value.averages, ...props.rating.averages },
+  { name: text.value.oscillators, ...props.rating.oscillators },
 ])
 const voteClass = (action: string) => ({ BUY: 'is-up', SELL: 'is-down' })[action] ?? 'muted'
 </script>

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 // Trend, RSI and rating on several timeframes. A timeframe's name opens it on the chart.
 import type { ChartAnalysis } from '~/types/chart'
-import { chartText } from '~/data/tools/chart'
 
 defineProps<{ rows: ChartAnalysis['timeframes']; bias: ChartAnalysis['bias'] }>()
 defineEmits<{ select: [timeframe: string] }>()
-const text = chartText.analysis
+const { text: chartText } = useChartLanguage()
+const text = computed(() => chartText.value.analysis)
 
 const ratingClass = (label: string) => (label.includes('BUY') ? 'is-up' : label.includes('SELL') ? 'is-down' : '')
 </script>
