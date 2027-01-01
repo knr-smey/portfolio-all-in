@@ -47,7 +47,6 @@ export const chartText = {
   rsi: 'RSI 14',
   showTrades: 'Show trades',
   timezone: (tz: string) => `${tz} time`,
-  disclaimer: 'For learning only, not financial advice. The signals come from a simple set of rules and are often wrong. Prices can be late or incorrect.',
   credit: {
     before: 'Chart by',
     name: 'TradingView Lightweight Charts™',

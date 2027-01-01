@@ -73,7 +73,6 @@ function openTimeframe(value: string) {
         </template>
         <ChartRules v-else />
 
-        <p v-if="view !== 'chart'" class="disclaimer">{{ text.disclaimer }}</p>
         <!-- Required by the chart library's licence: keep it while the logo is hidden -->
         <p v-if="view === 'rules'" class="credit">
           {{ text.credit.before }} <a :href="text.credit.url" target="_blank" rel="noopener noreferrer">{{ text.credit.name }}</a>. {{ text.credit.copyright }}
@@ -159,11 +158,6 @@ function openTimeframe(value: string) {
 
 .side :deep(.grid) {
   gap: 0;
-}
-
-.disclaimer {
-  color: var(--warm);
-  font-size: 0.8rem;
 }
 
 .credit {

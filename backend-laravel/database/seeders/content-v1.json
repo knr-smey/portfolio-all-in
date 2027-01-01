@@ -1027,7 +1027,6 @@
         "loading": "Loading the chart…",
         "rsi": "RSI 14",
         "showTrades": "Show trades",
-        "disclaimer": "For learning only, not financial advice. The signals come from a simple set of rules and are often wrong. Prices can be late or incorrect.",
         "error": "Market data isn’t available right now. Trying again soon.",
         "retry": "Try again",
         "signal/now": "Right now",

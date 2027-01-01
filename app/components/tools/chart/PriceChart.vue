@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Candles with moving averages, RSI below, and the strategy's trades drawn on top.
-import type { IChartApi, ISeriesApi, LineData, Time, WhitespaceData } from 'lightweight-charts'
+import type { IChartApi, ISeriesApi, SeriesMarker, LineData, Time, WhitespaceData } from 'lightweight-charts'
 import type { Candle, ChartData, LinePoint } from '~/types/chart'
 import { chartText as text } from '~/data/tools/chart'
 
@@ -10,8 +10,10 @@ const { theme } = useTheme()
 const priceBox = ref<HTMLElement>()
 const rsiBox = ref<HTMLElement>()
 const showTrades = ref(true)
-const showPatterns = ref(true)
-const patterns = computed(() => showPatterns.value ? props.data?.chart.patterns : undefined)
+const layers = reactive({ levels: true, zones: true, trends: true, patterns: true, events: true })
+const structure = computed(() => props.data?.chart.structure)
+const outline = computed(() => layers.patterns ? structure.value?.outline : null)
+const patterns = computed(() => layers.patterns ? props.data?.chart.patterns : undefined)
 
 type Line = ISeriesApi<'Line'>
 let priceChart: IChartApi | undefined
@@ -28,7 +30,7 @@ let syncing = false // true while one chart is moving the other
 const points = (line: LinePoint[]) => line as unknown as (LineData<Time> | WhitespaceData<Time>)[]
 
 function redraw() {
-  trades?.update({ data: showTrades.value ? props.data : null, candles, colors })
+  trades?.update({ data: showTrades.value ? props.data : null, candles, colors, layers, structure: structure.value })
 }
 
 function drawPatterns() {
@@ -39,9 +41,24 @@ function drawPatterns() {
   series.neckline.setData(points(formation
     ? [path[0]!, path[path.length - 1]!].map(({ time }) => ({ time, value: formation.level }))
     : []))
-  series.candles.setMarkers(shape ? [{
+  const markers: SeriesMarker<Time>[] = []
+  if (shape) markers.push({
     time: shape.time as Time, position: 'aboveBar', shape: 'circle', color: colors.warm, text: shape.name,
-  }] : [])
+  })
+  if (formation && path.length) markers.push({
+    time: path.at(-1)!.time as Time, position: 'aboveBar', shape: 'circle', color: colors.accent, text: formation.name,
+  })
+  if (outline.value) markers.push({
+    time: outline.value.lines[0]![0]!.time as Time, position: 'aboveBar', shape: 'circle',
+    color: colors.warm, text: outline.value.name,
+  })
+  if (layers.events) {
+    for (const event of structure.value?.events ?? []) markers.push({
+      time: event.time as Time, position: event.up ? 'belowBar' : 'aboveBar',
+      shape: event.up ? 'arrowUp' : 'arrowDown', color: event.up ? colors.up : colors.down, text: event.name,
+    })
+  }
+  series.candles.setMarkers(markers.sort((a, b) => Number(a.time) - Number(b.time)))
 }
 
 function applyColors() {
@@ -168,7 +185,7 @@ onBeforeUnmount(() => {
 watch(() => props.data, showData)
 watch(() => props.bar, showBar)
 watch(showTrades, redraw)
-watch(showPatterns, drawPatterns)
+watch(layers, () => { drawPatterns(); redraw() })
 watch(theme, () => nextTick(applyColors))
 </script>
 
@@ -179,7 +196,13 @@ watch(theme, () => nextTick(applyColors))
       <span class="key key--slow">{{ text.ema(21) }}</span>
       <span class="key key--long">{{ text.ema(200) }}</span>
       <label class="toggle"><input v-model="showTrades" type="checkbox" /> {{ text.showTrades }}</label>
-      <label v-if="data?.chart.patterns" class="toggle"><input v-model="showPatterns" type="checkbox" /> Patterns</label>
+      <label v-if="data?.chart.patterns" class="toggle"><input v-model="layers.patterns" type="checkbox" /> Patterns</label>
+      <template v-if="structure">
+        <label class="toggle"><input v-model="layers.levels" type="checkbox" /> Levels</label>
+        <label class="toggle"><input v-model="layers.zones" type="checkbox" /> Zones</label>
+        <label class="toggle"><input v-model="layers.trends" type="checkbox" /> Trendlines</label>
+        <label class="toggle"><input v-model="layers.events" type="checkbox" /> Breakouts &amp; reversals</label>
+      </template>
     </figcaption>
     <div class="price">
       <div ref="priceBox" class="fill" />
@@ -190,6 +213,12 @@ watch(theme, () => nextTick(applyColors))
     </div>
     <p class="rsi-label">
       {{ text.rsi }}
+      <template v-if="layers.levels">
+        <span v-for="level in structure?.levels" :key="level.kind"
+          :class="level.kind === 'Support' ? 'is-up' : 'is-down'">
+          {{ level.kind }} {{ formatNumber(level.price) }}
+        </span>
+      </template>
       <span v-if="data" class="timezone">{{ text.timezone(data.tz) }}</span>
     </p>
     <div class="rsi">
@@ -197,9 +226,10 @@ watch(theme, () => nextTick(applyColors))
       <ChartSkeleton v-if="!data && loading" kind="line" />
     </div>
     <div v-if="patterns" class="patterns">
+      <p v-if="outline"><strong>{{ outline.name }}</strong> · {{ outline.status }}</p>
       <p v-if="patterns.formation"><strong>{{ patterns.formation.name }}</strong> · {{ patterns.formation.detail }}</p>
       <p v-if="patterns.shape"><strong>{{ patterns.shape.name }}</strong> · {{ patterns.shape.detail }}</p>
-      <p v-if="!patterns.formation && !patterns.shape">No recent formation or last-candle pattern detected.</p>
+      <p v-if="!outline && !patterns.formation && !patterns.shape">No recent formation or last-candle pattern detected.</p>
       <small>Closed candles only · Patterns do not trigger trades.</small>
     </div>
   </figure>
@@ -276,6 +306,7 @@ watch(theme, () => nextTick(applyColors))
 
 .rsi-label {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   padding: 8px 16px 4px;
   border-top: 1px solid var(--line);

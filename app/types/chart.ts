@@ -55,6 +55,13 @@ export interface Trade {
   r: number
 }
 
+export interface ChartStructure {
+  levels: { kind: 'Support' | 'Resistance'; price: number; radius: number; time: number }[]
+  trends: { rising: boolean; points: LinePoint[] }[]
+  events: { time: number; up: boolean; name: string }[]
+  outline: { name: string; status: string; lines: LinePoint[][] } | null
+}
+
 export interface ChartData {
   symbol: string
   tz: string
@@ -65,6 +72,7 @@ export interface ChartData {
   recent_signals: { time: string; side: Side; entry: number; status: ExitReason | 'Open' | 'Skipped'; r: Num }[]
   metrics: { price: number; trend: 'UP' | 'DOWN' | 'FLAT'; rsi: Num; atr: Num; last_closed: string }
   chart: {
+    structure?: ChartStructure | null
     patterns?: {
       shape: { name: string; detail: string; time: number } | null
       formation: { name: string; detail: string; points: LinePoint[]; level: number } | null

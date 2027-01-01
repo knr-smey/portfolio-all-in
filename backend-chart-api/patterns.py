@@ -97,14 +97,148 @@ def _formation(bars):
     return None
 
 
-def scan_patterns(candles, closed):
-    bars = [bar for bar, done in zip(candles, closed) if done][-60:]
+def _closed_bars(candles, closed, limit):
+    bars = [bar for bar, done in zip(candles, closed) if done][-limit:]
     start = 0
     for i, bar in enumerate(bars):
         if any(bar[field] is None for field in ("open", "high", "low", "close")):
             # Do not join formations across missing data.
             start = i + 1
-    bars = bars[start:]
+    return bars[start:]
+
+
+def scan_patterns(candles, closed):
+    bars = _closed_bars(candles, closed, 60)
     shape = _candle_shape(bars)
     return {"shape": {"name": shape[0], "detail": shape[1], "time": bars[-1]["time"]} if shape else None,
             "formation": _formation(bars)}
+
+
+def _boundary(a, b):
+    slope = (b[1] - a[1]) / (b[0] - a[0])
+    return lambda i: a[1] + slope * (i - a[0])
+
+
+def _segment(bars, start, end, line):
+    return [{"time": bars[i]["time"], "value": round(line(i), 8)} for i in (start, end)]
+
+
+def _consolidation(bars, swings, unit):
+    """Fit two boundaries to alternating pivots, then check subsequent closes."""
+    last = len(bars) - 1
+    for stop in range(len(swings), 3, -1):
+        group = swings[stop-4:stop]
+        start, end = group[0][0], group[-1][0]
+        if last - end > 10:
+            break
+        if end - start < 7:
+            continue
+        upper = _boundary(*(p for p in group if p[2] == 1))
+        lower = _boundary(*(p for p in group if p[2] == -1))
+        width = upper(start) - lower(start)
+        remaining = upper(end) - lower(end)
+        if width < unit or remaining < .5 * unit:
+            continue
+        if any(bars[j]["high"] > upper(j) + unit * .35 or bars[j]["low"] < lower(j) - unit * .35
+               for j in range(start, end+1)):
+            continue
+        rise = (lower(end) - lower(start)) / width
+        fall = (upper(start) - upper(end)) / width
+        # A continuation pattern needs a distinct impulse into its first extreme.
+        move = group[0][1] - bars[max(0, start-8)]["close"]
+        pole = start >= 4 and abs(move) >= max(3 * unit, 1.5 * width) and move * group[0][2] > 0
+        direction = "Bull" if move > 0 else "Bear"
+        if rise + fall >= .25 and min(rise, fall) >= -.10:
+            if min(rise, fall) > .10:
+                name = f"{direction} pennant" if pole else "Symmetrical triangle"
+            else:
+                name = "Ascending triangle" if rise > fall else "Descending triangle"
+        elif pole and abs(rise + fall) <= .20 and rise * move < 0 < fall * move:
+            if abs(rise) * width > abs(move) * .65:
+                continue
+            name = f"{direction} flag"
+        else:
+            continue
+
+        status = "Forming"
+        for j in range(end+1, last+1):
+            if upper(j) <= lower(j):
+                break
+            close = bars[j]["close"]
+            if close > upper(j) or close < lower(j):
+                if j < last - 5:
+                    break
+                up = close > upper(j)
+                level = upper(j) if up else lower(j)
+                if any((b["close"] - level) * (1 if up else -1) <= 0 for b in bars[j+1:]):
+                    break
+                status = "Breakout up" if up else "Breakout down"
+                return _outline(bars, name, status, start, j, upper, lower)
+        else:
+            return _outline(bars, name, status, start, last, upper, lower)
+    return None
+
+
+def _outline(bars, name, status, start, end, upper, lower):
+    lines = [_segment(bars, start, end, line) for line in (upper, lower)]
+    if name.endswith(("flag", "pennant")):
+        origin = max(0, start-8)
+        lines.append([{"time": bars[origin]["time"], "value": bars[origin]["close"]},
+                      {"time": bars[start]["time"], "value": bars[start]["high" if name.startswith("Bull") else "low"]}])
+    return {"name": name, "status": status, "lines": lines}
+
+
+def chart_structure(candles, closed):
+    """Selected timeframe only. Never inspect a forming bar or bridge missing OHLC data."""
+    bars = _closed_bars(candles, closed, 120)
+    if len(bars) < 8:
+        return None
+    recent = bars[-14:]
+    unit = sum(b["high"] - b["low"] for b in recent) / len(recent)
+    if unit <= 0:
+        return None
+    swings = _swings(bars)
+    last = len(bars) - 1
+    close = bars[-1]["close"]
+    levels, trends, events = [], [], []
+    for side in (1, -1):
+        pivots = [p for p in swings if p[2] == side]
+        # Keep the closest unbroken swing on each side of the current price.
+        eligible = [p for p in pivots if (p[1] - close) * side >= 0 and
+                    all((b["close"] - p[1]) * side <= 0 for b in bars[p[0]+1:])]
+        if eligible:
+            i, price, _ = min(eligible, key=lambda p: abs(p[1]-close))
+            levels.append({"kind": "Resistance" if side == 1 else "Support", "time": bars[i]["time"],
+                           "price": price, "radius": round(unit * .18, 8)})
+        # Higher lows and lower highs. Drop lines that a later close has broken.
+        for k in range(len(pivots)-1, 0, -1):
+            a, b = pivots[k-1:k+1]
+            if last - b[0] > 30:
+                break
+            if (a[1] - b[1]) * side < unit * .15 or b[0] - a[0] < 4:
+                continue
+            line = _boundary(a, b)
+            if all((bars[j]["close"] - line(j)) * side <= .1 * unit for j in range(a[0], last+1)):
+                trends.append({"rising": side == -1, "points": _segment(bars, a[0], last, line)})
+                break
+    # Mark recent range breaks and a reversal when price subsequently breaks the opposite side.
+    previous = 0
+    last_break = -20
+    for i in range(20, len(bars)):
+        window = bars[i-20:i]
+        price = bars[i]["close"]
+        side = 1 if price > max(b["high"] for b in window) else -1 if price < min(b["low"] for b in window) else 0
+        if not side:
+            continue
+        # Group consecutive highs/lows but allow another breakout after consolidation.
+        gap = i - last_break
+        last_break = i
+        if side == previous and gap < 8:
+            continue
+        reversal = previous == -side and gap <= 20
+        if i >= last - 48:
+            events.append({"time": bars[i]["time"], "up": side == 1,
+                           "name": "Reversal" if reversal else "Breakout"})
+        previous = side
+    return {"levels": levels, "trends": trends, "events": events[-3:],
+            "outline": _consolidation(bars, swings, unit)}

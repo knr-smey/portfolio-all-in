@@ -1,7 +1,7 @@
 // Draws the strategy's trades on the price chart: entry and exit
 // tags for finished trades, and profit / loss zones for the open one.
 import type { ISeriesPrimitive, ISeriesPrimitivePaneView, SeriesAttachedParameter, Time } from 'lightweight-charts'
-import type { Candle, ChartData, Position } from '~/types/chart'
+import type { Candle, ChartData, ChartStructure, Position } from '~/types/chart'
 
 export interface ChartColors {
   bg: string
@@ -40,6 +40,8 @@ interface Box { x: number; y: number; w: number; h: number }
 
 /** What to draw. Changed by PriceChart, which then calls `update()`. */
 export interface TradesView {
+  structure?: ChartStructure | null
+  layers: { levels: boolean; zones: boolean; trends: boolean; patterns: boolean }
   data: ChartData | null
   candles: Map<number, Candle>
   colors: ChartColors
@@ -49,6 +51,13 @@ export interface TradesView {
 export class TradesPrimitive implements ISeriesPrimitive<Time> {
   private attachedTo?: SeriesAttachedParameter<Time, 'Candlestick'>
   private readonly views: ISeriesPrimitivePaneView[] = [{
+    zOrder: () => 'bottom',
+    renderer: () => ({
+      draw: (target) => target.useMediaCoordinateSpace(({ context, mediaSize }) => {
+        if (this.attachedTo && this.view?.structure) drawStructure(context, mediaSize.width, this.attachedTo, this.view)
+      }),
+    }),
+  }, {
     zOrder: () => 'top',
     renderer: () => ({
       draw: (target) => target.useMediaCoordinateSpace(({ context, mediaSize }) => {
@@ -145,4 +154,57 @@ function drawTrades(
     if (edge != null) tag(x2, edge, `${p.reason} ${formatSigned(p.r, 1)}R`, color, !buy)
     tagEntry(p, x1)
   }
+}
+
+// Anchor drawings in chart coordinates so panning, zoom and resizes use the same scale as candles.
+function drawStructure(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  { chart, series }: SeriesAttachedParameter<Time, 'Candlestick'>,
+  { structure, layers, colors }: TradesView,
+) {
+  if (!structure) return
+  const scale = chart.timeScale()
+  const x = (t: number) => scale.timeToCoordinate(t as Time)
+  const y = (price: number) => series.priceToCoordinate(price)
+  ctx.save()
+  function segment(x1: number, y1: number, x2: number, y2: number, color: string, dashed = false) {
+    ctx.strokeStyle = color
+    ctx.lineWidth = dashed ? 1 : 1.8
+    ctx.setLineDash(dashed ? [5, 4] : [])
+    ctx.beginPath()
+    ctx.moveTo(x1, y1)
+    ctx.lineTo(x2, y2)
+    ctx.stroke()
+  }
+  for (const level of structure.levels) {
+    const start = x(level.time)
+    const mid = y(level.price)
+    const edge = y(level.price + level.radius)
+    if (start == null || mid == null || edge == null || start > width) continue
+    const support = level.kind === 'Support'
+    const color = support ? colors.up : colors.down
+    const left = Math.max(0, start)
+    if (layers.zones) {
+      const radius = Math.max(2, Math.abs(mid - edge))
+      ctx.fillStyle = withAlpha(color, .12)
+      ctx.fillRect(left, mid - radius, width - left, 2 * radius)
+    }
+    if (layers.levels) {
+      segment(left, mid, width, mid, color, true)
+    }
+  }
+  function line(points: { time: number; value?: number }[], color: string) {
+    const [a, b] = points
+    if (a?.value == null || b?.value == null) return
+    const x1 = x(a.time), x2 = x(b.time), y1 = y(a.value), y2 = y(b.value)
+    if (x1 != null && x2 != null && y1 != null && y2 != null) segment(x1, y1, x2, y2, color)
+  }
+  if (layers.trends) {
+    for (const trend of structure.trends) line(trend.points, trend.rising ? colors.up : colors.down)
+  }
+  if (layers.patterns && structure.outline) {
+    for (const path of structure.outline.lines) line(path, colors.warm)
+  }
+  ctx.restore()
 }

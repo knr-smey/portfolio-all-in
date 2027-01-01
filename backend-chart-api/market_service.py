@@ -12,7 +12,7 @@ import time
 import pandas as pd
 
 import analysis
-from patterns import scan_patterns
+from patterns import chart_structure, scan_patterns
 from assets import get_asset, lot_size
 from backtest import run_backtest
 from cache import SharedCache, get_cache
@@ -429,6 +429,7 @@ def build_data_payload(prices: pd.DataFrame, settings: Settings) -> dict:
         },
         "chart": {
             "candles": candles,
+            "structure": chart_structure(candles, df["closed"]),
             "patterns": scan_patterns(candles, df["closed"]),
             "ema_fast": line("ema_fast"),
             "ema_slow": line("ema_slow"),
@@ -460,7 +461,7 @@ def build_data_payload(prices: pd.DataFrame, settings: Settings) -> dict:
 
 def _data_cache_key(settings: Settings) -> str:
     return (
-        f"data:v2:{settings.symbol}:{settings.timeframe}:{settings.account_size}:"
+        f"data:v3:{settings.symbol}:{settings.timeframe}:{settings.account_size}:"
         f"{settings.risk_pct}:{settings.sl_atr_mult}:{settings.tp_atr_mult}:"
         f"{settings.cost}:{int(settings.exit_on_cross)}"
     )
