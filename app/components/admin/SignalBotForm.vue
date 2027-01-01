@@ -126,6 +126,14 @@ const describe = (field: keyof SignalBotErrors) => `${uid}-${field}-note`
       </div>
 
       <div class="field">
+        <label :for="`${uid}-strategy`">{{ text.strategy }}</label>
+        <select :id="`${uid}-strategy`" v-model="draft.strategy" class="input" :aria-describedby="describe('strategy')">
+          <option v-for="(name, key) in text.strategies" :key="key" :value="key">{{ name }}</option>
+        </select>
+        <p :id="describe('strategy')" class="help">{{ text.strategyHelp }}</p>
+      </div>
+
+      <div class="field">
         <label :for="`${uid}-limit`">{{ text.dailyLimit }}</label>
         <input
           :id="`${uid}-limit`" v-model.number="draft.dailyLimit" type="number" inputmode="numeric" min="1" :max="BOT_MAX_SIGNALS" class="input"

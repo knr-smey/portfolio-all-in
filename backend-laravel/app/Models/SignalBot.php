@@ -16,7 +16,7 @@ class SignalBot extends Model
 
     protected $keyType = 'string';
 
-    protected $fillable = ['enabled', 'token', 'chat_id', 'topic_id', 'timeframe', 'language', 'daily_limit', 'send_exits', 'send_status', 'last_error'];
+    protected $fillable = ['enabled', 'token', 'chat_id', 'topic_id', 'strategy', 'timeframe', 'language', 'daily_limit', 'send_exits', 'send_status', 'last_error'];
 
     protected function casts(): array
     {
@@ -45,6 +45,7 @@ class SignalBot extends Model
             'tokenEnd' => $this->token ? substr($this->token, -4) : null,
             'chatId' => $this->chat_id ?? '',
             'topicId' => $this->topic_id ?? '',
+            'strategy' => $this->strategy,
             'timeframe' => $this->timeframe,
             'language' => $this->language,
             'dailyLimit' => $this->daily_limit,

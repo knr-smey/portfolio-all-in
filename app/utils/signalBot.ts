@@ -11,6 +11,7 @@ export interface SignalBotSettings {
   chatId: string
   /** Topic of a group, empty = none */
   topicId: string
+  strategy: 'ema' | 'fvg' | 'both'
   timeframe: (typeof BOT_TIMEFRAMES)[number]
   language: 'km' | 'en'
   /** New signals a day; results and status messages don't count */
@@ -33,7 +34,7 @@ export type SignalBotErrors = Partial<Record<keyof SignalBotSettings, string>>
 
 export const botSettings = (bot: SignalBot): SignalBotSettings => ({
   enabled: bot.enabled, token: '', chatId: bot.chatId, topicId: bot.topicId, timeframe: bot.timeframe, language: bot.language,
-  dailyLimit: bot.dailyLimit, sendExits: bot.sendExits, sendStatus: bot.sendStatus,
+  strategy: bot.strategy ?? 'ema', dailyLimit: bot.dailyLimit, sendExits: bot.sendExits, sendStatus: bot.sendStatus,
 })
 
 export function validateSignalBot(settings: SignalBotSettings, hasToken: boolean): SignalBotErrors {

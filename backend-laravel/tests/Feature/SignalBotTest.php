@@ -50,6 +50,18 @@ class SignalBotTest extends TestCase
         $this->assertSame(1, SignalBot::find('XAUUSD')->daily_limit);
     }
 
+    public function test_strategies_are_saved_and_older_clients_keep_the_selection(): void
+    {
+        $this->logIn();
+        $url = '/api/admin/signal-bots/BTCUSD';
+        $this->putJson($url, $this->settings)->assertOk()->assertJsonPath('strategy', 'ema');
+        foreach (['ema', 'fvg', 'both'] as $strategy) {
+            $this->putJson($url, [...$this->settings, 'strategy' => $strategy])->assertOk()->assertJsonPath('strategy', $strategy);
+        }
+        $this->putJson($url, $this->settings)->assertOk()->assertJsonPath('strategy', 'both');
+        $this->putJson($url, [...$this->settings, 'strategy' => 'invalid'])->assertJsonValidationErrors('strategy');
+    }
+
     public function test_short_timeframes_are_saved(): void
     {
         $this->logIn();

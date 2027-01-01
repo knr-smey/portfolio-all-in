@@ -301,7 +301,7 @@ watch(theme, () => nextTick(applyColors))
         · {{ formatNumber(market.gap.low) }} – {{ formatNumber(market.gap.high) }} · {{ tr('Waiting for a retest', 'រង់ចាំតម្លៃត្រឡប់មក Retest') }}
       </p>
       <p v-else>{{ tr('Waiting for a swing break and a fair value gap (FVG).', 'រង់ចាំតម្លៃបំបែកកំពូល ឬបាត ហើយបង្កើត FVG។') }}</p>
-      <small>{{ tr('Closed candles through', 'គិតត្រឹមទៀនបិទនៅ') }} {{ data?.metrics.last_closed }} · {{ tr('Separate from the EMA strategy and Telegram alerts.', 'មិនពាក់ព័ន្ធនឹងយុទ្ធសាស្ត្រ EMA និងសារជូនដំណឹងតាម Telegram ទេ។') }}</small>
+      <small>{{ tr('Closed candles through', 'គិតត្រឹមទៀនបិទនៅ') }} {{ data?.metrics.last_closed }} · {{ tr('FVG alerts use the bot’s selected timeframe.', 'សារ FVG ប្រើចន្លោះពេលដែលបានជ្រើសរើសក្នុងបូត។') }}</small>
     </div>
     <div v-if="patterns" class="patterns">
       <p v-if="outline"><strong>{{ outline.name }}</strong> · {{ outline.status }}</p>
