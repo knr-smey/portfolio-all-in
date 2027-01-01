@@ -50,7 +50,7 @@ export const adminText = {
     'skill_group.skills': 'e.g. Vue.js',
     'technology.name': 'e.g. React',
     'project.title': 'e.g. School platform',
-    'project.year': 'e.g. 2026',
+    'project.year': 'e.g. 2027',
     'project.summary': 'What the project is, in one or two sentences',
     'project.tags': 'e.g. Laravel',
     'project.url': 'https://example.com',
@@ -171,7 +171,7 @@ export const adminText = {
       education: {
         title: 'e.g. Bachelor’s Degree · Computer Science',
         place: 'e.g. RUPP · Phnom Penh',
-        period: 'e.g. 2023 — 2026',
+        period: 'e.g. 2023 — 2027',
         description: 'What you studied, in one or two sentences',
         highlights: 'e.g. Final project: a school app\nTop 5 in class',
       },

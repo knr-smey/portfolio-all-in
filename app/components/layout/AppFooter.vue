@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { site } from '~/data/site'
 
-const year = new Date().getFullYear()
+// A static build can stay online across New Year.
+const currentYear = () => new Date().getFullYear()
+const year = useState('footer-year', currentYear)
+onMounted(() => { year.value = currentYear() })
 const { version, commit } = useRuntimeConfig().public
 const release = [`v${version}`, commit].filter(Boolean).join(' · ')
 </script>

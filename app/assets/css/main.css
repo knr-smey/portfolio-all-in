@@ -27,7 +27,6 @@
   --shadow: rgb(0 0 0 / 0.35);
   --success: #9bc48a;
   --danger: #f39a92;
-  --curtain: #6b261a; /* velvet of the New Year curtain (3D, so a real colour) */
 
   /* macOS Cursors */
   --cursor-mac: url('/cursors/mac-default.svg') 2 3, default;
@@ -52,7 +51,6 @@
   --shadow: rgb(31 30 29 / 0.1);
   --success: #3f7330;
   --danger: #b3261e;
-  --curtain: #8f3a22;
   --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2365635b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E"); /* --muted */
 
   color-scheme: light;

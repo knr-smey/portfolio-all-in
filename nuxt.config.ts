@@ -4,7 +4,6 @@ import { defineNuxtConfig } from 'nuxt/config'
 import { projects } from './app/data/projects'
 import { posts } from './app/data/share'
 import { site } from './app/data/site'
-import { curtainInitScript } from './app/data/newYear'
 import { tools } from './app/data/tools'
 import { lessons } from './app/data/tools/trade-learn/en/lessons'
 import { themeInitScript } from './app/utils/themeInit'
@@ -108,7 +107,6 @@ export default defineNuxtConfig({
       // Apply the saved / system theme before the first paint, on every page (the dashboard too)
       script: [
         { key: 'theme-init', tagPosition: 'head', innerHTML: themeInitScript },
-        { key: 'curtain-init', tagPosition: 'head', innerHTML: curtainInitScript },
       ],
       link: [
       ],

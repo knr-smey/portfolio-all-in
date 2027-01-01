@@ -65,6 +65,10 @@ export interface ChartData {
   recent_signals: { time: string; side: Side; entry: number; status: ExitReason | 'Open' | 'Skipped'; r: Num }[]
   metrics: { price: number; trend: 'UP' | 'DOWN' | 'FLAT'; rsi: Num; atr: Num; last_closed: string }
   chart: {
+    patterns?: {
+      shape: { name: string; detail: string; time: number } | null
+      formation: { name: string; detail: string; points: LinePoint[]; level: number } | null
+    }
     candles: Candle[]
     ema_fast: LinePoint[]
     ema_slow: LinePoint[]

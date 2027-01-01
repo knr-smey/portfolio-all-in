@@ -12,6 +12,7 @@ import time
 import pandas as pd
 
 import analysis
+from patterns import scan_patterns
 from assets import get_asset, lot_size
 from backtest import run_backtest
 from cache import SharedCache, get_cache
@@ -286,6 +287,25 @@ def build_data_payload(prices: pd.DataFrame, settings: Settings) -> dict:
     now_status["title_km"] = km_title.split(" ", 1)[-1]   # drop the leading emoji, like the English title
     now_status["lines_km"] = km_lines
 
+    if open_t:
+        entry = df.loc[open_t["time"]]
+        direction = "above" if open_t["side"] == BUY else "below"
+        now_status["lines"].append(
+            f"At entry, EMA {settings.ema_fast} crossed {direction} EMA {settings.ema_slow}. "
+            f"Price and EMA {settings.ema_trend} were {direction} EMA {settings.ema_long}. "
+            f"RSI was {entry['rsi']:.1f}."
+        )
+    elif now_status["code"] in ("WAIT_UP", "WAIT_DOWN"):
+        direction = "above" if now_status["code"] == "WAIT_UP" else "below"
+        low, high = ((settings.buy_rsi_min, settings.buy_rsi_max) if direction == "above"
+                     else (settings.sell_rsi_min, settings.sell_rsi_max))
+        now_status["lines"].append(
+            f"EMA {settings.ema_fast} is {last['ema_fast']:,.2f} and EMA {settings.ema_slow} "
+            f"is {last['ema_slow']:,.2f}. "
+            f"A new entry needs a fresh cross {direction} EMA {settings.ema_slow} "
+            f"with RSI between {low:g} and {high:g}. Current RSI is {last['rsi']:.1f}."
+        )
+
     times = [chart_time(t) for t in df.index]
     candles = [
         {"time": t, "open": num(o), "high": num(h), "low": num(l), "close": num(c)}
@@ -409,6 +429,7 @@ def build_data_payload(prices: pd.DataFrame, settings: Settings) -> dict:
         },
         "chart": {
             "candles": candles,
+            "patterns": scan_patterns(candles, df["closed"]),
             "ema_fast": line("ema_fast"),
             "ema_slow": line("ema_slow"),
             "ema_long": line("ema_long"),
@@ -439,7 +460,7 @@ def build_data_payload(prices: pd.DataFrame, settings: Settings) -> dict:
 
 def _data_cache_key(settings: Settings) -> str:
     return (
-        f"data:{settings.symbol}:{settings.timeframe}:{settings.account_size}:"
+        f"data:v2:{settings.symbol}:{settings.timeframe}:{settings.account_size}:"
         f"{settings.risk_pct}:{settings.sl_atr_mult}:{settings.tp_atr_mult}:"
         f"{settings.cost}:{int(settings.exit_on_cross)}"
     )

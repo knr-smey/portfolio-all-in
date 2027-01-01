@@ -10,11 +10,13 @@ const { theme } = useTheme()
 const priceBox = ref<HTMLElement>()
 const rsiBox = ref<HTMLElement>()
 const showTrades = ref(true)
+const showPatterns = ref(true)
+const patterns = computed(() => showPatterns.value ? props.data?.chart.patterns : undefined)
 
 type Line = ISeriesApi<'Line'>
 let priceChart: IChartApi | undefined
 let rsiChart: IChartApi | undefined
-let series: { candles: ISeriesApi<'Candlestick'>; fast: Line; slow: Line; long: Line; rsi: Line } | undefined
+let series: { candles: ISeriesApi<'Candlestick'>; fast: Line; slow: Line; long: Line; rsi: Line; pattern: Line; neckline: Line } | undefined
 let colors: ChartColors
 let candles = new Map<number, Candle>()
 let shownKey = '' // market + candle size on screen: a new one resets the zoom
@@ -27,6 +29,19 @@ const points = (line: LinePoint[]) => line as unknown as (LineData<Time> | White
 
 function redraw() {
   trades?.update({ data: showTrades.value ? props.data : null, candles, colors })
+}
+
+function drawPatterns() {
+  if (!series) return
+  const { shape, formation } = patterns.value ?? {}
+  const path = formation?.points ?? []
+  series.pattern.setData(points(path))
+  series.neckline.setData(points(formation
+    ? [path[0]!, path[path.length - 1]!].map(({ time }) => ({ time, value: formation.level }))
+    : []))
+  series.candles.setMarkers(shape ? [{
+    time: shape.time as Time, position: 'aboveBar', shape: 'circle', color: colors.warm, text: shape.name,
+  }] : [])
 }
 
 function applyColors() {
@@ -45,6 +60,9 @@ function applyColors() {
   series.fast.applyOptions({ color: colors.warm })
   series.slow.applyOptions({ color: colors.accent })
   series.long.applyOptions({ color: colors.fg })
+  series.pattern.applyOptions({ color: colors.accent })
+  series.neckline.applyOptions({ color: colors.warm })
+  drawPatterns()
   series.rsi.applyOptions({ color: colors.accent })
   redraw()
 }
@@ -57,6 +75,7 @@ function showData() {
   series.fast.setData(points(chart?.ema_fast ?? []))
   series.slow.setData(points(chart?.ema_slow ?? []))
   series.long.setData(points(chart?.ema_long ?? []))
+  drawPatterns()
   series.rsi.setData(points(chart?.rsi ?? []))
   syncing = false
   candles = new Map(chart?.candles.map((c) => [c.time, c]))
@@ -106,6 +125,8 @@ onMounted(async () => {
   })
   series = {
     candles: priceChart.addCandlestickSeries({ borderVisible: false }),
+    pattern: priceChart.addLineSeries({ ...line, lineWidth: 2 }),
+    neckline: priceChart.addLineSeries({ ...line, lineStyle: LineStyle.Dashed }),
     fast: priceChart.addLineSeries(line),
     slow: priceChart.addLineSeries(line),
     long: priceChart.addLineSeries(line),
@@ -147,6 +168,7 @@ onBeforeUnmount(() => {
 watch(() => props.data, showData)
 watch(() => props.bar, showBar)
 watch(showTrades, redraw)
+watch(showPatterns, drawPatterns)
 watch(theme, () => nextTick(applyColors))
 </script>
 
@@ -157,6 +179,7 @@ watch(theme, () => nextTick(applyColors))
       <span class="key key--slow">{{ text.ema(21) }}</span>
       <span class="key key--long">{{ text.ema(200) }}</span>
       <label class="toggle"><input v-model="showTrades" type="checkbox" /> {{ text.showTrades }}</label>
+      <label v-if="data?.chart.patterns" class="toggle"><input v-model="showPatterns" type="checkbox" /> Patterns</label>
     </figcaption>
     <div class="price">
       <div ref="priceBox" class="fill" />
@@ -172,6 +195,12 @@ watch(theme, () => nextTick(applyColors))
     <div class="rsi">
       <div ref="rsiBox" class="fill" />
       <ChartSkeleton v-if="!data && loading" kind="line" />
+    </div>
+    <div v-if="patterns" class="patterns">
+      <p v-if="patterns.formation"><strong>{{ patterns.formation.name }}</strong> · {{ patterns.formation.detail }}</p>
+      <p v-if="patterns.shape"><strong>{{ patterns.shape.name }}</strong> · {{ patterns.shape.detail }}</p>
+      <p v-if="!patterns.formation && !patterns.shape">No recent formation or last-candle pattern detected.</p>
+      <small>Closed candles only · Patterns do not trigger trades.</small>
     </div>
   </figure>
 </template>
@@ -215,6 +244,18 @@ watch(theme, () => nextTick(applyColors))
   gap: 6px;
   margin-left: auto;
 }
+
+.toggle + .toggle { margin-left: 0; }
+
+.patterns {
+  padding: 8px 16px;
+  border-top: 1px solid var(--line);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.patterns strong { color: var(--accent); }
+.patterns small { color: var(--muted); }
 
 .toggle input {
   accent-color: var(--accent);

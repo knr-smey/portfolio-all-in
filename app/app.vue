@@ -37,7 +37,6 @@ useSeoMeta({
   <NuxtRouteAnnouncer />
   <!-- Thin bar on top while a page is loading; only appears if it takes longer than 200ms -->
   <NuxtLoadingIndicator color="var(--accent)" :height="2" :throttle="200" />
-  <NewYearCurtain v-if="!route.path.startsWith('/admin')" />
   <NuxtLayout :key="route.path.startsWith('/admin') ? 'admin' : String(ready)">
     <NuxtPage />
   </NuxtLayout>

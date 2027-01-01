@@ -191,6 +191,7 @@ def test_worker_warms_cache_and_web_serves_without_yahoo(database, monkeypatch):
     assert len(calls) == calls_after_warm
     assert data_payload["symbol"] == "GC=F"
     assert len(data_payload["chart"]["candles"]) == 320
+    assert set(data_payload["chart"]["patterns"]) == {"formation", "shape"}
     assert analysis_payload["symbol"] == "GC=F"
     assert len(analysis_payload["timeframes"]) == 4
     assert "close" in live_payload
