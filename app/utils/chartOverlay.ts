@@ -1,8 +1,9 @@
 // Draws the strategy's trades on the price chart: entry and exit
 // tags for finished trades, and profit / loss zones for the open one.
 import type { ISeriesPrimitive, ISeriesPrimitivePaneView, SeriesAttachedParameter, Time } from 'lightweight-charts'
+import { chartTargets } from './chartTargets'
 import { drawMarket } from './marketDrawing'
-import type { Candle, ChartData, ChartStructure, MarketStructure, Position } from '~/types/chart'
+import type { Candle, ChartData, ChartStructure, MarketStructure, StructureSignal, Position } from '~/types/chart'
 
 export interface ChartColors {
   bg: string
@@ -41,6 +42,7 @@ interface Box { x: number; y: number; w: number; h: number }
 
 /** What to draw. Changed by PriceChart, which then calls `update()`. */
 export interface TradesView {
+  projection?: StructureSignal | null
   market?: MarketStructure | null
   profile?: Candle[]
   structure?: ChartStructure | null
@@ -57,6 +59,9 @@ export class TradesPrimitive implements ISeriesPrimitive<Time> {
     zOrder: () => 'bottom',
     renderer: () => ({
       draw: (target) => target.useMediaCoordinateSpace(({ context, mediaSize }) => {
+        if (this.attachedTo && this.view?.projection) {
+          drawProjection(context, mediaSize.width, mediaSize.height, this.attachedTo, this.view, false)
+        }
         if (this.attachedTo && this.view && (this.view.market || this.view.profile)) {
           drawMarket(context, mediaSize.width, mediaSize.height, this.attachedTo, this.view.colors, this.view.market, this.view.profile)
         }
@@ -68,6 +73,9 @@ export class TradesPrimitive implements ISeriesPrimitive<Time> {
     renderer: () => ({
       draw: (target) => target.useMediaCoordinateSpace(({ context, mediaSize }) => {
         if (this.attachedTo && this.view?.data) drawTrades(context, mediaSize.width, this.attachedTo, this.view)
+        if (this.attachedTo && this.view?.projection) {
+          drawProjection(context, mediaSize.width, mediaSize.height, this.attachedTo, this.view, true)
+        }
       }),
     }),
   }]
@@ -80,6 +88,15 @@ export class TradesPrimitive implements ISeriesPrimitive<Time> {
 
   detached() {
     this.attachedTo = undefined
+  }
+
+  // Keep the complete active plan on the scale while its time range is visible.
+  autoscaleInfo(_from: number, to: number) {
+    const p = this.view?.projection
+    if (!p) return null
+    const last = this.attachedTo?.series.dataByIndex(Math.floor(to), -1)
+    if (!last || Number(last.time) < p.time) return null
+    return { priceRange: { minValue: Math.min(p.stop, p.target), maxValue: Math.max(p.stop, p.target) } }
   }
 
   paneViews() {
@@ -136,15 +153,7 @@ function drawTrades(
   const open = data.chart.positions.find((p) => p.t2 == null)
   if (open) {
     const x1 = x(open.t1)
-    const [entry, tp, sl] = [y(open.entry), y(open.tp), y(open.sl)]
-    if (x1 != null && x1 < plotW && entry != null && tp != null && sl != null) {
-      const zones: [number, string][] = [[tp, colors.up], [sl, colors.down]]
-      for (const [level, color] of zones) {
-        ctx.fillStyle = withAlpha(color, 0.1)
-        ctx.fillRect(x1, Math.min(entry, level), plotW - x1, Math.abs(level - entry))
-      }
-      tagEntry(open, x1)
-    }
+    if (x1 != null && x1 < plotW) tagEntry(open, x1)
   }
 
   // Finished trades, newest first; hidden when zoomed far out
@@ -211,6 +220,66 @@ function drawStructure(
   }
   if (layers.patterns && structure.outline) {
     for (const path of structure.outline.lines) line(path, colors.warm)
+  }
+  ctx.restore()
+}
+
+// Shade behind the candles, then draw compact labels above them. The connecting
+// lines preserve the exact price even when two labels need extra vertical space.
+function drawProjection(
+  ctx: CanvasRenderingContext2D, width: number, height: number,
+  { chart, series }: SeriesAttachedParameter<Time, 'Candlestick'>,
+  { projection: plan, colors, profile }: TradesView, labels: boolean,
+) {
+  if (!plan || height < 100) return
+  const x = chart.timeScale().timeToCoordinate(plan.time as Time)
+  if (x == null || x >= width) return
+  const start = Math.max(0, x)
+  const end = Math.min(width, Math.max(start + 52, width * (profile ? .83 : 1)))
+  const levels = [
+    { name: 'SL', price: plan.stop, color: colors.down },
+    { name: 'Entry', price: plan.entry, color: colors.fg },
+    ...chartTargets(plan.entry, plan.target).map(t => ({ ...t, color: colors.up })),
+    { name: 'Final TP', price: plan.target, color: colors.up },
+  ].map(t => ({ ...t, y: Number(series.priceToCoordinate(t.price)) }))
+  ctx.save()
+  if (!labels) {
+    const entry = levels[1]!.y
+    for (const level of [levels[0]!, levels.at(-1)!]) {
+      ctx.fillStyle = withAlpha(level.color, .16)
+      ctx.fillRect(start, entry, end - start, level.y - entry)
+    }
+    for (const level of levels) {
+      ctx.fillStyle = withAlpha(level.color, .14)
+      ctx.fillRect(start, level.y - 4, end - start, 8)
+      ctx.fillStyle = withAlpha(level.color, .85)
+      ctx.fillRect(start, level.y, end - start, 1)
+    }
+  } else {
+    ctx.font = '600 11px Manrope, system-ui, sans-serif'
+    ctx.textBaseline = 'middle'
+    const visible = levels.filter(t => t.y >= 0 && t.y <= height).sort((a, b) => a.y - b.y)
+    let previous = -10
+    visible.forEach((level, i) => {
+      const bottom = height - 10 - (visible.length - i - 1) * 20
+      const center = Math.min(bottom, Math.max(previous + 20, level.y))
+      previous = center
+      const full = level.name + '  ' + formatNumber(level.price)
+      const label = ctx.measureText(full).width + 20 < end - start ? full : level.name
+      const w = ctx.measureText(label).width + 12
+      const left = end - w - 3
+      ctx.strokeStyle = level.color
+      ctx.beginPath()
+      ctx.moveTo(left - 12, level.y)
+      ctx.lineTo(left, center)
+      ctx.stroke()
+      ctx.fillStyle = colors.bg
+      ctx.beginPath()
+      ctx.roundRect(left, center - 8, w, 16, 3)
+      ctx.fill()
+      ctx.fillStyle = level.color
+      ctx.fillText(label, left + 6, center)
+    })
   }
   ctx.restore()
 }

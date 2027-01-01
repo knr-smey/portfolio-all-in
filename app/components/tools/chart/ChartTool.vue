@@ -66,10 +66,10 @@ function openTimeframe(value: string) {
     <div class="main">
       <header class="top">
         <ChartQuote :data="data" :price="price" :status="status" :loading="waiting" />
+        <ChartToolbar v-model:symbol="symbol" v-model:timeframe="timeframe" />
         <button type="button" class="language" :lang="language === 'en' ? 'km' : 'en'" @click="toggleLanguage">
           {{ language === 'en' ? 'ភាសាខ្មែរ' : 'English' }}
         </button>
-        <ChartToolbar v-model:symbol="symbol" v-model:timeframe="timeframe" />
       </header>
 
       <div v-if="failed" class="notice" role="alert">
@@ -81,7 +81,7 @@ function openTimeframe(value: string) {
         <h1 :class="view === 'chart' ? 'visually-hidden' : 'view__title'">{{ text.views[view] }}</h1>
 
         <template v-if="view === 'chart'">
-          <PriceChart v-model:structure="showStructure" :structure-touch="structureTouch?.reason" :data="data" :bar="bar" :loading="loading || waiting" :label="text.chartLabel(market.label)" />
+          <PriceChart :ema-touch="touch?.reason" v-model:structure="showStructure" :structure-touch="structureTouch?.reason" :data="data" :bar="bar" :loading="loading || waiting" :label="text.chartLabel(market.label)" />
           <aside class="side" :aria-label="text.sideLabel">
             <ChartSignal v-if="data" :touch="touch?.reason" :data="data" :price="price" :units-per-lot="market.unitsPerLot"
               :gap-plan="structureTouch ? null : structure?.plan">
@@ -120,6 +120,7 @@ function openTimeframe(value: string) {
 }
 
 .language {
+  margin-left: auto;
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
   padding: 6px 14px;

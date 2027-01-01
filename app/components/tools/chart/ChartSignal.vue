@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { chartTargets } from '~/utils/chartTargets'
 // What the strategy says now, the lot size calculator, and the latest signals.
 import type { ChartData, StructureSignal } from '~/types/chart'
 import type { Fact } from './ChartFacts.vue'
@@ -33,7 +34,10 @@ const facts = computed<Fact[]>(() => {
     return [
       { label: text.value.entry, value: formatNumber(signal.entry) },
       { label: text.value.stopLoss, value: formatNumber(signal.sl), color: 'is-down' },
-      { label: text.value.takeProfit, value: formatNumber(signal.tp), color: 'is-up' },
+      ...(!props.touch && signal.tp != null ? chartTargets(signal.entry, signal.tp).map(t => ({
+        label: t.name + tr(' · guide', ' · កម្រិតយោង'), value: formatNumber(t.price), color: 'is-up',
+      })) : []),
+      { label: tr('Final TP', 'TP ចុងក្រោយ'), value: formatNumber(signal.tp), color: 'is-up' },
       { label: text.value.nowVsEntry, value: formatSigned(gain), color: gainClass(gain) },
       ...market,
     ]

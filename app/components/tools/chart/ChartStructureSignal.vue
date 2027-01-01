@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { chartTargets } from '~/utils/chartTargets'
 import type { MarketStructure } from '~/types/chart'
 
 const props = defineProps<{ market: MarketStructure; touch?: 'SL' | 'TP'; closed: string }>()
@@ -22,7 +23,10 @@ const { text, tr } = useChartLanguage()
       <ChartFacts :facts="[
         { label: text.signal.entry, value: formatNumber(plan.entry) },
         { label: text.signal.stopLoss, value: formatNumber(plan.stop), color: 'is-down' },
-        { label: text.signal.takeProfit + ' · 2R', value: formatNumber(plan.target), color: 'is-up' },
+        ...chartTargets(plan.entry, plan.target).map(t => ({
+          label: t.name + tr(' · guide', ' · កម្រិតយោង'), value: formatNumber(t.price), color: 'is-up',
+        })),
+        { label: tr('Final TP', 'TP ចុងក្រោយ') + ' · 2R', value: formatNumber(plan.target), color: 'is-up' },
       ]" />
     </template>
     <div v-else-if="gap">

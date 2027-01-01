@@ -4,7 +4,7 @@ import type { IChartApi, ISeriesApi, SeriesMarker, LineData, Time, WhitespaceDat
 import type { Candle, ChartData, LinePoint } from '~/types/chart'
 const { text, tr } = useChartLanguage()
 
-const props = defineProps<{ structureTouch?: 'SL' | 'TP'; data: ChartData | null; bar: Candle | null; loading: boolean; label: string }>()
+const props = defineProps<{ emaTouch?: 'SL' | 'TP'; structureTouch?: 'SL' | 'TP'; data: ChartData | null; bar: Candle | null; loading: boolean; label: string }>()
 
 const { theme } = useTheme()
 const priceBox = ref<HTMLElement>()
@@ -35,9 +35,16 @@ let syncing = false // true while one chart is moving the other
 const points = (line: LinePoint[]) => line as unknown as (LineData<Time> | WhitespaceData<Time>)[]
 
 function redraw() {
+  const data = !market.value && showTrades.value ? props.data : null
+  const open = data?.chart.positions.at(-1)
+  const projection = market.value
+    ? (props.structureTouch ? null : plan.value)
+    : open && open.t2 === null && !props.emaTouch
+      ? { time: open.t1, entry: open.entry, stop: open.sl, target: open.tp, side: open.side }
+      : null
   trades?.update({
-    data: !market.value && showTrades.value ? props.data : null, candles, colors, layers,
-    structure: structure.value, market: market.value && props.structureTouch ? { ...market.value, plan: null } : market.value,
+    data, projection, candles, colors, layers,
+    structure: structure.value, market: market.value,
     profile: showProfile.value && hasVolume.value ? props.data?.chart.candles : undefined,
   })
 }
@@ -119,7 +126,7 @@ function showData() {
   if (chart && key !== shownKey) {
     const count = chart.candles.length
     const visible = window.innerWidth < 720 ? 60 : 140
-    const space = (market.value ? .18 : .04) + (showProfile.value && hasVolume.value ? .17 : 0)
+    const space = (market.value || props.data?.signal?.active ? .22 : .04) + (showProfile.value && hasVolume.value ? .17 : 0)
     const range = { from: count - visible, to: count + Math.round(visible * space / (1 - space)) }
     syncing = true
     priceChart.timeScale().setVisibleLogicalRange(range)
@@ -204,14 +211,14 @@ onBeforeUnmount(() => {
 watch(() => props.data, showData)
 watch(() => props.bar, showBar)
 watch(showTrades, redraw)
-watch(() => props.structureTouch, redraw)
+watch([() => props.structureTouch, () => props.emaTouch], redraw)
 watch(showProfile, (enabled) => {
   const scale = priceChart?.timeScale()
   const range = scale?.getVisibleLogicalRange()
   if (range && scale && props.data) {
     const count = props.data.chart.candles.length
     if (range.to >= count - 1) {
-      const fraction = (market.value ? .18 : .04) + (enabled ? .17 : 0)
+      const fraction = (market.value || props.data?.signal?.active ? .22 : .04) + (enabled ? .17 : 0)
       const end = count + (range.to - range.from) * fraction
       scale.setVisibleLogicalRange({ from: end - (range.to - range.from), to: end })
     }

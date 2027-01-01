@@ -49,19 +49,7 @@ export function drawMarket(
     }
   }
   if (market) {
-    const { plan, gap } = market
-    if (plan) {
-      const start = x(plan.time), entry = y(plan.entry), stop = y(plan.stop), target = y(plan.target)
-      if (start != null && entry != null && stop != null && target != null && start < width) {
-        const end = Math.min(width, Math.max(edge, start + 40))
-        block(start, end, entry, target, colors.up, .16)
-        block(start, end, entry, stop, colors.down, .22)
-        for (const [name, pos, color] of [['Entry', entry, colors.fg], ['Stop', stop, colors.down], ['Target', target, colors.up]] as const) {
-          block(start, end, pos, pos + 1, color, .9)
-          label(name, end - 26, pos, color)
-        }
-      }
-    }
+    const { gap } = market
     for (const zone of [...market.zones, ...(gap ? [gap] : [])]) {
       const start = x(zone.time), top = y(zone.high), bottom = y(zone.low)
       if (start == null || top == null || bottom == null || start >= width) continue
