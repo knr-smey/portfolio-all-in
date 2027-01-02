@@ -1,6 +1,6 @@
 // Menu and text for the dashboard (/admin).
 
-export const adminSections = ['overview', 'profile', 'experience', 'education', 'skills', 'technology', 'projects', 'posts', 'tools', 'bots', 'site', 'pages', 'media'] as const
+export const adminSections = ['overview', 'profile', 'experience', 'education', 'skills', 'technology', 'projects', 'posts', 'tools', 'bots', 'paper', 'site', 'pages', 'media'] as const
 export type AdminSection = (typeof adminSections)[number]
 
 export const adminText = {
@@ -14,6 +14,7 @@ export const adminText = {
     projects: { title: 'Projects', intro: 'Edit case studies, covers and screenshots.' },
     posts: { title: 'Share posts', intro: 'Publish roadmaps, tips and news. Newest dates appear first.' },
     tools: { title: 'Tools', intro: 'Edit registered tools and their interface text.' },
+    paper: { title: 'Paper trading', intro: 'BTC · ICT + SMC simulations in USD. No exchange orders.' },
     bots: { title: 'Signal bots', intro: 'Telegram bots that send the chart’s BUY and SELL signals, one for Bitcoin and one for gold.' },
     site: { title: 'Site settings', intro: 'Manage branding, navigation and default sharing images.' },
     pages: { title: 'Page text', intro: 'Edit headings, buttons and other text by page.' },

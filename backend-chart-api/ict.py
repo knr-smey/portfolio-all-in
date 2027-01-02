@@ -97,6 +97,11 @@ def setups(frame, minutes, cost, filters=None):
                 stop = round(float(edge - side * volatility[i] * .25), 2)
                 distance = abs(entry - stop)
                 target = round(entry + side * 2 * distance, 2)
+                # Use the last ten completed bars for protection and the prior
+                # 50-bar range extreme for the optional structure target.
+                pivot = min(low[i-9:i+1]) if side > 0 else max(high[i-9:i+1])
+                swing_stop = round(float(pivot - side * volatility[i] * .25), 2)
+                swing_target = float(max(high[i-49:i+1]) if side > 0 else min(low[i-49:i+1]))
                 if min(distance, stop, target) <= 0:
                     continue
                 rr = (abs(target - entry) - cost) / (distance + cost)
@@ -107,6 +112,7 @@ def setups(frame, minutes, cost, filters=None):
                 score = 100 * sum(WEIGHTS[k] for k in passed) // maximum
                 yield i, dict(time=int(df.index[i].timestamp()), side="BUY" if side > 0 else "SELL",
                               entry=entry, stop=stop, target=target, score=score, passed=passed,
+                              swing_stop=swing_stop, swing_target=swing_target,
                               structure=kind, rr=round(rr, 3), eligible=bool(checks["reward"]))
                 continue
         if i - start <= 3 and gap is None and side * (close[i-1] - op[i-1]) > 0:

@@ -1,5 +1,4 @@
 """Closed-candle ICT paper and Telegram execution. No exchange orders."""
-from decimal import Decimal
 
 from psycopg.types.json import Jsonb
 
@@ -7,9 +6,10 @@ import bot_store
 import config
 import messages
 from db import connect
-from ict import outcome, setups
+from ict import setups
+from ict_management import advance, prepare, WINDOW
 from learn.telegram import Refused
-from strategy import btc_size
+from strategy import btc_entry_available, btc_size
 
 # Reuse one evaluation per closed candle and settings across minute polls.
 _last = None
@@ -17,6 +17,7 @@ _last = None
 
 def candidate(frame, minutes, cost, filters):
     global _last
+    frame = frame.tail(WINDOW)
     key = (frame.index[-1], minutes, cost, tuple(filters))
     if _last is None or _last[0] != key:
         plan = next((plan for i, plan in setups(frame, minutes, cost, filters) if i == len(frame)-1), None)
@@ -26,14 +27,17 @@ def candidate(frame, minutes, cost, filters):
 
 def snapshot(bot, mode, time, label):
     with connect() as conn:
+        since = conn.execute("SELECT paper_reset_at FROM public.signal_bots WHERE market=%s", (bot.market,)).fetchone()[0] if mode == "paper" else None
         count, pnl = conn.execute(
             """SELECT count(*), coalesce(sum(pnl),0) FROM ict_signals
-               WHERE market=%s AND mode=%s AND timeframe=%s AND pnl IS NOT NULL""",
-            (bot.market, mode, bot.timeframe)).fetchone()
+               WHERE market=%s AND mode=%s AND timeframe=%s AND pnl IS NOT NULL
+               AND sent_at >= coalesce(%s::timestamptz, '-infinity')""",
+            (bot.market, mode, bot.timeframe, since)).fetchone()
         last = conn.execute(
             """SELECT result, pnl FROM ict_signals WHERE market=%s AND mode=%s AND timeframe=%s
-               AND result IS NOT NULL ORDER BY entry_time DESC LIMIT 1""",
-            (bot.market, mode, bot.timeframe)).fetchone()
+               AND result IS NOT NULL
+               AND sent_at >= coalesce(%s::timestamptz, '-infinity') ORDER BY entry_time DESC LIMIT 1""",
+            (bot.market, mode, bot.timeframe, since)).fetchone()
         summary = f"All settings · {count} closed · {messages.dollars(pnl, signed=True)}"
         if last:
             summary += f" · Last {last[0]}"
@@ -56,32 +60,34 @@ def settle(bot, mode, get_frame, send, now):
     df = get_frame(tf)
     df = df.loc[df.closed]
     step = int(tf[:-1]) * 60
-    times = [int(t.timestamp()) for t in df.index]
-    bars = zip(times, df.Open, df.High, df.Low)
-    exit_info = None
-    previous = timestamp
-    for t, o, h, l in bars:
-        if t <= timestamp:
+    previous = plan.get("processed", timestamp)
+    key = (bot.market, mode, tf, timestamp)
+    original = Jsonb(plan.copy())
+    info = None
+    for dt, o, h, l, close in zip(df.index, df.Open, df.High, df.Low, df.Close):
+        t = int(dt.timestamp())
+        if t <= previous:
             continue
         if t != previous + step:
-            exit_info = (t, "EXPIRED", None)
+            info = (t, "EXPIRED", None, None)
             break
         previous = t
-        exit_info = outcome(plan, [(t, o, h, l)])
-        if exit_info:
+        info = advance(plan, [(t, o, h, l, close)])
+        if info:
             break
-    if not exit_info:
+    if not info:
+        if mode == "paper" and plan != original.obj:
+            with connect() as conn:
+                conn.execute("""UPDATE ict_signals SET plan=%s WHERE market=%s AND mode=%s
+                                AND timeframe=%s AND entry_time=%s AND result IS NULL AND plan=%s""",
+                             (Jsonb(plan), *key, original))
         return f"OPEN · {tf} · {describe(plan)}"
-    t, reason, fill = exit_info
-    pnl = None
-    if fill is not None:
-        move = (Decimal(str(fill)) - Decimal(str(plan["entry"]))) * (1 if plan["side"] == "BUY" else -1)
-        pnl = (move - Decimal(str(plan["cost"]))) * Decimal(plan["quantity"])
-    key = (bot.market, mode, tf, timestamp)
+    t, reason, fill, pnl = info
+    plan.update(exit_time=t+step, fill=fill)
     with connect() as conn:
-        if not conn.execute("""UPDATE ict_signals SET result=%s,pnl=%s WHERE market=%s AND mode=%s
-                               AND timeframe=%s AND entry_time=%s AND result IS NULL""",
-                            (reason, pnl, *key)).rowcount:
+        if not conn.execute("""UPDATE ict_signals SET result=%s,pnl=%s,plan=%s WHERE market=%s AND mode=%s
+                               AND timeframe=%s AND entry_time=%s AND result IS NULL AND plan=%s""",
+                            (reason, pnl, Jsonb(plan), *key, original)).rowcount:
             return "WAIT"
     if send and bot.send_exits and 0 <= now.timestamp() - t - step < 172800:
         text = f"ICT · BTC {tf} · {plan['side']} · {reason}"
@@ -92,8 +98,8 @@ def settle(bot, mode, get_frame, send, now):
             send(text)
         except Refused:
             with connect() as conn:
-                conn.execute("""UPDATE ict_signals SET result=NULL,pnl=NULL WHERE market=%s AND mode=%s
-                                AND timeframe=%s AND entry_time=%s""", key)
+                conn.execute("""UPDATE ict_signals SET result=NULL,pnl=NULL,plan=%s WHERE market=%s AND mode=%s
+                                AND timeframe=%s AND entry_time=%s""", (original, *key))
             raise
     return None
 
@@ -112,8 +118,8 @@ def check(bot, get_frame, send, clock, fresh):
     if bot.strategy != "ict" or settings.get("mode") != mode or bot.timeframe not in ("5m", "15m"):
         return
     tf = bot.timeframe
-    df = get_frame(tf)
-    df = df.loc[df.closed]
+    frame = get_frame(tf)
+    df = frame.loc[frame.closed]
     if df.empty:
         return
     last = df.index[-1]
@@ -135,6 +141,12 @@ def check(bot, get_frame, send, clock, fresh):
         return status("WAIT · no confirmed retest")
     if not plan["eligible"] or plan["score"] < settings["score"]:
         return status(f"WAIT · {plan['score']}/100 · net {plan['rr']}R")
+    management = settings.get("exit", "fixed") if mode == "paper" else "fixed"
+    plan = prepare(plan, management, cost)
+    if not plan:
+        return status("WAIT · structure target below 1.25R after costs")
+    if not btc_entry_available(frame, last, plan["stop"], plan["target"]):
+        return status("WAIT · missing live candle or SL/TP already touched")
     quantity, risk = btc_size(bot.risk_usd, plan["entry"], plan["stop"], cost, bot.btc_profile)
     if not quantity:
         return status("WAIT · below minimum size for this account")
@@ -142,7 +154,8 @@ def check(bot, get_frame, send, clock, fresh):
         return status("WAIT · daily limit")
     if not fresh(tf, last, clock()):
         return status("WAIT · delayed candles")
-    plan = dict(plan, quantity=str(quantity), cost=cost)
+    plan = dict(plan, quantity=str(quantity), risk=str(risk), balance=str(bot.account_balance),
+                step={"standard": "0.01", "cent": "0.0001"}.get(bot.btc_profile, "0.000001"))
     key = (bot.market, mode, tf, timestamp)
     with connect() as conn:
         inserted = conn.execute("""INSERT INTO ict_signals(market,mode,timeframe,entry_time,plan)

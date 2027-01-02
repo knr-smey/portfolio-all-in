@@ -32,7 +32,7 @@ import messages
 from config import CHECK_INTERVAL_SECONDS, DEFAULT_SETTINGS, TIMEFRAMES
 from backtest import run_backtest
 from learn.telegram import Refused, Telegram, Unknown
-from strategy import btc_size, generate_signals, last_closed_candle, market_status, position_size
+from strategy import btc_entry_available, btc_size, generate_signals, last_closed_candle, market_status, position_size
 
 logging.basicConfig(
     level=logging.INFO,
@@ -131,12 +131,14 @@ def send_results(bot: Bot, telegram: Telegram, evaluated: dict, now: pd.Timestam
     return sent
 
 
-def send_entry(bot: Bot, telegram: Telegram, result, candle, now: pd.Timestamp) -> bool:
+def send_entry(bot: Bot, telegram: Telegram, result, candle, now: pd.Timestamp, frame) -> bool:
     """A new signal on the last closed candle, unless today's limit is reached."""
     trade = result.open_trade
     if not trade or trade["time"] != candle.name:
         return False
     if not is_fresh(bot.timeframe, candle.name, now, bot.market):
+        return False
+    if bot.market == "BTCUSD" and not btc_entry_available(frame, candle.name, trade["sl"], trade["tp"]):
         return False
     if bot_store.sent_today(bot.market) >= bot.daily_limit:
         log.info("%s: new signal not sent, today's limit of %s is reached", bot.market, bot.daily_limit)
@@ -220,11 +222,14 @@ def check_bot(bot: Bot, now: pd.Timestamp | None = None) -> None:
     if bot.market == "BTCUSD" and not is_fresh(bot.timeframe, candle.name, clock(), bot.market):
         return
     if bot.strategy in ("ema", "both"):
-        had_entry = send_entry(bot, telegram, result, candle, clock())
+        had_entry = send_entry(bot, telegram, result, candle, clock(), frame)
         if bot.send_status:
             send_status(bot, telegram, settings, result, candle, quiet=had_result or had_entry)
     if bot.strategy in ("fvg", "both"):
         _, state = scans.get(bot.timeframe) or fvg_alerts.scan(frame)
+        plan = state and state["plan"]
+        if bot.market == "BTCUSD" and plan and not btc_entry_available(frame, candle.name, plan["stop"], plan["target"]):
+            return
         fvg_alerts.notify(bot, state, send, is_fresh(bot.timeframe, candle.name, clock(), bot.market))
 
 

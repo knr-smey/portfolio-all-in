@@ -37,6 +37,14 @@ def position_size(account: float, risk_pct: float, sl_distance: float,
     return math.floor(lots * scale) / scale
 
 
+def btc_entry_available(frame, signal_time, stop, target):
+    """Check only the forming candle after the signal close, never its earlier wicks."""
+    if frame.empty or frame.index[-1] <= signal_time or frame["closed"].iloc[-1]:
+        return False
+    low, high = frame["Low"].iloc[-1], frame["High"].iloc[-1]
+    return min(stop, target) < low <= high < max(stop, target)
+
+
 def btc_size(budget, entry, stop, cost, profile="generic"):
     """Return BTC and the estimated loss at the stop including both sides' costs."""
     distance = abs(Decimal(str(entry)) - Decimal(str(stop))) + Decimal(str(cost))

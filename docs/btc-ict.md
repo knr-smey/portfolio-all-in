@@ -19,9 +19,9 @@ These are implementation choices for this experiment. The score measures rule ag
 
 ## One-year replay
 
-The [Binance BTCUSDT spot archive](https://data.binance.vision/?prefix=data/spot/monthly/klines/BTCUSDT/5m/) provided 105,120 consecutive five-minute candles from June 2025 through May 2026 plus seven warm-up days. The final three months were reserved for a separate evaluation. Rules and thresholds stayed the same. Both periods started flat. All checks were enabled. Each strategy ran independently with no daily cap. Net outcomes use a fixed risk unit per trade. For example, at a constant $1 risk, the net R column has the same numerical value in dollars before quantity rounding.
+The [Binance BTCUSDT spot archive](https://data.binance.vision/?prefix=data/spot/monthly/klines/BTCUSDT/5m/) provided 105,120 consecutive five-minute candles from June 2025 through May 2026 plus warm-up history. The final three months were reserved for a separate evaluation. Rules and thresholds stayed the same. Both periods started flat. All checks were enabled. Each strategy ran independently with no daily cap. Net outcomes use a fixed risk unit per trade. For example, at a constant $1 risk, the net R column has the same numerical value in dollars before quantity rounding.
 
-The replay assumes $20 per BTC for spread and fees plus $5 for slippage per round trip for **all** strategies. Live ICT uses BTC_ROUND_TRIP_COST_USD and BTC_ICT_SLIPPAGE_USD. Live EMA and FVG use only the first setting. The FVG comparison models an invalidation as an exit at the candle close. Live invalidation alerts do not assume a fill. The simulation uses spot candles for both directions and omits funding, borrow costs, latency and venue minimums. Offline indicators have longer history than the live rolling window.
+The replay assumes $20 per BTC for spread and fees plus $5 for slippage per round trip for **all** strategies. Live ICT uses BTC_ROUND_TRIP_COST_USD and BTC_ICT_SLIPPAGE_USD. Live EMA and FVG use only the first setting. The FVG comparison models an invalidation as an exit at the candle close. Live invalidation alerts do not assume a fill. The simulation uses spot candles for both directions and omits funding, borrow costs, latency and venue minimums. ICT setups are recalculated on the same 1,999 closed candles the live worker uses. EMA and FVG use the full history.
 
 **Interpretation.** All three 5m thresholds lost money in the final period. The positive 15m results at 70 and 80 came from only eight and five trades. At 80, the 15m model produced just 13 trades over the year. The evidence is too sparse to establish a reliable advantage. A dash indicates an undefined metric. Profit factor is gross wins divided by absolute gross losses after modeled costs.
 
@@ -65,13 +65,13 @@ BTC_ROUND_TRIP_COST_USD=20 python ict_backtest.py /path/to/csv-folder --slippage
 
 ## Three-year entry and cost review
 
-The [48 scenario results](btc-ict-sensitivity.csv) cover 1 December 2023 through 30 November 2026. The first two years and final year start flat independently. These windows overlap earlier experiments, so the final year is a retrospective check. The comparison uses the same Binance spot history, seven warm-up days, 315,648 five-minute bars in the study and 15m aggregation. The archive reader accepts millisecond timestamps before 2025 and microseconds thereafter.
+The [48 scenario results](btc-ict-sensitivity.csv) cover 1 December 2023 through 30 November 2026. The first two years and final year start flat independently. These windows overlap earlier experiments, so the final year is a retrospective check. The comparison uses the same Binance spot history, 21 warm-up days, 315,648 five-minute bars in the study and 15m aggregation. The archive reader accepts millisecond timestamps before 2025 and microseconds thereafter.
 
 | Timeframe and score | Dec 2023 – Nov 2025 closed | Net R | Dec 2025 – Nov 2026 closed | Net R | Final year max drawdown R |
 |---|---:|---:|---:|---:|---:|
-| 5m 80 | 26 | +3.162 | 11 | −8.588 | 8.588 |
-| 5m 70 | 76 | −7.665 | 30 | −17.244 | 18.816 |
-| 5m 65 | 131 | −9.264 | 53 | −19.443 | 23.055 |
+| 5m 80 | 25 | +4.162 | 11 | −8.588 | 8.588 |
+| 5m 70 | 75 | −6.665 | 31 | −18.244 | 19.816 |
+| 5m 65 | 131 | −9.264 | 54 | −20.443 | 23.055 |
 | 5m 70 + mandatory ADX and volume | 21 | −5.590 | 18 | −7.795 | 10.149 |
 | 15m 80 | 15 | +1.711 | 9 | +6.263 | 1.000 |
 | 15m 70 | 30 | +0.313 | 22 | +6.750 | 6.398 |
@@ -90,6 +90,48 @@ BTC_ROUND_TRIP_COST_USD=20 python ict_backtest.py /path/to/csv-folder --start 20
 
 In Admin → Signal bots → Bitcoin select the account and enter a representative simultaneous Ask minus Bid in USD per BTC. Blank uses the server cost estimate. The spread is manual and changes over time. The selected profile applies to new BTC signals only. The chart calculator has its own independent controls. The public backtest uses the server estimate. No MetaTrader connection is made.
 
-[Exness contract specifications](https://get.exness.help/hc/en-us/articles/17854191888540-Cryptocurrencies) list 1 BTC per Standard lot and 0.01 BTC per MT5 Standard Cent lot. The profiles model zero separate commission and round down to 0.01 lots with a 200-lot cap. An entry smaller than 0.01 lot is skipped. Enter USD, including for a cent account with a USC balance divided by 100. Verify the account's volume step in MetaTrader. Margin availability is not simulated. The replay uses normalized risk units without lot size limits or actual broker fills.
+[Exness contract specifications](https://get.exness.help/hc/en-us/articles/17854191888540-Cryptocurrencies) list 1 BTC per Standard lot and 0.01 BTC per MT5 Standard Cent lot. The profiles model zero separate commission and round down to 0.01 lots with a 200-lot cap. An entry smaller than 0.01 lot is skipped. Enter USD, including for a cent account with a USC balance divided by 100. Verify the account's volume step in MetaTrader. Margin availability is not simulated. The entry replays above use normalized risk units without lot size limits. The exit replay below applies the size step of the selected profile. Neither uses actual broker fills.
 
 The analysis feed remains Binance BTCUSDT. Prices can differ from the broker CFD. Yahoo fallback or an outdated Binance candle snapshot pauses the BTC worker. The chart also hides active signals when the browser loses its live price feed. The browser and worker check their own connections independently.
+
+## Exit rules
+
+Choose **Paper exit rules** in the Bitcoin bot settings while it is in paper mode. The choice applies to new paper trades. Telegram signals keep the original SL and TP. Live paper trades and the replay run the same code in ict_management.py.
+
+- **Original SL / TP** keeps the levels described above.
+- **Dynamic SL / TP** places SL 0.25 ATR beyond the last ten candles and TP at the 50-candle range extreme. An entry is skipped when net reward divided by risk is below 1.25.
+- **Break even** moves SL to entry plus modeled costs after TP1. TP1 is the price where the trade has earned its initial risk after costs.
+- **Partial TP** closes about half at TP1, rounded down to the account's size step. The rest keeps the original SL and TP.
+- **Trailing stop** follows the extreme of the last three closed candles after TP1.
+- **Dynamic + partial + protected trail** combines all of them.
+
+A moved stop takes effect on the next candle. If one candle touches both SL and a target, SL counts first. A break-even exit can still lose money when price gaps through the stop.
+
+The 15m results below use $25 cost per BTC, $10 risk and the generic size step. Both periods start flat.
+
+| Score | Exit rule | Dec 2023 – Nov 2025 closed | Net R | Dec 2025 – Nov 2026 closed | Net R | Final year max drawdown R |
+|---:|---|---:|---:|---:|---:|---:|
+| 80 | Original SL / TP | 15 | +1.711 | 9 | +6.263 | 1.000 |
+| 80 | Dynamic SL / TP | 12 | −3.143 | 7 | −4.275 | 4.275 |
+| 80 | Break even | 15 | −0.123 | 9 | +6.263 | 1.000 |
+| 80 | Partial TP | 15 | +1.356 | 9 | +4.632 | 1.000 |
+| 80 | Trailing stop | 15 | +2.209 | 9 | +6.263 | 1.000 |
+| 80 | Dynamic + partial + protected trail | 12 | −3.871 | 7 | −1.286 | 2.000 |
+| 70 | Original SL / TP | 30 | +0.313 | 22 | +6.750 | 6.398 |
+| 70 | Dynamic SL / TP | 24 | −5.816 | 18 | −4.088 | 8.000 |
+| 70 | Break even | 30 | −4.942 | 22 | +7.917 | 4.398 |
+| 70 | Partial TP | 30 | +0.157 | 22 | +6.375 | 4.699 |
+| 70 | Trailing stop | 30 | −1.982 | 22 | +9.641 | 3.770 |
+| 70 | Dynamic + partial + protected trail | 24 | −6.830 | 18 | +0.819 | 2.987 |
+
+Every 5m exit rule lost money in the final year. On 15m, dynamic SL and TP lost money in both periods at both scores. Trailing at score 70 had the best final year but lost in the two years before it. At score 80, the original levels, partial TP and trailing were positive in both periods, with only 24 trades each in three years. Twelve variants were compared on each timeframe, so the best row is partly luck. No default was changed.
+
+```sh
+BTC_ROUND_TRIP_COST_USD=20 python ict_backtest.py /path/to/csv-folder --start 2023-12-01 --split 2025-12-01 --end 2026-12-01 --slippage 5 --management
+```
+
+## Paper trading dashboard
+
+**Admin → Paper trading** shows the balance, open position, trade history, win rate, realized P&L, maximum drawdown and results per exit rule. It also shows the replay above from app/data/ictReplay.json. Update that file after changing rules or costs.
+
+Position size uses the balance saved in the bot settings, so results do not compound. Open price changes are excluded. An expired trade has no P&L, including any partial profit it took. **Reset account** starts a new session at the saved balance and keeps old records in the database. It is unavailable while a trade is open, and trades only close while paper trading is on.

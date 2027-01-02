@@ -4,6 +4,15 @@
 export const BOT_TIMEFRAMES = ['1m', '2m', '3m', '5m', '15m', '30m', '1h', '4h', '1d'] as const
 export const BOT_MAX_SIGNALS = 20
 
+export const PAPER_EXITS: Record<string, string> = {
+  fixed: 'Original SL / TP',
+  structure: 'Dynamic SL / TP',
+  breakeven: 'Break even',
+  partial: 'Partial TP',
+  trailing: 'Trailing stop',
+  combined: 'Dynamic + partial + protected trail',
+}
+
 export const ICT_FILTERS = {
   trend: '15m / 1h / 4h trend · 20',
   sweep: 'Liquidity sweep · 15',
@@ -21,7 +30,7 @@ export interface SignalBotSettings {
   /** Topic of a group, empty = none */
   topicId: string
   strategy: 'ema' | 'fvg' | 'both' | 'ict'
-  ict: { mode: 'paper' | 'telegram'; score: number; filters: string[] }
+  ict: { exit: string; mode: 'paper' | 'telegram'; score: number; filters: string[] }
   timeframe: (typeof BOT_TIMEFRAMES)[number]
   language: 'km' | 'en'
   /** New signals a day; results and status messages don't count */
@@ -51,7 +60,7 @@ export const botSettings = (bot: SignalBot): SignalBotSettings => ({
   btcProfile: bot.btcProfile ?? 'generic', btcSpread: bot.btcSpread ?? null,
   enabled: bot.enabled, token: '', chatId: bot.chatId, topicId: bot.topicId, timeframe: bot.timeframe, language: bot.language,
   accountBalance: bot.accountBalance ?? 10000, riskPercent: bot.riskPercent ?? 1,
-  ict: { mode: bot.ict?.mode ?? 'paper', score: bot.ict?.score ?? 80, filters: [...(bot.ict?.filters ?? Object.keys(ICT_FILTERS))] },
+  ict: { exit: bot.ict?.exit ?? 'fixed', mode: bot.ict?.mode ?? 'paper', score: bot.ict?.score ?? 80, filters: [...(bot.ict?.filters ?? Object.keys(ICT_FILTERS))] },
   strategy: bot.strategy ?? 'ema', dailyLimit: bot.dailyLimit, sendExits: bot.sendExits, sendStatus: bot.sendStatus,
 })
 

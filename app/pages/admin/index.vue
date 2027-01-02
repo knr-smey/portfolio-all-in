@@ -71,6 +71,7 @@ async function onLogOut() {
       </header>
 
       <CatalogEditor v-if="status === 'in' || status === 'expired'" :active="active" :dirty="dirty" />
+      <PaperDashboard v-if="status === 'in' && active === 'paper'" />
       <SignalBots v-if="status === 'in' || status === 'expired'" v-show="active === 'bots'" v-model:dirty="dirty.bots" :open="active === 'bots'" />
       <p v-if="loadError && ['overview','experience','education'].includes(active)" class="error" role="alert">{{ loadError }}</p>
       <template v-if="timelines">

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Settings of one Telegram bot. Nothing changes until "Save changes".
-import { BOT_MAX_SIGNALS, BOT_TIMEFRAMES, ICT_FILTERS, botSettings, validateSignalBot, type SignalBot, type SignalBotErrors } from '~/utils/signalBot'
+import { BOT_MAX_SIGNALS, BOT_TIMEFRAMES, ICT_FILTERS, PAPER_EXITS, botSettings, validateSignalBot, type SignalBot, type SignalBotErrors } from '~/utils/signalBot'
 import { adminText } from '~/data/admin'
 
 const props = defineProps<{ bot: SignalBot }>()
@@ -147,6 +147,13 @@ const describe = (field: keyof SignalBotErrors) => `${uid}-${field}-note`
           <p class="help">Changing mode pauses tracking for the other mode.</p>
         </div>
         <div class="field">
+          <template v-if="paper">
+            <label :for="`${uid}-exit`">Paper exit rules</label>
+            <select :id="`${uid}-exit`" v-model="draft.ict.exit" class="input">
+              <option v-for="(label, key) in PAPER_EXITS" :key="key" :value="key">{{ label }}</option>
+            </select>
+            <p class="help">Applies to new simulations only. Compare results in Paper trading.</p>
+          </template>
           <label :for="`${uid}-score`">Minimum confirmation score / 100</label>
           <input :id="`${uid}-score`" v-model.number="draft.ict.score" class="input" type="number" min="1" max="100" step="1">
           <p class="help" v-if="draft.timeframe === '5m'">5m lost money in every tested entry variant in Dec 2025–Nov 2026 at $25/BTC total cost.</p>
