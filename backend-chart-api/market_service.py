@@ -16,6 +16,7 @@ from market_structure import market_structure
 from patterns import chart_structure, scan_patterns
 from assets import get_asset, lot_size
 from backtest import run_backtest
+from confirmation import btc_confirmations, confirmed_entries
 from cache import SharedCache, get_cache
 import config
 from config import DEFAULT_SETTINGS, TIMEFRAMES, Settings
@@ -265,6 +266,25 @@ def build_data_payload(prices: pd.DataFrame, settings: Settings) -> dict:
         raise ValueError("No closed candles yet - try again later.") from exc
 
     result = run_backtest(df, settings)
+    comparison = None
+    checks = None
+    if settings.symbol == "BTCUSD" and tf == "5m" and "Volume" in df:
+        confirmation = btc_confirmations(df)
+        current = confirmation.iloc[-1]
+        checks = {"m15": int(current.trend_15), "h1": int(current.trend_60),
+                  "volume": num(current.relative_volume)}
+        # Both replays start flat after the same 50-hour warm-up.
+        if len(confirmation) > 612 and pd.notna(current.relative_volume):
+            start = confirmation.index[612]
+            sample = df.loc[start:]
+            filtered = confirmed_entries(sample, confirmation)
+            comparison = {"from": text_time(start, tf), "rows": []}
+            for candidate in (sample, filtered):
+                stats = run_backtest(candidate, settings)
+                comparison["rows"].append({
+                    "trades": stats.num_trades, "win": num(stats.win_rate, 1),
+                    "total": num(stats.total_r), "drawdown": num(stats.max_drawdown_r),
+                })
     open_t = result.open_trade
 
     signal = None
@@ -275,7 +295,7 @@ def build_data_payload(prices: pd.DataFrame, settings: Settings) -> dict:
             "entry": num(open_t["entry"]),
             "sl": num(open_t["sl"]),
             "tp": num(open_t["tp"]),
-            "lots": num(open_t["lots"]),
+            "lots": num(open_t["lots"], 6 if settings.symbol == "BTCUSD" else 2),
             "active": True,
         }
     elif not result.trades.empty:
@@ -432,6 +452,8 @@ def build_data_payload(prices: pd.DataFrame, settings: Settings) -> dict:
         "candle_seconds": int(TIMEFRAMES[tf]["candle"].total_seconds()),
         "signal": signal,
         "metrics": {
+            "btcCost": settings.sizing_cost if settings.symbol == "BTCUSD" else None,
+            "confirmation": checks,
             "price": num(price_now),
             "change": num(price_now - ref_price),
             "change_pct": num((price_now / ref_price - 1) * 100, 2),
@@ -442,7 +464,7 @@ def build_data_payload(prices: pd.DataFrame, settings: Settings) -> dict:
             "lots_now": position_size(
                 settings.account_size,
                 settings.risk_pct,
-                settings.sl_atr_mult * float(last["atr"]),
+                settings.sl_atr_mult * float(last["atr"]) + settings.sizing_cost,
                 lot_size(settings.symbol),
             ),
         },
@@ -459,6 +481,8 @@ def build_data_payload(prices: pd.DataFrame, settings: Settings) -> dict:
             "positions": positions,
         },
         "backtest": {
+            "comparison": comparison,
+            "btcCost": settings.sizing_cost if settings.symbol == "BTCUSD" else None,
             "trades": result.num_trades,
             "win_rate": num(result.win_rate, 1),
             "total_r": num(result.total_r),
@@ -481,7 +505,7 @@ def build_data_payload(prices: pd.DataFrame, settings: Settings) -> dict:
 
 def _data_cache_key(settings: Settings) -> str:
     return (
-        f"data:v4:{settings.symbol}:{settings.timeframe}:{settings.account_size}:"
+        f"data:v5:{settings.symbol}:{settings.timeframe}:{settings.account_size}:"
         f"{settings.risk_pct}:{settings.sl_atr_mult}:{settings.tp_atr_mult}:"
         f"{settings.cost}:{int(settings.exit_on_cross)}"
     )

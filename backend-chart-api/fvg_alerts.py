@@ -6,6 +6,8 @@ import bot_store
 import market_service
 import messages
 from assets import short_name
+from config import BTC_COST
+from strategy import btc_size
 from learn.telegram import Refused
 from market_structure import market_structure
 
@@ -71,8 +73,15 @@ def notify(bot, state, send, fresh):
     for stage, price in targets(plan["entry"], plan["target"]):
         label = final if stage == 3 else f"TP{stage} ({guide})"
         lines.append(f"{'🎯' if stage == 3 else '▫️'} {label}: {price:.2f}")
-    lines.extend(["", messages.risk_line(bot.risk_usd, km), candle_time(plan["time"])])
-    if bot_store.reserve_fvg(bot, plan):
+    risk, cost = bot.risk_usd, None
+    if bot.market == "BTCUSD":
+        cost = BTC_COST
+        quantity, risk = btc_size(risk, plan["entry"], plan["stop"], cost)
+        if not quantity:
+            return
+        lines.extend([f"📦 {quantity:.6f} BTC", messages.btc_cost_line(cost, km)])
+    lines.extend(["", messages.risk_line(risk, km), candle_time(plan["time"])])
+    if bot_store.reserve_fvg(bot, plan, risk, cost):
         try:
             send("\n".join(lines))
         except Refused:
@@ -92,7 +101,8 @@ def milestones(bars, state, timestamp, entry, stop, target, stage):
         if t <= timestamp:
             continue
         if (bar["low"] <= stop if buy else bar["high"] >= stop):
-            yield 3, "SL", stop, t
+            fill = (min if buy else max)(bar["open"], stop)
+            yield 3, "SL", fill, t
             return
         for step, price in targets(entry, target):
             if step > stage and (bar["high"] >= price if buy else bar["low"] <= price):
@@ -106,7 +116,7 @@ def milestones(bars, state, timestamp, entry, stop, target, stage):
 
 
 def results(bot, row, snapshot, send, cutoff):
-    tf, timestamp, entry, stop, target, stage, risk = row
+    tf, timestamp, entry, stop, target, stage, risk, cost = row
     bars, state = snapshot
     if not state:
         return
@@ -124,8 +134,13 @@ def results(bot, row, snapshot, send, cutoff):
                 # TP1 and TP2 are price guides, not partial fills.
                 base = Decimal(str(entry))
                 multiple = (Decimal(str(price)) - base) / (base - Decimal(str(stop)))
-                estimate = messages.estimated_result(risk, multiple, km)
                 basis = "គិតលើទំហំទាំងមូល មុនថ្លៃសេវា" if km else "Full position, before costs"
+                if cost is not None:
+                    fee = Decimal(str(cost))
+                    move = (Decimal(str(price)) - base) * (1 if side == "BUY" else -1)
+                    multiple = (move - fee) / (abs(base - Decimal(str(stop))) + fee)
+                    basis = "គិតលើទំហំទាំងមូល ក្រោយថ្លៃសេវាប៉ាន់ស្មាន" if km else "Full position, after estimated costs"
+                estimate = messages.estimated_result(risk, multiple, km)
                 label += f"\n{estimate}\n{basis}"
             try:
                 icon = {"SL": "🛑", "INVALIDATED": "⚠️", "Final TP": "✅"}.get(name, "🎯")

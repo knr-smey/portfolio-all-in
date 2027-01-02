@@ -28,6 +28,14 @@ const facts = computed<Fact[]>(() => {
     { label: text.value.atr, value: formatNumber(metrics.atr) },
     { label: text.value.lastClosed, value: metrics.last_closed },
   ]
+  const checks = metrics.confirmation
+  if (checks) {
+    const trend = (n: number) => n === 1 ? word('UP') : n === -1 ? word('DOWN') : '—'
+    market.push(
+      { label: '15m / 1h · EMA 20/50', value: [checks.m15, checks.h1].map(trend).join(' / ') },
+      { label: tr('Volume vs prior 20', 'បរិមាណធៀបនឹង ២០ ទៀនមុន'), value: checks.volume == null ? '—' : formatNumber(checks.volume) + '×' },
+    )
+  }
   if (!signal) return market
   if (signal.active) {
     const gain = ((props.price ?? metrics.price) - signal.entry) * (signal.side === 'BUY' ? 1 : -1)
@@ -72,7 +80,7 @@ const stopDistance = computed(() =>
       <ChartFacts :facts="facts" />
     </ChartPanel>
 
-    <ChartLotSize :stop-distance="stopDistance" :units-per-lot="unitsPerLot">
+    <ChartLotSize :btc-cost="data.metrics.btcCost" :stop-distance="stopDistance" :units-per-lot="unitsPerLot">
       <label v-if="gapPlan" class="muted">
         {{ tr('Stop distance source', 'គិតគម្លាត SL តាម') }}
         <select v-model="useGap" class="input">

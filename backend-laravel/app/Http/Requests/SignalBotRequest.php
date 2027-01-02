@@ -17,7 +17,12 @@ class SignalBotRequest extends FormRequest
             'chatId' => ['nullable', 'string', 'regex:/^(-?\d{4,20}|@\w{5,32})$/D'],
             // 1 is the General topic: Telegram only accepts that one without a number
             'topicId' => ['nullable', 'string', 'regex:/^([2-9]|[1-9]\d{1,8})$/D'],
-            'strategy' => ['sometimes', Rule::in(['ema', 'fvg', 'both'])],
+            'strategy' => ['sometimes', Rule::in(['ema', 'fvg', 'both', 'ict'])],
+            'ict' => ['required_if:strategy,ict', 'array:mode,score,filters'],
+            'ict.mode' => ['required_with:ict', Rule::in(['paper', 'telegram'])],
+            'ict.score' => ['required_with:ict', 'integer:strict', 'between:1,100'],
+            'ict.filters' => ['present_with:ict', 'array', 'list', 'max:6'],
+            'ict.filters.*' => ['distinct', Rule::in(['trend', 'sweep', 'block', 'gap', 'volume', 'adx'])],
             'timeframe' => ['required', Rule::in(['1m', '2m', '3m', '5m', '15m', '30m', '1h', '4h', '1d'])],
             'language' => ['required', Rule::in(['km', 'en'])],
             'accountBalance' => ['required_with:riskPercent', 'numeric', 'decimal:0,2', 'between:0.01,999999999999.99'],
@@ -41,6 +46,14 @@ class SignalBotRequest extends FormRequest
     public function after(): array
     {
         return [function (Validator $validator) {
+            if ($this->input('strategy', $this->route('bot')->strategy) === 'ict') {
+                if ($this->route('bot')->market !== 'BTCUSD' || ! in_array($this->input('timeframe'), ['5m', '15m'], true)) {
+                    $validator->errors()->add('strategy', 'ICT requires BTCUSD on 5m or 15m.');
+                }
+                if ($this->input('ict.mode') === 'paper') {
+                    return;
+                }
+            }
             if ($this->input('enabled') !== true) {
                 return;
             }
@@ -62,6 +75,7 @@ class SignalBotRequest extends FormRequest
             'chat_id' => $data['chatId'] ?? null,
             'topic_id' => $data['topicId'] ?? null,
             ...(isset($data['strategy']) ? ['strategy' => $data['strategy']] : []),
+            ...(($data['strategy'] ?? null) === 'ict' ? ['ict_settings' => $data['ict']] : []),
             'timeframe' => $data['timeframe'],
             'language' => $data['language'],
             ...(isset($data['accountBalance']) ? [

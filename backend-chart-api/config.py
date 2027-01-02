@@ -22,6 +22,12 @@ load_dotenv(PROJECT_DIR / ".env")
 # The website's PostgreSQL. The chart keeps its tables in their own schema there (see db.py).
 DATABASE_URL = os.getenv("NUXT_DATABASE_URL") or "postgres://portfolio:portfolio_dev@localhost:5432/portfolio"
 DB_SCHEMA = "chart"
+BTC_COST = float(os.getenv("BTC_ROUND_TRIP_COST_USD") or default_spread("BTCUSD"))
+ICT_SLIPPAGE = float(os.getenv("BTC_ICT_SLIPPAGE_USD") or 5)
+if not 0 <= ICT_SLIPPAGE < float("inf"):
+    raise ValueError("BTC_ICT_SLIPPAGE_USD must be finite and non-negative")
+if not 0 <= BTC_COST < float("inf"):
+    raise ValueError("BTC_ROUND_TRIP_COST_USD must be finite and non-negative")
 
 # ---------------------------------------------------------------------------
 # Secrets (from .env). The Telegram bots are set up in the dashboard: these are only copied there once
@@ -138,7 +144,13 @@ class Settings:
     @property
     def cost(self) -> float:
         """The spread really used for this market."""
-        return default_spread(self.symbol) if self.spread is None else self.spread
+        if self.spread is not None:
+            return self.spread
+        return BTC_COST if self.symbol == "BTCUSD" else default_spread(self.symbol)
+
+    @property
+    def sizing_cost(self) -> float:
+        return self.cost if self.symbol == "BTCUSD" else 0.0
 
     def with_changes(self, **kwargs) -> "Settings":
         """Return a copy of the settings with some values changed."""

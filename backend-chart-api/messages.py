@@ -24,6 +24,11 @@ def dollars(value, signed=False):
     return f"{sign}${rounded:,.2f}"
 
 
+def btc_cost_line(cost, km):
+    label = "ថ្លៃចូលនិងចេញប៉ាន់ស្មាន" if km else "Est. round-trip cost"
+    return f"🧾 {label}: {dollars(cost)}/BTC"
+
+
 def risk_line(risk, km):
     return f"📊 {'ហានិភ័យ' if km else 'Risk'} (1R): {dollars(risk)}"
 
@@ -66,6 +71,9 @@ def entry(trade: dict, candle, timeframe: str, lang: str, name: str = "GOLD") ->
     title = f"{action} ({side} {name})" if km else f"{side} {name}"
     risk = risk_line(trade["risk_usd"], km) + "\n" if "risk_usd" in trade else ""
     lots = f"{trade['lots']:.2f}" if trade["lots"] > 0 else "< 0.01"
+    if trade.get("btc_cost") is not None:
+        lots = f"{trade['lots']:.6f} BTC"
+        risk += btc_cost_line(trade["btc_cost"], km) + "\n"
     trend = candle["trend"]
     trend_icon = {"UP": "📈", "DOWN": "📉"}.get(trend, "↔️")
     return (

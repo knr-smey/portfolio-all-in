@@ -88,7 +88,8 @@ def run_backtest(df: pd.DataFrame, settings) -> BacktestResult:
             if exit_price is not None:
                 move = (exit_price - pos["entry"]) * pos["side"]   # $ per unit
                 pnl = move - settings.cost                          # minus costs
-                risk = abs(pos["entry"] - pos["sl"])
+                distance = abs(pos["entry"] - pos["sl"])
+                risk = distance + settings.sizing_cost
                 units = pos["lots"] * lot_size(settings.symbol)
                 trades.append({
                     "date": pos["time"],
@@ -100,6 +101,7 @@ def run_backtest(df: pd.DataFrame, settings) -> BacktestResult:
                     "exit_date": time,
                     "reason": reason,
                     "result_r": round(pnl / risk, 3),
+                    "move": move, "distance": distance,
                     # Use the model's rounded lots and unrounded prices, not rounded R.
                     "pnl_usd": round(pnl * units, 2),
                     "risk_usd": round(risk * units, 2),
@@ -123,7 +125,7 @@ def run_backtest(df: pd.DataFrame, settings) -> BacktestResult:
 
 def _build_result(trades: list, open_pos) -> BacktestResult:
     columns = ["date", "side", "entry", "sl", "tp", "exit", "exit_date", "reason", "result_r",
-               "pnl_usd", "risk_usd", "lots"]
+               "pnl_usd", "risk_usd", "lots", "move", "distance"]
     trades_df = pd.DataFrame(trades, columns=columns)
 
     if trades_df.empty:

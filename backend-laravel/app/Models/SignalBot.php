@@ -16,7 +16,7 @@ class SignalBot extends Model
 
     protected $keyType = 'string';
 
-    protected $fillable = ['enabled', 'token', 'chat_id', 'topic_id', 'strategy', 'timeframe', 'language', 'daily_limit', 'account_balance', 'risk_percent', 'send_exits', 'send_status', 'last_error'];
+    protected $fillable = ['enabled', 'token', 'chat_id', 'topic_id', 'strategy', 'ict_settings', 'timeframe', 'language', 'daily_limit', 'account_balance', 'risk_percent', 'send_exits', 'send_status', 'last_error'];
 
     protected function casts(): array
     {
@@ -24,6 +24,8 @@ class SignalBot extends Model
             'token' => Locked::class,
             'chat_id' => Locked::class,
             'enabled' => 'boolean',
+            'ict_settings' => 'array',
+            'ict_status' => 'array',
             'send_exits' => 'boolean',
             'send_status' => 'boolean',
             'last_checked_at' => 'datetime',
@@ -46,6 +48,8 @@ class SignalBot extends Model
             'chatId' => $this->chat_id ?? '',
             'topicId' => $this->topic_id ?? '',
             'strategy' => $this->strategy,
+            'ict' => $this->ict_settings,
+            'ictStatus' => $this->ict_status,
             'timeframe' => $this->timeframe,
             'language' => $this->language,
             'accountBalance' => (float) $this->account_balance,

@@ -4,6 +4,15 @@
 export const BOT_TIMEFRAMES = ['1m', '2m', '3m', '5m', '15m', '30m', '1h', '4h', '1d'] as const
 export const BOT_MAX_SIGNALS = 20
 
+export const ICT_FILTERS = {
+  trend: '15m / 1h / 4h trend · 20',
+  sweep: 'Liquidity sweep · 15',
+  block: 'Order block · 10',
+  gap: 'FVG retest · 15',
+  volume: 'Volume · 10',
+  adx: 'ADX · 5',
+}
+
 export interface SignalBotSettings {
   enabled: boolean
   /** Always empty when it comes from the server. Empty when saving = keep the saved one. */
@@ -11,7 +20,8 @@ export interface SignalBotSettings {
   chatId: string
   /** Topic of a group, empty = none */
   topicId: string
-  strategy: 'ema' | 'fvg' | 'both'
+  strategy: 'ema' | 'fvg' | 'both' | 'ict'
+  ict: { mode: 'paper' | 'telegram'; score: number; filters: string[] }
   timeframe: (typeof BOT_TIMEFRAMES)[number]
   language: 'km' | 'en'
   /** New signals a day; results and status messages don't count */
@@ -26,6 +36,7 @@ export interface SignalBot extends Omit<SignalBotSettings, 'token'> {
   market: 'BTCUSD' | 'XAUUSD'
   /** Last 4 characters of the saved token, or null */
   tokenEnd: string | null
+  ictStatus?: { time: number; timeframe: string; mode: string; label: string; summary: string } | null
   sentToday: number
   /** The bot service looked at these settings in the last 5 minutes */
   running: boolean
@@ -37,6 +48,7 @@ export type SignalBotErrors = Partial<Record<keyof SignalBotSettings, string>>
 export const botSettings = (bot: SignalBot): SignalBotSettings => ({
   enabled: bot.enabled, token: '', chatId: bot.chatId, topicId: bot.topicId, timeframe: bot.timeframe, language: bot.language,
   accountBalance: bot.accountBalance ?? 10000, riskPercent: bot.riskPercent ?? 1,
+  ict: { mode: bot.ict?.mode ?? 'paper', score: bot.ict?.score ?? 80, filters: [...(bot.ict?.filters ?? Object.keys(ICT_FILTERS))] },
   strategy: bot.strategy ?? 'ema', dailyLimit: bot.dailyLimit, sendExits: bot.sendExits, sendStatus: bot.sendStatus,
 })
 
@@ -52,6 +64,10 @@ export function validateSignalBot(settings: SignalBotSettings, hasToken: boolean
   if (!valid(settings.riskPercent, 100)) errors.riskPercent = 'Enter 0.01–100% with up to two decimal places.'
   if (!Number.isInteger(settings.dailyLimit) || settings.dailyLimit < 1 || settings.dailyLimit > BOT_MAX_SIGNALS) {
     errors.dailyLimit = `Choose a number from 1 to ${BOT_MAX_SIGNALS}.`
+  }
+  if (settings.strategy === 'ict') {
+    if (!Number.isInteger(settings.ict.score) || settings.ict.score < 1 || settings.ict.score > 100) errors.ict = 'Choose a score from 1 to 100.'
+    if (settings.ict.mode === 'paper') return errors
   }
   if (settings.enabled && !settings.token && !hasToken) errors.token = 'Add the bot token before you turn this on.'
   if (settings.enabled && !settings.chatId) errors.chatId = 'Add the chat before you turn this on.'

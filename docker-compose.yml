@@ -107,6 +107,7 @@ services:
   chart-api:
     <<: *chart
     environment:
+      BTC_ROUND_TRIP_COST_USD: ${BTC_ROUND_TRIP_COST_USD:-20}
       NUXT_DATABASE_URL: *database
     ports:
       - "127.0.0.1:8001:8000" # for `npm run dev` on this computer
@@ -122,6 +123,7 @@ services:
     <<: *chart
     command: ["python", "worker.py"]
     environment:
+      BTC_ROUND_TRIP_COST_USD: ${BTC_ROUND_TRIP_COST_USD:-20}
       NUXT_DATABASE_URL: *database
       FINNHUB_API_KEY: ${FINNHUB_API_KEY:-}
 
@@ -131,6 +133,8 @@ services:
     <<: *chart
     command: ["python", "alert_bot.py"]
     environment:
+      BTC_ICT_SLIPPAGE_USD: ${BTC_ICT_SLIPPAGE_USD:-5}
+      BTC_ROUND_TRIP_COST_USD: ${BTC_ROUND_TRIP_COST_USD:-20}
       NUXT_DATABASE_URL: *database
       BOT_KEY: ${BOT_KEY:-}
       TELEGRAM_TOKEN: ${TELEGRAM_TOKEN:-}

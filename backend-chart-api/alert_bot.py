@@ -23,15 +23,16 @@ from psycopg.errors import UndefinedTable
 
 import bot_store
 import fvg_alerts
+import ict_alerts
 from bot_store import Bot, utc
 from db import connect
 import market_service
 from assets import lot_size, short_name
 import messages
-from config import CHECK_INTERVAL_SECONDS, DEFAULT_SETTINGS, TIMEFRAMES
+from config import BTC_COST, CHECK_INTERVAL_SECONDS, DEFAULT_SETTINGS, TIMEFRAMES
 from backtest import run_backtest
 from learn.telegram import Refused, Telegram, Unknown
-from strategy import generate_signals, last_closed_candle, market_status, position_size
+from strategy import btc_size, generate_signals, last_closed_candle, market_status, position_size
 
 logging.basicConfig(
     level=logging.INFO,
@@ -40,8 +41,15 @@ logging.basicConfig(
 )
 log = logging.getLogger("alert_bot")
 
-FRESH = pd.Timedelta(minutes=30)        # an older signal is not sent any more: the price has moved on
-RESULT_FRESH = pd.Timedelta(days=2)     # the same for results, e.g. after the bot was off for a week
+RESULT_FRESH = pd.Timedelta(days=2)
+
+
+def is_fresh(timeframe, opened, now, market="BTCUSD"):
+    """BTC alerts expire at the next candle close. Gold keeps its delayed-feed window."""
+    duration = TIMEFRAMES[timeframe]["candle"]
+    age = now - (utc(opened) + duration)
+    limit = pd.Timedelta(minutes=30)
+    return pd.Timedelta(0) <= age < (min(duration, limit) if market == "BTCUSD" else limit)
 
 
 # ---------------------------------------------------------------------------
@@ -84,7 +92,7 @@ def deliver(telegram: Telegram, text: str) -> None:
 def send_results(bot: Bot, telegram: Telegram, evaluated: dict, now: pd.Timestamp) -> bool:
     """TP / SL / exit of the signals this bot sent. True when something was sent."""
     sent = False
-    for timeframe, entry_time, risk_usd in bot_store.open_signals(bot.market):
+    for timeframe, entry_time, risk_usd, cost in bot_store.open_signals(bot.market):
         # Signals from before a timeframe change still get their result
         if timeframe not in evaluated:
             evaluated[timeframe] = evaluate(bot.market, timeframe)
@@ -93,6 +101,10 @@ def send_results(bot: Bot, telegram: Telegram, evaluated: dict, now: pd.Timestam
             if utc(trade["date"]) != entry_time:
                 continue
             if bot.send_exits and now - utc(trade["exit_date"]) < RESULT_FRESH:
+                if bot.market == "BTCUSD":
+                    # Legacy entries used price-only risk and the old $20 spread.
+                    trade = trade.copy()
+                    trade["result_r"] = (trade["move"] - (20 if cost is None else cost)) / (trade["distance"] + (cost or 0))
                 deliver(telegram, messages.exit_(trade, timeframe, bot.language, short_name(bot.market), risk_usd))
                 log.info("%s %s: %s result sent", bot.market, timeframe, trade["reason"])
                 sent = True
@@ -105,15 +117,22 @@ def send_entry(bot: Bot, telegram: Telegram, result, candle, now: pd.Timestamp) 
     trade = result.open_trade
     if not trade or trade["time"] != candle.name:
         return False
-    if now - (utc(candle.name) + TIMEFRAMES[bot.timeframe]["candle"]) > FRESH:
+    if not is_fresh(bot.timeframe, candle.name, now, bot.market):
         return False
     if bot_store.sent_today(bot.market) >= bot.daily_limit:
         log.info("%s: new signal not sent, today's limit of %s is reached", bot.market, bot.daily_limit)
         return False
-    lots = position_size(float(bot.account_balance), float(bot.risk_percent),
-                         abs(trade["entry"] - trade["sl"]), lot_size(bot.market))
-    trade = {**trade, "lots": lots, "risk_usd": bot.risk_usd}
-    if not bot_store.reserve(bot.market, bot.timeframe, candle.name, bot.risk_usd):
+    risk, cost = bot.risk_usd, None
+    if bot.market == "BTCUSD":
+        cost = BTC_COST
+        lots, risk = btc_size(risk, trade["entry"], trade["sl"], cost)
+        if not lots:
+            return False
+    else:
+        lots = position_size(float(bot.account_balance), float(bot.risk_percent),
+                             abs(trade["entry"] - trade["sl"]), lot_size(bot.market))
+    trade = {**trade, "lots": lots, "risk_usd": risk, "btc_cost": cost}
+    if not bot_store.reserve(bot.market, bot.timeframe, candle.name, risk, cost):
         return False
     try:
         deliver(telegram, messages.entry(trade, candle, bot.timeframe, bot.language, short_name(bot.market)))
@@ -136,14 +155,34 @@ def send_status(bot: Bot, telegram: Telegram, settings, result, candle, quiet: b
 
 
 def check_bot(bot: Bot, now: pd.Timestamp | None = None) -> None:
-    now = now or pd.Timestamp.now(tz="UTC")
+    def clock():
+        return now if now is not None else pd.Timestamp.now(tz="UTC")
+
+    if bot.strategy == "ict" and (bot.ict or {}).get("mode") != "telegram":
+        frames = {}
+
+        def paper_frame(tf):
+            if tf not in frames:
+                frames[tf] = market_service.get_prices(bot.market, tf, allow_background=False)
+            return frames[tf]
+
+        ict_alerts.check(bot, paper_frame, None, clock, is_fresh)
+        return
     telegram = Telegram(bot.token, bot.chat_id, topic_id=bot.topic_id)
     evaluated = {bot.timeframe: evaluate(bot.market, bot.timeframe)}
     settings, result, candle, frame = evaluated[bot.timeframe]
-    had_result = send_results(bot, telegram, evaluated, now)
+    had_result = send_results(bot, telegram, evaluated, clock())
 
     def send(text):
         deliver(telegram, text)
+
+    def get_frame(tf):
+        if tf not in evaluated:
+            evaluated[tf] = evaluate(bot.market, tf)
+        return evaluated[tf][3]
+
+    if bot.market == "BTCUSD":
+        ict_alerts.check(bot, get_frame, send, clock, is_fresh)
 
     # Reuse the same price fetch for both strategies. Finish tracking previously
     # sent entries even if the dashboard timeframe or strategy has changed.
@@ -154,24 +193,26 @@ def check_bot(bot: Bot, now: pd.Timestamp | None = None) -> None:
             evaluated[tf] = evaluate(bot.market, tf)
         if tf not in scans:
             scans[tf] = fvg_alerts.scan(evaluated[tf][3])
-        cutoff = (now - RESULT_FRESH - TIMEFRAMES[tf]["candle"]).timestamp()
+        cutoff = (clock() - RESULT_FRESH - TIMEFRAMES[tf]["candle"]).timestamp()
         fvg_alerts.results(bot, row, scans[tf], send, cutoff)
 
+    if bot.market == "BTCUSD" and not is_fresh(bot.timeframe, candle.name, clock(), bot.market):
+        return
     if bot.strategy in ("ema", "both"):
-        had_entry = send_entry(bot, telegram, result, candle, now)
+        had_entry = send_entry(bot, telegram, result, candle, clock())
         if bot.send_status:
             send_status(bot, telegram, settings, result, candle, quiet=had_result or had_entry)
     if bot.strategy in ("fvg", "both"):
         _, state = scans.get(bot.timeframe) or fvg_alerts.scan(frame)
-        age = now - (utc(candle.name) + TIMEFRAMES[bot.timeframe]["candle"])
-        fvg_alerts.notify(bot, state, send, pd.Timedelta(0) <= age <= FRESH)
+        fvg_alerts.notify(bot, state, send, is_fresh(bot.timeframe, candle.name, clock(), bot.market))
 
 
 def check_all() -> None:
     """Every bot that is on. A problem with one never stops the other."""
     for bot in bot_store.load_bots():
         error = (bot.problem or None) if bot.enabled else None
-        if bot.enabled and bot.token and bot.chat_id:
+        paper = bot.strategy == "ict" and (bot.ict or {}).get("mode") == "paper"
+        if bot.enabled and (paper or (bot.token and bot.chat_id)):
             try:
                 check_bot(bot)
             except Refused as exc:          # wrong token or chat: the text has no secrets in it

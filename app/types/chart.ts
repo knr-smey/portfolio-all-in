@@ -90,7 +90,11 @@ export interface ChartData {
   signal: Signal | null
   status: { title: string; title_km?: string; lines: string[]; lines_km?: string[]; tone: 'buy' | 'sell' | 'setup' | 'wait' | 'out' }
   recent_signals: { time: string; side: Side; entry: number; status: ExitReason | 'Open' | 'Skipped'; r: Num }[]
-  metrics: { price: number; trend: 'UP' | 'DOWN' | 'FLAT'; rsi: Num; atr: Num; last_closed: string }
+  metrics: {
+    btcCost?: number | null
+    confirmation?: { m15: number; h1: number; volume: Num } | null
+    price: number; trend: 'UP' | 'DOWN' | 'FLAT'; rsi: Num; atr: Num; last_closed: string
+  }
   chart: {
     marketStructure?: MarketStructure | null
     structure?: ChartStructure | null
@@ -106,6 +110,8 @@ export interface ChartData {
     positions: Position[]
   }
   backtest: {
+    btcCost?: number | null
+    comparison?: { from: string; rows: { trades: number; win: number; total: number; drawdown: number }[] } | null
     trades: number
     win_rate: Num
     total_r: Num

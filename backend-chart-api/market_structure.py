@@ -29,8 +29,8 @@ def _retest(gap, candle):
             "entry": entry, "stop": stop, "target": target}
 
 
-def market_structure(candles, closed, *, event_limit=8):
-    bars = _closed_bars(candles, closed, 180)
+def market_structure(candles, closed, *, event_limit=8, replay=False):
+    bars = _closed_bars(candles, closed, len(candles) if replay else 180)
     if len(bars) < 6:
         return None
     pivots, zones = {}, {}
@@ -94,4 +94,4 @@ def market_structure(candles, closed, *, event_limit=8):
             created = i
 
     return {"events": events[-event_limit:], "zones": list(zones.values()), "gap": gap,
-            "plan": plan, "signals": signals[-4:], "asOf": bars[-1]["time"]}
+            "plan": plan, "signals": signals if replay else signals[-4:], "asOf": bars[-1]["time"]}

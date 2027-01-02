@@ -3,7 +3,7 @@
 import type { ChartData } from '~/types/chart'
 
 const props = defineProps<{ backtest: ChartData['backtest'] }>()
-const { text: chartText } = useChartLanguage()
+const { text: chartText, tr } = useChartLanguage()
 const text = computed(() => chartText.value.backtest)
 
 const W = 720
@@ -34,6 +34,24 @@ const equity = computed(() => {
 <template>
   <div class="backtest">
     <p class="muted">{{ text.info(formatNumber(backtest.candles, 0), backtest.from, backtest.to) }}. {{ text.note }}</p>
+
+    <p v-if="backtest.btcCost != null" class="muted">
+      {{ tr('Estimated round-trip cost per BTC', 'ថ្លៃចូលនិងចេញប៉ាន់ស្មានក្នុង ១ BTC') }} · ${{ formatNumber(backtest.btcCost) }}
+    </p>
+    <ChartPanel v-if="backtest.comparison" :title="tr('BTC 5m · Entry comparison', 'BTC 5m · ប្រៀបធៀបការចូល')">
+      <p class="muted">{{ backtest.comparison.from }} · {{ tr('Both start flat after warm-up. Filtered entries require matching 15m and 1h EMA 20/50 trends and volume above the prior 20-bar average. Backtest only.', 'ចាប់ផ្ដើមដោយគ្មានការជួញដូរបើក។ តម្រូវឱ្យ EMA 20/50 លើ 15m និង 1h ស្របទិស និងបរិមាណលើសមធ្យម ២០ ទៀនមុន។ សម្រាប់ Backtest ប៉ុណ្ណោះ។') }}</p>
+      <div class="compare">
+        <div v-for="(row, i) in backtest.comparison.rows" :key="i">
+          <strong>{{ i ? tr('EMA + trend + volume', 'EMA + និន្នាការ + បរិមាណ') : 'EMA' }}</strong>
+          <ChartFacts :facts="[
+            { label: text.stats.trades, value: String(row.trades) },
+            { label: text.stats.winRate, value: row.trades ? formatNumber(row.win, 1) + '%' : '—' },
+            { label: text.stats.total, value: formatSigned(row.total) + 'R', color: gainClass(row.total) },
+            { label: text.stats.drawdown, value: formatNumber(row.drawdown) + 'R' },
+          ]" />
+        </div>
+      </div>
+    </ChartPanel>
 
     <dl class="card stats">
       <div v-for="stat in stats" :key="stat.label">
@@ -75,6 +93,13 @@ const equity = computed(() => {
 </template>
 
 <style scoped>
+.compare {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 24px;
+}
+.compare strong { display: block; margin-bottom: 12px; }
+
 .backtest {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

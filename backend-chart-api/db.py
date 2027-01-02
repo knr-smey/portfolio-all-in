@@ -46,6 +46,18 @@ CREATE TABLE IF NOT EXISTS sent_alerts (
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS ict_signals (
+    market TEXT NOT NULL,
+    timeframe TEXT NOT NULL,
+    mode TEXT NOT NULL,
+    entry_time BIGINT NOT NULL,
+    sent_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    plan JSONB NOT NULL,
+    result TEXT,
+    pnl NUMERIC,
+    PRIMARY KEY (market, timeframe, mode, entry_time)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ict_one_open ON ict_signals (market,mode) WHERE result IS NULL;
 CREATE TABLE IF NOT EXISTS fvg_signals (
     market TEXT NOT NULL,
     timeframe TEXT NOT NULL,
@@ -66,6 +78,8 @@ CREATE TABLE IF NOT EXISTS bot_signals (
     PRIMARY KEY (market, timeframe, entry_time)
 );
 -- Keep the original risk when the owner edits a bot with a signal open.
+ALTER TABLE bot_signals ADD COLUMN IF NOT EXISTS btc_cost DOUBLE PRECISION;
+ALTER TABLE fvg_signals ADD COLUMN IF NOT EXISTS btc_cost DOUBLE PRECISION;
 ALTER TABLE bot_signals ADD COLUMN IF NOT EXISTS risk_usd NUMERIC(18,6);
 ALTER TABLE fvg_signals ADD COLUMN IF NOT EXISTS risk_usd NUMERIC(18,6);
 """

@@ -7,6 +7,7 @@ Signal values in the "signal" column:
      0 = no trade
 """
 import math
+from decimal import Decimal, ROUND_DOWN
 
 import numpy as np
 import pandas as pd
@@ -26,13 +27,21 @@ def position_size(account: float, risk_pct: float, sl_distance: float,
     Units per lot: gold 100 oz, BTC 1 coin (see assets.py).
 
     Example: $10,000 * 1% = $100 risk. SL distance $20 -> 100 / (20 * 100) = 0.05 lots.
-    Rounded DOWN to 0.01 lots so you never risk more than planned.
+    Round down to six decimals for BTC and two for gold.
     """
     if sl_distance is None or not sl_distance > 0:
         return 0.0
     risk_dollars = account * risk_pct / 100
     lots = risk_dollars / (sl_distance * units_per_lot)
-    return math.floor(lots * 100) / 100
+    scale = 1_000_000 if units_per_lot == 1 else 100
+    return math.floor(lots * scale) / scale
+
+
+def btc_size(budget, entry, stop, cost):
+    """Return BTC and the estimated loss at the stop including both sides' costs."""
+    distance = abs(Decimal(str(entry)) - Decimal(str(stop))) + Decimal(str(cost))
+    quantity = (budget / distance).quantize(Decimal("0.000001"), rounding=ROUND_DOWN)
+    return quantity, quantity * distance
 
 
 def sl_tp(side: int, entry: float, atr_value: float, settings) -> tuple:
@@ -93,7 +102,7 @@ def generate_signals(df: pd.DataFrame, settings) -> pd.DataFrame:
         df.at[time, "sl"] = sl
         df.at[time, "tp"] = tp
         df.at[time, "lots"] = position_size(
-            settings.account_size, settings.risk_pct, abs(entry - sl), lot_size(settings.symbol)
+            settings.account_size, settings.risk_pct, abs(entry - sl) + settings.sizing_cost, lot_size(settings.symbol)
         )
     return df
 
