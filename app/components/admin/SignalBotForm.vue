@@ -21,7 +21,7 @@ const riskAmount = computed(() => {
 })
 const errors = ref<SignalBotErrors>({})
 const message = ref('')
-const busy = ref<'save' | 'test' | null>(null)
+const busy = ref<'save' | 'test' | 'reset' | null>(null)
 const root = ref<HTMLElement>()
 const editingToken = ref(false)
 const tokenNote = computed(() => (!props.bot.tokenEnd ? text.tokenHelp : editingToken.value ? text.tokenKeep : text.tokenSaved))
@@ -49,7 +49,7 @@ async function showErrors(found: SignalBotErrors) {
   root.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
 }
 
-async function run(what: 'save' | 'test', action: () => Promise<void>) {
+async function run(what: 'save' | 'test' | 'reset', action: () => Promise<void>) {
   message.value = ''
   errors.value = {}
   busy.value = what
@@ -83,6 +83,16 @@ const test = () => run('test', async () => {
   toast.show(text.tested)
 })
 
+function resetCount() {
+  const name = text.names[props.bot.market]
+  if (!window.confirm(`Reset today's ${name} count to 0? This allows up to ${props.bot.dailyLimit} more signals today. Telegram messages and saved trades will stay intact.`)) return
+  return run('reset', async () => {
+    const bot = await adminFetch<SignalBot>(`signal-bots/${props.bot.market}/reset-count`, { method: 'POST' })
+    emit('saved', bot)
+    toast.show(`${name} signal count reset to 0`)
+  })
+}
+
 function undo() {
   draft.value = botSettings(props.bot)
   editingToken.value = false
@@ -97,7 +107,12 @@ const describe = (field: keyof SignalBotErrors) => `${uid}-${field}-note`
   <form ref="root" class="card bot" novalidate @submit.prevent="save">
     <header>
       <h2 class="bot__name">{{ text.names[bot.market] }}</h2>
-      <p class="bot__state" :class="state.color">{{ state.label }}</p>
+      <div class="bot__counter">
+        <p class="bot__state" :class="state.color">{{ state.label }}</p>
+        <button type="button" class="btn btn--small" :disabled="!!busy || !bot.sentToday" @click="resetCount">
+          {{ busy === 'reset' ? 'Resetting…' : 'Reset count to 0' }}
+        </button>
+      </div>
     </header>
 
     <fieldset class="bot__fields" :disabled="!!busy">
@@ -216,6 +231,13 @@ const describe = (field: keyof SignalBotErrors) => `${uid}-${field}-note`
 
 .bot__name {
   font-size: 1.1rem;
+}
+
+.bot__counter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
 }
 
 .bot__state {

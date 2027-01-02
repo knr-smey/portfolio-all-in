@@ -29,7 +29,7 @@ export const chartKhmer: typeof en = {
     outcome: { TP: 'យកចំណេញ', SL: 'កាត់ខាត', EXIT: 'បិទមុន', Open: 'កំពុងបើក', Skipped: 'រំលង' },
   },
   lots: {
-    ...en.lots, title: 'គណនាទំហំ Lot', account: 'ទុនក្នុងគណនី ($)', risk: 'ហានិភ័យក្នុងមួយលើក (%)',
+    ...en.lots, title: 'គណនាទំហំ Lot', account: 'ទុនក្នុងគណនី ($)', risk: 'ហានិភ័យ (%)',
     stop: 'គម្លាតពីតម្លៃចូលទៅ SL', atRisk: 'ប្រាក់ដែលអាចខាត', size: 'ទំហំ Lot', tooSmall: 'តិចជាង 0.01',
     note: units => `1 Lot = ${units === 1 ? '1 កាក់' : `${units} oz`}។ Broker នីមួយៗអាចខុសគ្នា សូមពិនិត្យមើល Broker របស់អ្នក។`,
   },

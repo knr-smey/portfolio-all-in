@@ -81,24 +81,30 @@ def import_env_bot() -> bool:
     return done.rowcount == 1
 
 
+# Count both strategies from the later of Cambodia midnight and the last manual reset.
+_COUNT_FROM = f"greatest(count_reset_at, date_trunc('day', now(), '{DAY_TZ}'))"
+_DAILY_COUNT = f"""
+    (SELECT count(*) FROM bot_signals WHERE market = b.market AND sent_at >= {_COUNT_FROM})
+  + (SELECT count(*) FROM fvg_signals WHERE market = b.market AND sent_at >= {_COUNT_FROM})
+"""
+
+
 def report(market: str, error: str | None) -> None:
-    """Tells the dashboard that the bot is alive, and what went wrong."""
+    """Refresh the dashboard count atomically with respect to admin resets."""
     with connect() as conn:
         conn.execute(
-            f"UPDATE {BOTS_TABLE} SET last_checked_at = now(), last_error = %s, sent_today = %s WHERE market = %s",
-            (error, sent_today(market), market),
+            f"""UPDATE {BOTS_TABLE} AS b SET last_checked_at = now(), last_error = %s,
+                sent_today = {_DAILY_COUNT} WHERE b.market = %s""",
+            (error, market),
         )
 
 
-# ---- sent signals ----
 def sent_today(market: str) -> int:
-    midnight = pd.Timestamp.now(tz=DAY_TZ).normalize()
     with connect() as conn:
-        return conn.execute(
-            """SELECT (SELECT count(*) FROM bot_signals WHERE market = %(market)s AND sent_at >= %(start)s)
-                    + (SELECT count(*) FROM fvg_signals WHERE market = %(market)s AND sent_at >= %(start)s)""",
-            {"market": market, "start": midnight.to_pydatetime()},
-        ).fetchone()[0]
+        row = conn.execute(
+            f"SELECT {_DAILY_COUNT} FROM {BOTS_TABLE} AS b WHERE b.market = %s", (market,)
+        ).fetchone()
+        return row[0] if row else 0
 
 
 def reserve(market: str, timeframe: str, entry_time, risk_usd: Decimal) -> bool:

@@ -4,6 +4,47 @@ import type { ChartView } from '~/data/tools/chart'
 import { markets } from '~/data/tools/chart'
 
 const { text, language, word } = useChartLanguage()
+const widthKey = 'chart-panel-width'
+const preferredWidth = ref<number>()
+const panelMax = ref(540)
+const panelWidth = computed(() => Math.min(panelMax.value, preferredWidth.value ?? (language.value === 'km' ? 380 : 320)))
+const chartView = ref<HTMLElement>()
+let observer: ResizeObserver | undefined
+let drag: { id: number; x: number; width: number } | undefined
+
+onMounted(() => {
+  try {
+    const saved = Number(localStorage.getItem(widthKey))
+    if (saved >= 300 && saved <= 540) preferredWidth.value = saved
+  } catch { /* Storage may be disabled. */ }
+  observer = new ResizeObserver(([entry]) => {
+    if (entry) panelMax.value = Math.max(300, Math.min(540, Math.floor(entry.contentRect.width / 2)))
+  })
+  if (chartView.value) observer.observe(chartView.value)
+})
+onBeforeUnmount(() => observer?.disconnect())
+
+function resizePanel(width: number, save = true) {
+  preferredWidth.value = Math.round(Math.max(300, Math.min(width, panelMax.value)))
+  if (save) {
+    try { localStorage.setItem(widthKey, String(preferredWidth.value)) } catch { /* Session only. */ }
+  }
+}
+function startDrag(event: PointerEvent) {
+  if (event.button !== 0 || !event.isPrimary) return
+  const handle = event.currentTarget as HTMLElement
+  handle.setPointerCapture(event.pointerId)
+  drag = { id: event.pointerId, x: event.clientX, width: panelWidth.value }
+}
+function moveDrag(event: PointerEvent) {
+  if (drag?.id === event.pointerId) resizePanel(drag.width + drag.x - event.clientX, false)
+}
+function endDrag(event: PointerEvent) {
+  if (drag?.id !== event.pointerId) return
+  drag = undefined
+  resizePanel(panelWidth.value)
+}
+
 const languageKey = 'chart-language'
 onMounted(() => {
   try {
@@ -77,12 +118,19 @@ function openTimeframe(value: string) {
         <button type="button" class="btn btn--small" :disabled="loading" @click="chart.load">{{ text.retry }}</button>
       </div>
 
-      <main id="main" class="view" :class="{ 'view--chart': view === 'chart' }">
+      <main id="main" ref="chartView" :style="{ '--panel-width': panelWidth + 'px' }" class="view" :class="{ 'view--chart': view === 'chart' }">
         <h1 :class="view === 'chart' ? 'visually-hidden' : 'view__title'">{{ text.views[view] }}</h1>
 
         <template v-if="view === 'chart'">
           <PriceChart :ema-touch="touch?.reason" v-model:structure="showStructure" :structure-touch="structureTouch?.reason" :data="data" :bar="bar" :loading="loading || waiting" :label="text.chartLabel(word(market.label))" />
-          <aside class="side" :aria-label="text.sideLabel">
+          <div class="panel-grip" role="separator" tabindex="0" aria-orientation="vertical"
+            aria-controls="signal-panel" :aria-valuemin="300" :aria-valuemax="panelMax" :aria-valuenow="panelWidth"
+            :aria-label="language === 'km' ? 'កែទទឹងផ្ទាំងសញ្ញា' : 'Resize signal panel'"
+            :title="language === 'km' ? 'អូសដើម្បីកែទទឹងផ្ទាំង' : 'Drag to resize panel'"
+            @pointerdown="startDrag" @pointermove="moveDrag" @lostpointercapture="endDrag"
+            @keydown.left.prevent="resizePanel(panelWidth + 16)" @keydown.right.prevent="resizePanel(panelWidth - 16)"
+            @keydown.home.prevent="resizePanel(300)" @keydown.end.prevent="resizePanel(panelMax)" />
+          <aside id="signal-panel" class="side" :aria-label="text.sideLabel">
             <ChartSignal v-if="data" :touch="touch?.reason" :data="data" :price="price" :units-per-lot="market.unitsPerLot"
               :gap-plan="structureTouch ? null : structure?.plan">
               <ChartStructureSignal v-if="structure" :market="structure" :touch="structureTouch?.reason" :closed="data.metrics.last_closed" />
@@ -178,16 +226,37 @@ function openTimeframe(value: string) {
 /* The chart fills the screen, with the signal panel beside it */
 .view--chart {
   grid-template-rows: minmax(0, 1fr);
-  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-columns: minmax(0, 1fr) 14px var(--panel-width);
   align-content: stretch;
   gap: 0;
   padding: 0;
   overflow: hidden;
 }
 
+.panel-grip {
+  display: grid;
+  place-items: center;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+  background: linear-gradient(var(--line), var(--line)) center / 1px 100% no-repeat;
+}
+
+.panel-grip::before {
+  content: '';
+  width: 6px;
+  height: 44px;
+  border-radius: 6px;
+  background: var(--muted);
+}
+
+.panel-grip:is(:hover, :active, :focus-visible)::before {
+  background: var(--accent);
+}
+
 .side {
   overflow-y: auto;
-  border-left: 1px solid var(--line);
+  overflow-wrap: anywhere;
 }
 
 /* In the side panel the cards are flat blocks with a line between them */
@@ -198,6 +267,7 @@ function openTimeframe(value: string) {
 }
 
 .side :deep(.grid) {
+  grid-template-columns: minmax(0, 1fr);
   gap: 0;
 }
 
@@ -211,6 +281,8 @@ function openTimeframe(value: string) {
     display: block;
     overflow-y: auto;
   }
+
+  .panel-grip { display: none; }
 
   .side {
     overflow: visible;

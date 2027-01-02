@@ -33,6 +33,7 @@ Route::prefix('api/admin')->middleware('cache.headers:no_store')->group(function
         Route::put('/timeline/{kind}', [TimelineController::class, 'update']);
         Route::get('/signal-bots', [SignalBotController::class, 'index']);
         Route::put('/signal-bots/{bot}', [SignalBotController::class, 'update']);
+        Route::post('/signal-bots/{bot}/reset-count', [SignalBotController::class, 'resetCount'])->middleware('throttle:10,1');
         Route::post('/signal-bots/{bot}/test', [SignalBotController::class, 'test'])->middleware('throttle:10,1');
     });
 });

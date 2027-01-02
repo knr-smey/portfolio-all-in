@@ -42,9 +42,18 @@ const facts = computed<Fact[]>(() => {
 <style scoped>
 .inputs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 126px), 1fr));
   align-items: end;
   gap: 12px;
+}
+
+.inputs :is(.field, input) {
+  min-width: 0;
+}
+
+.inputs:lang(km) label {
+  line-height: 1.7;
+  font-size: 0.85rem;
 }
 
 .note {

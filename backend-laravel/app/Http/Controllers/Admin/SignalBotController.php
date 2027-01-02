@@ -8,6 +8,7 @@ use App\Http\Requests\SignalBotRequest;
 use App\Models\SignalBot;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
 /** The chart's Telegram bots. backend-chart-api/alert_bot.py reads these settings every minute. */
@@ -25,6 +26,16 @@ class SignalBotController extends Controller
         $bot->fill([...$request->settings(), 'last_error' => null])->touch();
 
         return response()->json($bot->forDashboard());
+    }
+
+    public function resetCount(SignalBot $bot): JsonResponse
+    {
+        $bot->newQuery()->whereKey($bot->getKey())->toBase()->update([
+            'count_reset_at' => DB::raw('CURRENT_TIMESTAMP'),
+            'sent_today' => 0,
+        ]);
+
+        return response()->json($bot->refresh()->forDashboard());
     }
 
     /** Sends one message with the saved settings, so mistakes show up right away. */
