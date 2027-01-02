@@ -32,7 +32,7 @@ import messages
 from config import CHECK_INTERVAL_SECONDS, DEFAULT_SETTINGS, TIMEFRAMES
 from backtest import run_backtest
 from learn.telegram import Refused, Telegram, Unknown
-from strategy import btc_entry_available, btc_size, generate_signals, last_closed_candle, market_status, position_size
+from strategy import btc_entry_available, btc_size, btc_worth_cost, generate_signals, last_closed_candle, market_status, position_size
 
 logging.basicConfig(
     level=logging.INFO,
@@ -108,26 +108,49 @@ def deliver(telegram: Telegram, text: str) -> None:
         log.warning("Not sure if a message arrived: %s", exc)
 
 
+def follow(frame, settings, entry_time, side, entry, stop, target):
+    """This one signal replayed from its own candle: (finished trade or None, still open).
+
+    A replay of all history can skip it, when its first candle moves and another trade is open at the time."""
+    times = [utc(t) for t in frame.index]
+    if entry_time not in times:
+        return None, False
+    own = frame.iloc[times.index(entry_time):].copy()
+    first = own.index[0]
+    signal = own.at[first, "signal"]
+    own["signal"] = 0
+    if side is not None:
+        signal = 1 if side == "BUY" else -1
+        own.loc[first, ["Close", "sl", "tp"]] = [entry, stop, target]
+        own["lots"] = own["lots"].fillna(0)
+    own.at[first, "signal"] = signal
+    result = run_backtest(own, settings)
+    return (None if result.trades.empty else result.trades.iloc[0]), result.open_trade is not None
+
+
 def send_results(bot: Bot, telegram: Telegram, evaluated: dict, now: pd.Timestamp) -> bool:
     """TP / SL / exit of the signals this bot sent. True when something was sent."""
     sent = False
-    for timeframe, entry_time, risk_usd, cost in bot_store.open_signals(bot.market):
+    for timeframe, entry_time, risk_usd, cost, *saved in bot_store.open_signals(bot.market):
         # Signals from before a timeframe change still get their result
         if timeframe not in evaluated:
             evaluated[timeframe] = evaluate(bot.market, timeframe)
-        trades = evaluated[timeframe][1].trades
-        for _, trade in trades.iterrows():
-            if utc(trade["date"]) != entry_time:
-                continue
-            if bot.send_exits and now - utc(trade["exit_date"]) < RESULT_FRESH:
-                if bot.market == "BTCUSD":
-                    # Legacy entries used price-only risk and the old $20 spread.
-                    trade = trade.copy()
-                    trade["result_r"] = (trade["move"] - (20 if cost is None else cost)) / (trade["distance"] + (cost or 0))
-                deliver(telegram, messages.exit_(trade, timeframe, bot.language, short_name(bot.market), risk_usd))
-                log.info("%s %s: %s result sent", bot.market, timeframe, trade["reason"])
-                sent = True
-            bot_store.close_signal(bot.market, timeframe, entry_time)
+        settings, _, _, frame = evaluated[timeframe]
+        trade, still_open = follow(frame, settings, entry_time, *saved)
+        if trade is None:
+            if not still_open:      # its candles are gone: the result can't be known
+                bot_store.close_signal(bot.market, timeframe, entry_time, "EXPIRED")
+            continue
+        if bot.market == "BTCUSD":
+            # Legacy entries used price-only risk and the old $20 spread.
+            trade = trade.copy()
+            trade["result_r"] = (trade["move"] - (20 if cost is None else cost)) / (trade["distance"] + (cost or 0))
+        exit_at = utc(trade["exit_date"]) + TIMEFRAMES[timeframe]["candle"]
+        if bot.send_exits and now - utc(trade["exit_date"]) < RESULT_FRESH:
+            deliver(telegram, messages.exit_(trade, timeframe, bot.language, short_name(bot.market), risk_usd))
+            log.info("%s %s: %s result sent", bot.market, timeframe, trade["reason"])
+            sent = True
+        bot_store.close_signal(bot.market, timeframe, entry_time, trade["reason"], float(trade["result_r"]), exit_at.to_pydatetime())
     return sent
 
 
@@ -140,8 +163,12 @@ def send_entry(bot: Bot, telegram: Telegram, result, candle, now: pd.Timestamp, 
         return False
     if bot.market == "BTCUSD" and not btc_entry_available(frame, candle.name, trade["sl"], trade["tp"]):
         return False
-    if bot_store.sent_today(bot.market) >= bot.daily_limit:
-        log.info("%s: new signal not sent, today's limit of %s is reached", bot.market, bot.daily_limit)
+    if bot.market == "BTCUSD" and not btc_worth_cost(trade["entry"], trade["sl"], trade["tp"], bot.btc_cost):
+        log.info("%s: new signal not sent, the stop is too close for the costs", bot.market)
+        return False
+    reason = bot_store.entry_block(bot, "BUY" if trade["side"] == 1 else "SELL")
+    if reason:
+        log.info("%s: new signal not sent, %s", bot.market, reason)
         return False
     risk, cost = bot.risk_usd, None
     if bot.market == "BTCUSD":
@@ -155,7 +182,7 @@ def send_entry(bot: Bot, telegram: Telegram, result, candle, now: pd.Timestamp, 
     trade = {**trade, "lots": lots, "risk_usd": risk, "btc_cost": cost}
     if cost is not None:
         trade["size_label"] = bot.size_text(lots)
-    if not bot_store.reserve(bot.market, bot.timeframe, candle.name, risk, cost):
+    if not bot_store.reserve(bot.market, bot.timeframe, candle.name, risk, cost, trade):
         return False
     try:
         deliver(telegram, messages.entry(trade, candle, bot.timeframe, bot.language, short_name(bot.market)))

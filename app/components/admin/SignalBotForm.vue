@@ -53,7 +53,7 @@ async function run(what: 'save' | 'test' | 'reset', action: () => Promise<void>)
 }
 
 function save() {
-  const settings = { ...draft.value, btcSpread: draft.value.btcProfile === 'generic' || draft.value.btcSpread === '' ? null : draft.value.btcSpread, token: draft.value.token.trim(), chatId: draft.value.chatId.trim(), topicId: draft.value.topicId.trim() }
+  const settings = { ...draft.value, dailyLossLimit: draft.value.dailyLossLimit === '' ? null : draft.value.dailyLossLimit, btcSpread: draft.value.btcProfile === 'generic' || draft.value.btcSpread === '' ? null : draft.value.btcSpread, token: draft.value.token.trim(), chatId: draft.value.chatId.trim(), topicId: draft.value.topicId.trim() }
   const found = validateSignalBot(settings, !!props.bot.tokenEnd)
   if (Object.keys(found).length) return showErrors(found)
   return run('save', async () => {
@@ -95,12 +95,12 @@ function undo() {
       <div class="columns">
         <div class="column">
           <BotStrategy v-model="draft" :market="bot.market" :errors="errors" />
-          <BotRisk v-if="!paper" v-model="draft" :market="bot.market" :errors="errors" />
+          <BotRisk v-if="!paper" v-model="draft" :market="bot.market" :errors="errors" :paper="paper" />
         </div>
         <div class="column">
           <BotActivity v-if="draft.strategy === 'ict'" :status="bot.ictStatus" :paper="paper" />
           <!-- Paper trading has no Telegram groups, so this fills their column -->
-          <BotRisk v-if="paper" v-model="draft" :market="bot.market" :errors="errors" />
+          <BotRisk v-if="paper" v-model="draft" :market="bot.market" :errors="errors" :paper="paper" />
           <template v-else>
             <BotTelegram v-model="draft" v-model:editing="editingToken" :bot="bot" :errors="errors" :can-test="canTest" :testing="busy === 'test'" @test="test" />
             <BotMessages v-model="draft" :errors="errors" />

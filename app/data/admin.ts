@@ -113,6 +113,8 @@ export const adminText = {
       full: 'Daily limit reached. New signals start again at midnight, Cambodia time.',
       reset: 'Reset count to 0',
       resetting: 'Resetting…',
+      today: (net: string) => `Closed today: ${net}`,
+      lossLimit: 'Daily loss limit reached. No new signals until midnight, Cambodia time.',
       done: (name: string) => `${name} signal count reset to 0`,
     },
     sections: {
@@ -175,6 +177,19 @@ export const adminText = {
     riskHelp: 'About what you lose if the stop loss is hit. Update the balance yourself when it changes.',
     saveState: { dirty: 'Changes not saved yet', clean: 'Everything is saved' },
     dailyLimit: 'Most signals a day',
+    lossLimit: 'Stop for the day after losing (R)',
+    lossPlaceholder: 'No limit',
+    lossHelp: '1R is the risk of one trade. 3 means: after losing 3 full trades, net, no new signals until midnight. Empty means no limit.',
+    results: {
+      title: 'Signal results',
+      intro: 'How your Telegram signals ended, after estimated costs for Bitcoin. Only signals sent since results are saved.',
+      empty: 'No results yet. They appear here when a new signal closes.',
+      totals: ['Strategy', 'Closed', 'Win rate', 'Net R', 'Net USD'],
+      columns: ['Sent · local time', 'Signal', 'Strategy', 'Result', 'Net R', 'Net USD'],
+      open: 'Open',
+      names: { TP: 'TP hit', SL: 'SL hit', EXIT: 'Early exit', INVALIDATED: 'Invalidated', EXPIRED: 'Unknown' } as Record<string, string>,
+      error: 'Could not load the results.',
+    },
     dailyHelp: 'Only new BUY and SELL signals count. Starts again at midnight, Cambodia time.',
     timeframe: 'Timeframe',
     timeframes: {

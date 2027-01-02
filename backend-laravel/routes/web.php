@@ -36,6 +36,7 @@ Route::prefix('api/admin')->middleware('cache.headers:no_store')->group(function
         Route::post('/paper/reset', [PaperController::class, 'reset'])->middleware('throttle:5,1');
         Route::get('/signal-bots', [SignalBotController::class, 'index']);
         Route::put('/signal-bots/{bot}', [SignalBotController::class, 'update']);
+        Route::get('/signal-bots/{bot}/results', [SignalBotController::class, 'results']);
         Route::post('/signal-bots/{bot}/reset-count', [SignalBotController::class, 'resetCount'])->middleware('throttle:10,1');
         Route::post('/signal-bots/{bot}/test', [SignalBotController::class, 'test'])->middleware('throttle:10,1');
     });

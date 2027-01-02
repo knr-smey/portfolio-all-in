@@ -44,6 +44,7 @@ const replace = (bot: SignalBot) => (bots.value = bots.value.map((b) => (b.marke
     </div>
     <AdminSkeleton v-else-if="!bots.length" layout="bot" />
     <SignalBotForm v-for="bot in bots" :key="bot.market" v-model:dirty="unsaved[bot.market]" :bot="bot" @saved="replace" />
+    <BotResults v-if="bots.length" :market="market" :open="open" />
   </div>
 </template>
 

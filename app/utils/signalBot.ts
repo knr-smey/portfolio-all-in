@@ -35,6 +35,8 @@ export interface SignalBotSettings {
   language: 'km' | 'en'
   /** New signals a day; results and status messages don't count */
   dailyLimit: number
+  /** Stop for the day after losing this many R, empty = no limit */
+  dailyLossLimit: number | null | ''
   btcProfile: 'generic' | 'standard' | 'cent'
   btcSpread: number | null | ''
   accountBalance: number
@@ -49,9 +51,17 @@ export interface SignalBot extends Omit<SignalBotSettings, 'token'> {
   tokenEnd: string | null
   ictStatus?: { time: number; timeframe: string; mode: string; label: string; summary: string } | null
   sentToday: number
+  /** Net result of the signals that closed today, in R */
+  todayR: number
   /** The bot service looked at these settings in the last 5 minutes */
   running: boolean
   error: string | null
+}
+
+export interface BotResults {
+  totals: { strategy: SignalBotSettings['strategy']; timeframe: string; count: number; wins: number; net: number; usd: number | null }[]
+  /** Newest first */
+  latest: { strategy: SignalBotSettings['strategy']; timeframe: string; side: string | null; time: number; open: boolean; result: string | null; net: number | null; usd: number | null }[]
 }
 
 export type SignalBotErrors = Partial<Record<keyof SignalBotSettings, string>>
@@ -61,7 +71,7 @@ export const botSettings = (bot: SignalBot): SignalBotSettings => ({
   enabled: bot.enabled, token: '', chatId: bot.chatId, topicId: bot.topicId, timeframe: bot.timeframe, language: bot.language,
   accountBalance: bot.accountBalance ?? 10000, riskPercent: bot.riskPercent ?? 1,
   ict: { exit: bot.ict?.exit ?? 'fixed', mode: bot.ict?.mode ?? 'paper', score: bot.ict?.score ?? 80, filters: [...(bot.ict?.filters ?? Object.keys(ICT_FILTERS))] },
-  strategy: bot.strategy ?? 'ema', dailyLimit: bot.dailyLimit, sendExits: bot.sendExits, sendStatus: bot.sendStatus,
+  strategy: bot.strategy ?? 'ema', dailyLimit: bot.dailyLimit, dailyLossLimit: bot.dailyLossLimit ?? null, sendExits: bot.sendExits, sendStatus: bot.sendStatus,
 })
 
 export function validateSignalBot(settings: SignalBotSettings, hasToken: boolean): SignalBotErrors {
@@ -76,6 +86,10 @@ export function validateSignalBot(settings: SignalBotSettings, hasToken: boolean
   if (!valid(settings.riskPercent, 100)) errors.riskPercent = 'Enter 0.01–100% with up to two decimal places.'
   if (!Number.isInteger(settings.dailyLimit) || settings.dailyLimit < 1 || settings.dailyLimit > BOT_MAX_SIGNALS) {
     errors.dailyLimit = `Choose a number from 1 to ${BOT_MAX_SIGNALS}.`
+  }
+  const loss = settings.dailyLossLimit
+  if (loss !== null && loss !== '' && !(loss >= 0.5 && loss <= 50 && Number(loss.toFixed(2)) === loss)) {
+    errors.dailyLossLimit = 'Choose 0.5 to 50, or leave it empty for no limit.'
   }
   const spread = settings.btcSpread
   if (settings.btcProfile !== 'generic' && spread !== null && spread !== ''

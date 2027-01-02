@@ -28,6 +28,22 @@ class SignalBotController extends Controller
         return response()->json($bot->forDashboard());
     }
 
+    /** How the sent signals ended. Older signals have no saved result and are left out. */
+    public function results(SignalBot $bot): JsonResponse
+    {
+        $signals = fn () => DB::table('chart.telegram_signals')->where('market', $bot->market);
+
+        return response()->json([
+            'totals' => $signals()->whereNotNull('result_r')->groupBy('strategy', 'timeframe')->orderBy('strategy')->orderBy('timeframe')
+                ->selectRaw('strategy, timeframe, count(*) AS count, count(*) FILTER (WHERE result_r > 0) AS wins, sum(result_r) AS net, sum(result_r * risk_usd)::float AS usd')
+                ->get(),
+            'latest' => $signals()->where(fn ($query) => $query->where('open', true)->orWhereNotNull('result'))
+                ->orderByDesc('sent_at')->limit(50)
+                ->selectRaw('strategy, timeframe, side, extract(epoch FROM sent_at)::bigint AS time, open, result, result_r AS net, (result_r * risk_usd)::float AS usd')
+                ->get(),
+        ]);
+    }
+
     public function resetCount(SignalBot $bot): JsonResponse
     {
         $bot->newQuery()->whereKey($bot->getKey())->toBase()->update([

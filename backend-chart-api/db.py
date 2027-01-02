@@ -82,6 +82,29 @@ ALTER TABLE bot_signals ADD COLUMN IF NOT EXISTS btc_cost DOUBLE PRECISION;
 ALTER TABLE fvg_signals ADD COLUMN IF NOT EXISTS btc_cost DOUBLE PRECISION;
 ALTER TABLE bot_signals ADD COLUMN IF NOT EXISTS risk_usd NUMERIC(18,6);
 ALTER TABLE fvg_signals ADD COLUMN IF NOT EXISTS risk_usd NUMERIC(18,6);
+-- What was sent and how it ended. result_r is after estimated costs for BTC.
+ALTER TABLE bot_signals ADD COLUMN IF NOT EXISTS side TEXT;
+ALTER TABLE bot_signals ADD COLUMN IF NOT EXISTS entry DOUBLE PRECISION;
+ALTER TABLE bot_signals ADD COLUMN IF NOT EXISTS stop_price DOUBLE PRECISION;
+ALTER TABLE bot_signals ADD COLUMN IF NOT EXISTS target DOUBLE PRECISION;
+ALTER TABLE bot_signals ADD COLUMN IF NOT EXISTS result TEXT;
+ALTER TABLE bot_signals ADD COLUMN IF NOT EXISTS result_r DOUBLE PRECISION;
+ALTER TABLE bot_signals ADD COLUMN IF NOT EXISTS exit_at TIMESTAMPTZ;
+ALTER TABLE fvg_signals ADD COLUMN IF NOT EXISTS result TEXT;
+ALTER TABLE fvg_signals ADD COLUMN IF NOT EXISTS result_r DOUBLE PRECISION;
+ALTER TABLE fvg_signals ADD COLUMN IF NOT EXISTS exit_at TIMESTAMPTZ;
+-- Every Telegram signal in one list, for the daily loss limit and the dashboard (Laravel reads it).
+CREATE OR REPLACE VIEW telegram_signals AS
+SELECT market, 'ema' AS strategy, timeframe, side, entry_time, sent_at, closed_at IS NULL AS open,
+       result, result_r, risk_usd, exit_at FROM bot_signals
+UNION ALL
+SELECT market, 'fvg', timeframe, CASE WHEN target > entry THEN 'BUY' ELSE 'SELL' END, to_timestamp(entry_time), sent_at,
+       stage < 3, result, result_r, risk_usd, exit_at FROM fvg_signals
+UNION ALL
+SELECT market, 'ict', timeframe, plan->>'side', to_timestamp(entry_time), sent_at, result IS NULL,
+       result, (pnl / nullif((plan->>'risk')::numeric, 0))::double precision, (plan->>'risk')::numeric,
+       to_timestamp((plan->>'exit_time')::double precision)
+FROM ict_signals WHERE mode = 'telegram';
 """
 
 _pool: ConnectionPool | None = None

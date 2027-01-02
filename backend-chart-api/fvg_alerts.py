@@ -2,13 +2,18 @@
 from datetime import datetime, timezone
 from decimal import Decimal
 
+import logging
+
 import bot_store
 import market_service
 import messages
 from assets import short_name
-from strategy import btc_size
+from config import TIMEFRAMES
+from strategy import btc_size, btc_worth_cost
 from learn.telegram import Refused
 from market_structure import market_structure
+
+log = logging.getLogger("alert_bot")
 
 
 def scan(frame):
@@ -60,7 +65,14 @@ def notify(bot, state, send, fresh):
                 conn.execute("""INSERT INTO sent_alerts (key,value) VALUES (%s,%s)
                                 ON CONFLICT (key) DO UPDATE SET value=excluded.value""", (key, identity))
         return
-    if plan["time"] != state["asOf"] or bot_store.sent_today(bot.market) >= bot.daily_limit:
+    if plan["time"] != state["asOf"]:
+        return
+    if bot.market == "BTCUSD" and not btc_worth_cost(plan["entry"], plan["stop"], plan["target"], bot.btc_cost):
+        reason = "the stop is too close for the costs"
+    else:
+        reason = bot_store.entry_block(bot, plan["side"])
+    if reason:
+        log.info("%s: new FVG signal not sent, %s", bot.market, reason)
         return
     title = "បញ្ជាក់ការសាកល្បងឡើងវិញ" if km else "Retest confirmed"
     entry = "តម្លៃចូល" if km else "Entry"
@@ -121,7 +133,18 @@ def results(bot, row, snapshot, send, cutoff):
         return
     side = "BUY" if target > entry else "SELL"
     for step, name, price, time in milestones(bars, state, timestamp, entry, stop, target, stage):
-        if not bot_store.set_fvg_stage(bot.market, tf, timestamp, stage, step):
+        ended = ()
+        if step == 3:
+            fill = price
+            if name == "INVALIDATED":       # no order fills here: estimate an exit at that close
+                fill = next(bar["close"] for bar in bars if bar["time"] == time)
+            net = None
+            if fill is not None:
+                move = (fill - entry) * (1 if side == "BUY" else -1)
+                net = (move - (cost or 0)) / (abs(entry - stop) + (cost or 0))
+            ended = ("TP" if name == "Final TP" else name, net,
+                     None if time is None else time + TIMEFRAMES[tf]["candle"].total_seconds())
+        if not bot_store.set_fvg_stage(bot.market, tf, timestamp, stage, step, *ended):
             return
         if bot.send_exits and time is not None and time >= cutoff:
             km = bot.language == "km"

@@ -52,3 +52,15 @@ In Admin → Trade, select **EMA only**, **Market structure (FVG) only** or **EM
 The optional setup message announces a gap awaiting a retest. Confirmed entries include the entry close, stop, TP1 and TP2 guides and final TP. With results enabled, later closed candles can trigger milestone, stop, final target or invalidation messages. The stop takes precedence if a single candle touches both stop and target. No orders are placed. After a strategy or timeframe change, previously sent signals can still receive results.
 
 Both strategies share the daily entry limit per market. When both trigger on the same candle, EMA is checked first. Setup and result messages do not count toward that limit. Telegram FVG times are candle opening times in UTC. The bot checks only the most recently closed candle for new entries and skips old entries. FVG alerts have no historical backfill. Results depend on the available 180-bar history and the worker being online.
+
+## When a Telegram signal is not sent
+
+These rules apply to EMA, FVG and ICT signals in Telegram. Paper trading and the signals drawn on the public chart do not use them.
+
+- **Costs (Bitcoin only):** the target minus costs must be at least 1.25 times the stop plus costs. With a 2:1 target this means a stop of at least three times the cost, so $60 at the default $20 per BTC.
+- **Daily loss limit:** after the results that closed today add up to the limit, 3R by default, no new signals are sent until midnight in Cambodia. Results of open signals still arrive. Resetting the signal count does not reset this. Change or clear the limit in Admin → Trade under Money and risk.
+- **Opposite signals:** a BUY is not sent while a SELL of the same market is open, on any strategy or timeframe, and the other way round.
+
+Admin → Trade shows how the sent signals ended. An invalidated FVG has no real fill, so its result is an estimate at that candle's close. A signal whose candles are no longer available is closed as unknown. Gold results exclude costs. Signals that closed before this was added have no saved result.
+
+In the December 2023 – November 2026 BTC replay at $20 per BTC, the cost rule reduced the 5m FVG loss from 1,002R to 570R and the 5m EMA loss from 799R to 657R. Both still lost money.

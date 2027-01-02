@@ -3,7 +3,7 @@
 import type { SignalBot, SignalBotErrors, SignalBotSettings } from '~/utils/signalBot'
 import { adminText } from '~/data/admin'
 
-defineProps<{ market: SignalBot['market']; errors: SignalBotErrors }>()
+defineProps<{ market: SignalBot['market']; errors: SignalBotErrors; paper: boolean }>()
 const draft = defineModel<SignalBotSettings>({ required: true })
 
 const text = adminText.bots
@@ -39,6 +39,15 @@ const amount = computed(() => {
     <div class="amount">
       <p aria-live="polite"><span>{{ text.riskAmount }}</span> <strong>{{ amount }}</strong></p>
       <p class="help">{{ text.riskHelp }}</p>
+    </div>
+
+    <div v-if="!paper" class="field">
+      <label :for="`${uid}-loss`">{{ text.lossLimit }}</label>
+      <input
+        :id="`${uid}-loss`" v-model.number="draft.dailyLossLimit" class="input" type="number" min="0.5" max="50" step="0.5" inputmode="decimal"
+        :placeholder="text.lossPlaceholder" :aria-invalid="!!errors.dailyLossLimit" :aria-describedby="`${uid}-loss-note`"
+      />
+      <p :id="`${uid}-loss-note`" :class="errors.dailyLossLimit ? 'error' : 'help'">{{ errors.dailyLossLimit ?? text.lossHelp }}</p>
     </div>
 
     <template v-if="market === 'BTCUSD'">

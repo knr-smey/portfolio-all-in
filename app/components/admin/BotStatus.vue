@@ -10,6 +10,8 @@ const enabled = defineModel<boolean>('enabled', { required: true })
 const text = adminText.bots
 const savedPaper = computed(() => props.bot.strategy === 'ict' && props.bot.ict?.mode === 'paper')
 const full = computed(() => props.bot.sentToday >= props.bot.dailyLimit)
+const losing = computed(() => props.bot.dailyLossLimit != null && props.bot.dailyLossLimit !== '' && props.bot.todayR <= -props.bot.dailyLossLimit)
+const today = computed(() => `${props.bot.todayR > 0 ? '+' : ''}${props.bot.todayR.toFixed(2)}R`)
 const state = computed(() => {
   const { enabled: on, error, running } = props.bot
   if (!on) return { label: text.status.off, color: '' }
@@ -38,7 +40,9 @@ const summary = computed(() => {
     <div v-if="!savedPaper" class="count">
       <p class="count__line"><span class="muted">{{ text.count.label }}</span><strong>{{ text.count.value(bot.sentToday, bot.dailyLimit) }}</strong></p>
       <progress :max="bot.dailyLimit" :value="Math.min(bot.sentToday, bot.dailyLimit)" :aria-label="text.count.label" />
-      <p v-if="full && bot.enabled" class="full">{{ text.count.full }}</p>
+      <p class="muted">{{ text.count.today(today) }}</p>
+      <p v-if="losing && bot.enabled" class="full">{{ text.count.lossLimit }}</p>
+      <p v-else-if="full && bot.enabled" class="full">{{ text.count.full }}</p>
       <button type="button" class="btn btn--small" :disabled="resetting || !bot.sentToday" @click="$emit('reset')">
         {{ resetting ? text.count.resetting : text.count.reset }}
       </button>

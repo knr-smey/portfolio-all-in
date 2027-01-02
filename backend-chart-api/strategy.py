@@ -45,6 +45,14 @@ def btc_entry_available(frame, signal_time, stop, target):
     return min(stop, target) < low <= high < max(stop, target)
 
 
+MIN_NET_REWARD = 1.25      # the same rule ICT uses
+
+
+def btc_worth_cost(entry, stop, target, cost):
+    """False when the stop is so close that costs eat most of the trade."""
+    return (abs(target - entry) - cost) / (abs(entry - stop) + cost) >= MIN_NET_REWARD
+
+
 def btc_size(budget, entry, stop, cost, profile="generic"):
     """Return BTC and the estimated loss at the stop including both sides' costs."""
     distance = abs(Decimal(str(entry)) - Decimal(str(stop))) + Decimal(str(cost))

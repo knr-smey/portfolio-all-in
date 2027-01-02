@@ -37,6 +37,7 @@ class Bot:
     ict: dict | None = None
     btc_profile: str = "generic"
     btc_spread: Decimal | None = None
+    daily_loss_limit: Decimal | None = None     # in R, None = no limit
     problem: str = ""   # why the token or chat could not be opened
 
     @property
@@ -65,7 +66,7 @@ def load_bots() -> list[Bot]:
         rows = conn.execute(
             f"""SELECT market, enabled, token, chat_id, coalesce(topic_id, ''),
                        timeframe, language, daily_limit, send_exits, send_status, strategy,
-                       account_balance, risk_percent, ict_settings, btc_profile, btc_spread FROM {BOTS_TABLE} ORDER BY market"""
+                       account_balance, risk_percent, ict_settings, btc_profile, btc_spread, daily_loss_limit FROM {BOTS_TABLE} ORDER BY market"""
         ).fetchall()
     return [_open(*row) for row in rows]
 
@@ -102,6 +103,11 @@ _DAILY_COUNT = f"""
   + (SELECT count(*) FROM ict_signals WHERE market = b.market AND mode = 'telegram' AND sent_at >= {_COUNT_FROM})
   + (SELECT count(*) FROM fvg_signals WHERE market = b.market AND sent_at >= {_COUNT_FROM})
 """
+# Closed Telegram signals since midnight in Cambodia. Resetting the count does not reset this.
+_TODAY_R = f"""
+    (SELECT coalesce(sum(result_r), 0) FROM telegram_signals
+     WHERE market = b.market AND exit_at >= date_trunc('day', now(), '{DAY_TZ}'))
+"""
 
 
 def report(market: str, error: str | None) -> None:
@@ -109,7 +115,7 @@ def report(market: str, error: str | None) -> None:
     with connect() as conn:
         conn.execute(
             f"""UPDATE {BOTS_TABLE} AS b SET last_checked_at = now(), last_error = %s,
-                sent_today = {_DAILY_COUNT} WHERE b.market = %s""",
+                sent_today = {_DAILY_COUNT}, today_r = {_TODAY_R} WHERE b.market = %s""",
             (error, market),
         )
 
@@ -122,12 +128,29 @@ def sent_today(market: str) -> int:
         return row[0] if row else 0
 
 
-def reserve(market: str, timeframe: str, entry_time, risk_usd: Decimal, btc_cost=None) -> bool:
+def entry_block(bot: Bot, side: str) -> str | None:
+    """Why a new Telegram signal may not be sent now, or None."""
+    if sent_today(bot.market) >= bot.daily_limit:
+        return "daily limit"
+    with connect() as conn:
+        lost, opposite = conn.execute(
+            f"""SELECT {_TODAY_R}, EXISTS (
+                    SELECT 1 FROM telegram_signals WHERE market = b.market AND open AND side <> %s
+                    AND sent_at > now() - interval '90 days')
+                FROM {BOTS_TABLE} AS b WHERE b.market = %s""", (side, bot.market)).fetchone()
+    if bot.daily_loss_limit is not None and lost <= -float(bot.daily_loss_limit):
+        return "daily loss limit"
+    return "opposite signal still open" if opposite else None
+
+
+def reserve(market: str, timeframe: str, entry_time, risk_usd: Decimal, btc_cost, trade: dict) -> bool:
     """Written down BEFORE sending, so a crash can never send a signal twice. False = already sent."""
     with connect() as conn:
         return conn.execute(
-            "INSERT INTO bot_signals (market, timeframe, entry_time, risk_usd, btc_cost) VALUES (%s, %s, %s, %s, %s) ON CONFLICT DO NOTHING",
-            (market, timeframe, utc(entry_time).to_pydatetime(), risk_usd, btc_cost),
+            """INSERT INTO bot_signals (market, timeframe, entry_time, risk_usd, btc_cost, side, entry, stop_price, target)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT DO NOTHING""",
+            (market, timeframe, utc(entry_time).to_pydatetime(), risk_usd, btc_cost,
+             "BUY" if trade["side"] == 1 else "SELL", trade["entry"], trade["sl"], trade["tp"]),
         ).rowcount == 1
 
 
@@ -138,21 +161,24 @@ def release(market: str, timeframe: str, entry_time) -> None:
                      (market, timeframe, utc(entry_time).to_pydatetime()))
 
 
-def open_signals(market: str) -> list[tuple[str, pd.Timestamp, Decimal | None, float | None]]:
-    """(timeframe, entry time, original dollar risk, BTC cost) of sent signals whose result was not sent yet."""
+def open_signals(market: str) -> list[tuple]:
+    """(timeframe, entry time, original dollar risk, BTC cost, side, entry, stop, target) of signals without a result.
+
+    Signals from before these were saved have None for the last four."""
     with connect() as conn:
         rows = conn.execute(
-            """SELECT timeframe, entry_time, risk_usd, btc_cost FROM bot_signals
+            """SELECT timeframe, entry_time, risk_usd, btc_cost, side, entry, stop_price, target FROM bot_signals
                WHERE market = %s AND closed_at IS NULL AND sent_at > now() - interval '90 days' ORDER BY entry_time""",
             (market,),
         ).fetchall()
-    return [(timeframe, utc(time), risk, cost) for timeframe, time, risk, cost in rows]
+    return [(timeframe, utc(time), *rest) for timeframe, time, *rest in rows]
 
 
-def close_signal(market: str, timeframe: str, entry_time) -> None:
+def close_signal(market: str, timeframe: str, entry_time, result: str, result_r=None, exit_at=None) -> None:
     with connect() as conn:
-        conn.execute("UPDATE bot_signals SET closed_at = now() WHERE market = %s AND timeframe = %s AND entry_time = %s",
-                     (market, timeframe, utc(entry_time).to_pydatetime()))
+        conn.execute("""UPDATE bot_signals SET closed_at = now(), result = %s, result_r = %s, exit_at = %s
+                        WHERE market = %s AND timeframe = %s AND entry_time = %s""",
+                     (result, result_r, exit_at, market, timeframe, utc(entry_time).to_pydatetime()))
 
 
 def reserve_fvg(bot, plan, risk, btc_cost):
@@ -178,11 +204,11 @@ def pending_fvg(market):
         ).fetchall()
 
 
-def set_fvg_stage(market, timeframe, entry_time, previous, stage):
+def set_fvg_stage(market, timeframe, entry_time, previous, stage, result=None, result_r=None, exit_at=None):
     """Claim each milestone once, even if two workers overlap during a restart."""
     with connect() as conn:
         return conn.execute(
-            """UPDATE fvg_signals SET stage=%s
+            """UPDATE fvg_signals SET stage=%s, result=%s, result_r=%s, exit_at=to_timestamp(%s)
                WHERE market=%s AND timeframe=%s AND entry_time=%s AND stage=%s""",
-            (stage, market, timeframe, entry_time, previous),
+            (stage, result, result_r, exit_at, market, timeframe, entry_time, previous),
         ).rowcount == 1

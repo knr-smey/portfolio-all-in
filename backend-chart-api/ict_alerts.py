@@ -150,8 +150,9 @@ def check(bot, get_frame, send, clock, fresh):
     quantity, risk = btc_size(bot.risk_usd, plan["entry"], plan["stop"], cost, bot.btc_profile)
     if not quantity:
         return status("WAIT · below minimum size for this account")
-    if send and bot_store.sent_today(bot.market) >= bot.daily_limit:
-        return status("WAIT · daily limit")
+    reason = bot_store.entry_block(bot, plan["side"]) if send else None
+    if reason:
+        return status(f"WAIT · {reason}")
     if not fresh(tf, last, clock()):
         return status("WAIT · delayed candles")
     plan = dict(plan, quantity=str(quantity), risk=str(risk), balance=str(bot.account_balance),

@@ -31,6 +31,7 @@ class SignalBotRequest extends FormRequest
             'accountBalance' => ['required_with:riskPercent', 'numeric', 'decimal:0,2', 'between:0.01,999999999999.99'],
             'riskPercent' => ['required_with:accountBalance', 'numeric', 'decimal:0,2', 'between:0.01,100'],
             'dailyLimit' => ['required', 'integer:strict', 'between:1,20'],
+            'dailyLossLimit' => ['sometimes', 'nullable', 'numeric', 'decimal:0,2', 'between:0.5,50'],
             'sendExits' => ['required', 'boolean:strict'],
             'sendStatus' => ['required', 'boolean:strict'],
         ];
@@ -43,6 +44,7 @@ class SignalBotRequest extends FormRequest
             'chatId.regex' => 'Use a number like -1001234567890, or a name like @mychannel.',
             'topicId.regex' => 'Use the topic’s number, like 42. For the General topic, leave this empty.',
             'dailyLimit.*' => 'Choose a number from 1 to 20.',
+            'dailyLossLimit.*' => 'Choose 0.5 to 50, or leave it empty for no limit.',
         ];
     }
 
@@ -90,6 +92,7 @@ class SignalBotRequest extends FormRequest
                 'risk_percent' => $data['riskPercent'],
             ] : []),
             'daily_limit' => $data['dailyLimit'],
+            ...(array_key_exists('dailyLossLimit', $data) ? ['daily_loss_limit' => $data['dailyLossLimit']] : []),
             'send_exits' => $data['sendExits'],
             'send_status' => $data['sendStatus'],
             ...(filled($data['token'] ?? null) ? ['token' => $data['token']] : []),
