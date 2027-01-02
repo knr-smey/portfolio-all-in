@@ -42,7 +42,7 @@ const replace = (bot: SignalBot) => (bots.value = bots.value.map((b) => (b.marke
       <p class="error">{{ text.loadError }}</p>
       <button type="button" class="btn btn--small" @click="load">{{ text.retry }}</button>
     </div>
-    <p v-else-if="!bots.length" class="muted" role="status">{{ adminText.loading }}</p>
+    <AdminSkeleton v-else-if="!bots.length" layout="bot" />
     <SignalBotForm v-for="bot in bots" :key="bot.market" v-model:dirty="unsaved[bot.market]" :bot="bot" @saved="replace" />
   </div>
 </template>

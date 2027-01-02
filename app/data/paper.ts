@@ -1,7 +1,6 @@
 // Text of the dashboard's Paper trading page (/admin?section=paper).
 
 export const paperText = {
-  loading: 'Loading account…',
   on: 'Paper trading on',
   off: 'Paper trading off',
   waiting: 'Waiting for worker',

@@ -14,6 +14,7 @@ const drafts = reactive<Partial<Record<AdminSection, CatalogEntry>>>({})
 const draft = computed(() => drafts[props.active])
 const options = computed(() => entries.value.filter(row => row.kind === kind.value))
 const busy = ref(false)
+const loaded = ref(false)
 const error = ref('')
 const toast = useToast()
 const { ask } = useConfirm()
@@ -71,6 +72,7 @@ async function load() {
   slots.value = result.slots
   entries.value = result.entries
   await library()
+  loaded.value = true
 }
 onMounted(() => run(load))
 
@@ -164,9 +166,10 @@ function earlier(item: Placement) {
 
 <template>
   <div v-if="kind || active === 'media'" class="editor">
-    <p v-if="busy" role="status">Working…</p>
+    <AdminSkeleton v-if="!loaded && !error" :layout="active === 'media' ? 'cards' : 'form'" />
+    <p v-else-if="busy" role="status">Working…</p>
     <p v-if="error && !entries.length" class="error">{{ error }} <button class="btn" @click="run(load)">Retry</button></p>
-    <template v-if="active === 'media'">
+    <template v-if="active === 'media' && (loaded || error)">
       <label class="card">Upload a JPEG, PNG, WebP or PDF up to 8 MB
         <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" :disabled="busy" @change="upload($event)" />
       </label>
@@ -184,7 +187,7 @@ function earlier(item: Placement) {
         </article>
       </div>
     </template>
-    <template v-else-if="entries.length">
+    <template v-else-if="loaded && entries.length">
       <AdminTabs v-if="tabbed" v-model="tab" :tabs="profileTabs" :label="adminText.profileTabs.label" />
       <div v-if="options.length > 1 || creatable" class="actions">
         <select :key="draft?.id ?? 'new'" class="input" aria-label="Choose entry" :value="draft?.id ?? 0" :disabled="busy" @change="choose(Number(($event.target as HTMLSelectElement).value)); ($event.target as HTMLSelectElement).value = String(draft?.id ?? 0)">

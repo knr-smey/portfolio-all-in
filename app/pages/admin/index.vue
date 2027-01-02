@@ -14,6 +14,11 @@ const active = computed<AdminSection>(() => {
   const section = String(route.query.section)
   return renamed[section] ?? adminSections.find((s) => s === section) ?? 'overview'
 })
+const layout = computed(() => {
+  if (active.value === 'btc' || active.value === 'gold') return 'bot'
+  if (active.value === 'paper') return 'paper'
+  return active.value === 'overview' || active.value === 'media' ? 'cards' : 'form'
+})
 const botMarkets = { btc: 'BTCUSD', gold: 'XAUUSD' } as const
 const dirty = reactive<Record<AdminSection, boolean>>(Object.fromEntries(adminSections.map(key => [key, false])) as Record<AdminSection, boolean>)
 const hasChanges = computed(() => Object.values(dirty).some(Boolean))
@@ -62,7 +67,7 @@ async function onLogOut() {
 </script>
 
 <template>
-  <p v-if="status === 'checking'" class="container muted loading" role="status">{{ text.loading }}</p>
+  <AdminShellSkeleton v-if="status === 'checking'" :layout="layout" />
   <AdminLogin v-else-if="status !== 'in'" />
 
   <!-- Hidden, not removed, when the login expires: unsaved work stays -->
@@ -81,6 +86,7 @@ async function onLogOut() {
         <SignalBots v-for="(market, key) in botMarkets" v-show="active === key" :key="key" v-model:dirty="dirty[key]" :market="market" :open="active === key" />
       </template>
       <p v-if="loadError && ['overview','experience','education'].includes(active)" class="error" role="alert">{{ loadError }}</p>
+      <AdminSkeleton v-if="!timelines && !loadError && ['overview','experience','education'].includes(active)" :layout="layout" />
       <template v-if="timelines">
         <AdminOverview v-if="active === 'overview'" :timelines="timelines" />
         <TimelineEditor
@@ -98,10 +104,6 @@ async function onLogOut() {
 </template>
 
 <style scoped>
-.loading {
-  padding-top: 64px;
-}
-
 .content {
   width: 100%;
   min-width: 0;

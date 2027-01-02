@@ -54,7 +54,7 @@ onBeforeUnmount(() => clearInterval(timer))
     </div>
     <p v-if="open" id="paper-reset-note" class="muted">{{ text.resetBlocked }}</p>
     <p v-if="error || account?.error" role="alert" class="error">{{ error || account?.error }}</p>
-    <p v-if="!account && busy" role="status">{{ text.loading }}</p>
+    <AdminSkeleton v-if="!account && !error" layout="paper" />
 
     <template v-if="account">
       <div class="metrics">
