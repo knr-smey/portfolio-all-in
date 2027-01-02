@@ -10,6 +10,7 @@ const emit = defineEmits<{ saved: [entries: TimelineEntry[]] }>()
 
 const text = adminText.editor
 const toast = useToast()
+const { ask } = useConfirm()
 const { status } = useAdmin()
 
 let nextId = 0
@@ -61,12 +62,12 @@ function move(index: number, step: -1 | 1) {
   changeList((list) => list.splice(index + step, 0, ...list.splice(index, 1)))
 }
 
-function remove(index: number) {
-  if (window.confirm(text.confirmRemove(drafts.value[index]?.title || text.newEntry))) changeList((list) => list.splice(index, 1))
+async function remove(index: number) {
+  if (await ask(text.confirmRemove(drafts.value[index]?.title || text.newEntry))) changeList((list) => list.splice(index, 1))
 }
 
-function undo() {
-  if (!window.confirm(text.confirmUndo)) return
+async function undo() {
+  if (!(await ask(text.confirmUndo))) return
   changeList(() => (drafts.value = lastSaved.value.map(toDraft)))
 }
 

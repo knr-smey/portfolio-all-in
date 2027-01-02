@@ -16,6 +16,7 @@ const options = computed(() => entries.value.filter(row => row.kind === kind.val
 const busy = ref(false)
 const error = ref('')
 const toast = useToast()
+const { ask } = useConfirm()
 const { status } = useAdmin()
 const creatable = computed(() => ['project','post','skill_group','technology'].includes(kind.value ?? ''))
 const singleton = computed(() => ['profile','page','site'].includes(kind.value ?? ''))
@@ -39,12 +40,12 @@ watchEffect(() => {
     props.dirty[key as AdminSection] = JSON.stringify(original) !== JSON.stringify(row)
   }
 })
-function choose(id: number) {
-  if (props.dirty[props.active] && !confirm(adminText.leave)) return
+async function choose(id: number) {
+  if (props.dirty[props.active] && !(await ask(adminText.leave))) return
   select(options.value.find(row => row.id === id))
 }
-function create() {
-  if (props.dirty[props.active] && !confirm(adminText.leave)) return
+async function create() {
+  if (props.dirty[props.active] && !(await ask(adminText.leave))) return
   const templates: Record<string, CatalogEntry['data']> = {
     skill_group: { title: '', skills: [''] }, technology: { name: '', icon: null },
     project: { title: '', year: new Date().getFullYear(), summary: '', url: '', repo: '', tags: [], caseStudy: { challenge: '', solution: '', result: '' } },
@@ -86,10 +87,10 @@ function save() {
     toast.show('Changes saved.')
   })
 }
-function remove() {
+async function remove() {
   const key = props.active
   const row = draft.value!
-  if (!confirm('Delete ' + title(row) + '?')) return
+  if (!(await ask(adminText.confirmDelete(title(row))))) return
   run(async () => {
     await adminFetch('content/' + row.id, { method: 'DELETE' })
     delete drafts[key]
@@ -98,8 +99,8 @@ function remove() {
     toast.show('Entry removed.')
   })
 }
-function removeFile(asset: LibraryAsset) {
-  if (!confirm('Remove ' + asset.name + ' from the library?')) return
+async function removeFile(asset: LibraryAsset) {
+  if (!(await ask(adminText.confirmFile(asset.name)))) return
   run(async () => {
     await adminFetch('media/' + asset.id, { method: 'DELETE' })
     await library()

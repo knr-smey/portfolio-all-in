@@ -31,9 +31,11 @@ watch(status, async (now) => {
   }
 }, { immediate: true })
 
-const mayLeave = () => !hasChanges.value || window.confirm(text.leave)
+const { ask } = useConfirm()
+const mayLeave = async () => !hasChanges.value || ask(text.leave)
 onBeforeRouteLeave(mayLeave)
 
+// Closing or refreshing the tab: browsers only allow their own popup here
 function onUnload(e: BeforeUnloadEvent) {
   if (hasChanges.value) e.preventDefault()
 }
@@ -45,7 +47,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onUnload))
 
 const toast = useToast()
 async function onLogOut() {
-  if (!mayLeave()) return
+  if (!(await mayLeave())) return
   try {
     await logOut()
   } catch (err) {

@@ -1,12 +1,13 @@
 import type { SeriesAttachedParameter, Time } from 'lightweight-charts'
 import type { Candle, MarketStructure } from '~/types/chart'
-import type { ChartColors } from './chartOverlay'
+import type { ChartColors, TradesView } from './chartOverlay'
 import { volumeProfile } from './volumeProfile'
 
 export function drawMarket(
   ctx: CanvasRenderingContext2D, width: number, height: number,
   { chart, series }: SeriesAttachedParameter<Time, 'Candlestick'>,
   colors: ChartColors, market?: MarketStructure | null, profile?: Candle[],
+  ict?: TradesView['ict'],
 ) {
   const scale = chart.timeScale()
   const x = (t: number) => scale.timeToCoordinate(t as Time)
@@ -35,6 +36,27 @@ export function drawMarket(
   const range = scale.getVisibleLogicalRange()
   const histogram = profile && range && volumeProfile(profile.slice(Math.max(0, Math.ceil(range.from)), Math.floor(range.to) + 1))
   const edge = histogram ? width * .83 : width
+  if (ict) {
+    const start = x(ict.time), top = y(ict.high), mid = y(ict.mid), bottom = y(ict.low)
+    if (start != null && start < edge && top != null && mid != null && bottom != null) {
+      const left = Math.max(0, start)
+      block(left, edge, top, mid, colors.down, .07)
+      block(left, edge, mid, bottom, colors.up, .07)
+      ctx.save()
+      ctx.strokeStyle = colors.muted
+      ctx.setLineDash([5, 4])
+      ctx.beginPath()
+      ctx.moveTo(left, mid)
+      ctx.lineTo(edge, mid)
+      ctx.stroke()
+      ctx.restore()
+      if (edge - left > 90) {
+        label('EQ 50%', edge - 45, mid, colors.fg)
+        label('Premium', edge - 45, top + 10, colors.down)
+        label('Discount', edge - 45, bottom - 10, colors.up)
+      }
+    }
+  }
   if (histogram) {
     const { bins, low, step, peak, poc, left, right } = histogram
     bins.forEach((value, i) => {

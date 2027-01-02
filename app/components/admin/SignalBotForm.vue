@@ -10,6 +10,7 @@ const emit = defineEmits<{ saved: [bot: SignalBot] }>()
 const text = adminText.bots
 const uid = useId()
 const toast = useToast()
+const { ask } = useConfirm()
 const { status: login } = useAdmin()
 
 const draft = ref(botSettings(props.bot))
@@ -83,9 +84,9 @@ const test = () => run('test', async () => {
   toast.show(text.tested)
 })
 
-function resetCount() {
+async function resetCount() {
   const name = text.names[props.bot.market]
-  if (!window.confirm(`Reset today's ${name} count to 0? This allows up to ${props.bot.dailyLimit} more signals today. Telegram messages and saved trades will stay intact.`)) return
+  if (!(await ask(text.confirmReset(name, props.bot.dailyLimit)))) return
   return run('reset', async () => {
     const bot = await adminFetch<SignalBot>(`signal-bots/${props.bot.market}/reset-count`, { method: 'POST' })
     emit('saved', bot)

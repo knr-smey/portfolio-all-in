@@ -6,5 +6,6 @@
       <slot />
     </main>
     <ToastHost />
+    <ConfirmHost />
   </div>
 </template>

@@ -12,6 +12,22 @@ const rsiBox = ref<HTMLElement>()
 const showTrades = ref(true)
 const showStructure = defineModel<boolean>('structure', { required: true })
 const showProfile = ref(false)
+const showIct = ref(false)
+const ictRange = computed(() => {
+  const chart = props.data?.chart
+  const end = chart?.marketStructure?.asOf
+  if (!chart || end == null) return
+  const bars = chart.candles.filter(c => c.time <= end).slice(-50)
+  const first = bars[0], last = bars.at(-1)
+  if (!first || !last || bars.length < 50 || last.time !== end) return
+  if (bars.some(c => ![c.high, c.low, c.close].every(Number.isFinite))) return
+  const high = Math.max(...bars.map(c => c.high))
+  const low = Math.min(...bars.map(c => c.low))
+  if (high <= low) return
+  const mid = (high + low) / 2
+  const zone = last.close > mid ? 'Premium' : last.close < mid ? 'Discount' : 'Equilibrium'
+  return { time: first.time, high, low, mid, zone }
+})
 const market = computed(() => showStructure.value ? props.data?.chart.marketStructure : null)
 const plan = computed(() => market.value?.plan)
 const hasVolume = computed(() => props.data?.chart.candles.some(c => (c.volume ?? 0) > 0))
@@ -57,6 +73,7 @@ function redraw() {
   trades?.update({
     data, projection, candles, colors, layers,
     structure: structure.value, market: market.value,
+    ict: showIct.value ? ictRange.value : undefined,
     profile: showProfile.value && hasVolume.value ? props.data?.chart.candles : undefined,
   })
 }
@@ -222,6 +239,7 @@ onBeforeUnmount(() => {
 watch(() => props.data, showData)
 watch(() => props.bar, showBar)
 watch(showTrades, redraw)
+watch(showIct, redraw)
 watch([() => props.structureTouch, () => props.emaTouch], redraw)
 watch(showProfile, (enabled) => {
   const scale = priceChart?.timeScale()
@@ -250,6 +268,7 @@ watch(theme, () => nextTick(applyColors))
       <label v-if="data?.chart.marketStructure" class="toggle mode">
         <input v-model="showStructure" type="checkbox" /> {{ tr('Market structure', 'រចនាសម្ព័ន្ធទីផ្សារ') }}
       </label>
+      <label v-if="ictRange" class="toggle"><input v-model="showIct" type="checkbox" /> ICT · Premium / Discount</label>
       <label v-if="hasVolume" class="toggle"><input v-model="showProfile" type="checkbox" /> {{ tr('Volume profile', 'បរិមាណជួញដូរតាមតម្លៃ') }}</label>
       <template v-if="!market">
         <span class="key key--fast">{{ text.ema(9) }}</span>
@@ -264,7 +283,10 @@ watch(theme, () => nextTick(applyColors))
           <label class="toggle"><input v-model="layers.events" type="checkbox" /> {{ tr('Breakouts & reversals', 'ការបំបែក និងការប្ដូរទិស') }}</label>
         </template>
       </template>
-      <span v-else>{{ tr('Swings · Supply & demand · FVG retests', 'កំពូល និងបាត · តំបន់ Supply និង Demand · Retest FVG') }}</span>
+      <span v-else-if="!showIct || !ictRange">{{ tr('Swings · Supply & demand · FVG retests', 'កំពូល និងបាត · តំបន់ Supply និង Demand · Retest FVG') }}</span>
+      <span v-if="showIct && ictRange">
+        {{ tr('50 closed candles', 'ទៀនបិទចុងក្រោយ ៥០') }} · {{ ictRange.zone }} · EQ 50% {{ formatNumber(ictRange.mid) }}
+      </span>
     </figcaption>
     <div class="price">
       <div ref="priceBox" class="fill" @pointerdown.capture="onPress" @pointermove.capture="onDrag" @wheel.capture.passive="stop" @dblclick="onRelease" />

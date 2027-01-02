@@ -43,6 +43,7 @@ interface Box { x: number; y: number; w: number; h: number }
 /** What to draw. Changed by PriceChart, which then calls `update()`. */
 export interface TradesView {
   projection?: StructureSignal | null
+  ict?: { time: number; high: number; low: number; mid: number }
   market?: MarketStructure | null
   profile?: Candle[]
   structure?: ChartStructure | null
@@ -62,8 +63,8 @@ export class TradesPrimitive implements ISeriesPrimitive<Time> {
         if (this.attachedTo && this.view?.projection) {
           drawProjection(context, mediaSize.width, mediaSize.height, this.attachedTo, this.view, false)
         }
-        if (this.attachedTo && this.view && (this.view.market || this.view.profile)) {
-          drawMarket(context, mediaSize.width, mediaSize.height, this.attachedTo, this.view.colors, this.view.market, this.view.profile)
+        if (this.attachedTo && this.view && (this.view.market || this.view.profile || this.view.ict)) {
+          drawMarket(context, mediaSize.width, mediaSize.height, this.attachedTo, this.view.colors, this.view.market, this.view.profile, this.view.ict)
         }
         if (this.attachedTo && this.view?.structure) drawStructure(context, mediaSize.width, this.attachedTo, this.view)
       }),
