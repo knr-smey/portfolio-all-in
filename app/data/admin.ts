@@ -1,7 +1,14 @@
 // Menu and text for the dashboard (/admin).
 
-export const adminSections = ['overview', 'profile', 'experience', 'education', 'skills', 'technology', 'projects', 'posts', 'tools', 'bots', 'paper', 'site', 'pages', 'media'] as const
+export const adminSections = ['overview', 'profile', 'experience', 'education', 'skills', 'technology', 'projects', 'posts', 'tools', 'site', 'pages', 'media', 'btc', 'gold', 'paper'] as const
 export type AdminSection = (typeof adminSections)[number]
+
+/** The menu, in groups. A group without a label has no heading. */
+const tradeSections: readonly AdminSection[] = ['btc', 'gold', 'paper']
+export const adminMenu: { label?: string; sections: readonly AdminSection[] }[] = [
+  { sections: adminSections.filter((section) => !tradeSections.includes(section)) },
+  { label: 'Trade', sections: tradeSections },
+]
 
 export const adminText = {
   title: 'Dashboard',
@@ -15,7 +22,8 @@ export const adminText = {
     posts: { title: 'Share posts', intro: 'Publish roadmaps, tips and news. Newest dates appear first.' },
     tools: { title: 'Tools', intro: 'Edit registered tools and their interface text.' },
     paper: { title: 'Paper trading', intro: 'BTC · ICT + SMC simulations in USD. No exchange orders.' },
-    bots: { title: 'Signal bots', intro: 'Telegram bots that send the chart’s BUY and SELL signals, one for Bitcoin and one for gold.' },
+    btc: { title: 'Bitcoin', intro: 'Signal bot for BTC: Telegram BUY and SELL signals, or paper trading.' },
+    gold: { title: 'Gold', intro: 'Signal bot for gold: BUY and SELL signals in Telegram.' },
     site: { title: 'Site settings', intro: 'Manage branding, navigation and default sharing images.' },
     pages: { title: 'Page text', intro: 'Edit headings, buttons and other text by page.' },
     media: { title: 'Media library', intro: 'Upload and reuse images and CV files across the site.' },

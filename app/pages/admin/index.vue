@@ -9,7 +9,12 @@ useSeoMeta({ title: `${text.title} · Rak Smey`, robots: 'noindex, nofollow' })
 const { status, check, logOut } = useAdmin()
 // The open section is in the address (?section=experience), so refresh and Back work
 const route = useRoute()
-const active = computed<AdminSection>(() => route.query.section === 'home' ? 'profile' : adminSections.find((s) => s === route.query.section) ?? 'overview')
+const renamed: Record<string, AdminSection> = { home: 'profile', bots: 'btc' } // old links
+const active = computed<AdminSection>(() => {
+  const section = String(route.query.section)
+  return renamed[section] ?? adminSections.find((s) => s === section) ?? 'overview'
+})
+const botMarkets = { btc: 'BTCUSD', gold: 'XAUUSD' } as const
 const dirty = reactive<Record<AdminSection, boolean>>(Object.fromEntries(adminSections.map(key => [key, false])) as Record<AdminSection, boolean>)
 const hasChanges = computed(() => Object.values(dirty).some(Boolean))
 
@@ -72,7 +77,9 @@ async function onLogOut() {
 
       <CatalogEditor v-if="status === 'in' || status === 'expired'" :active="active" :dirty="dirty" />
       <PaperDashboard v-if="status === 'in' && active === 'paper'" />
-      <SignalBots v-if="status === 'in' || status === 'expired'" v-show="active === 'bots'" v-model:dirty="dirty.bots" :open="active === 'bots'" />
+      <template v-if="status === 'in' || status === 'expired'">
+        <SignalBots v-for="(market, key) in botMarkets" v-show="active === key" :key="key" v-model:dirty="dirty[key]" :market="market" :open="active === key" />
+      </template>
       <p v-if="loadError && ['overview','experience','education'].includes(active)" class="error" role="alert">{{ loadError }}</p>
       <template v-if="timelines">
         <AdminOverview v-if="active === 'overview'" :timelines="timelines" />

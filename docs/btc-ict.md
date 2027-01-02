@@ -1,6 +1,6 @@
 # BTC ICT + SMC paper trading
 
-After deploying the Laravel migration and the updated chart services, open **Admin → Signal bots → Bitcoin**. Select **ICT + SMC**, **Paper trading**, 5m or 15m, the minimum score and the checks to include. Enable **Run paper trading** and save. The starting score is 80. Selecting ICT does not place exchange orders. Existing bot settings stay in effect until you save a change.
+After deploying the Laravel migration and the updated chart services, open **Admin → Trade → Bitcoin**. Select **ICT + SMC**, **Paper trading**, 5m or 15m, the minimum score and the checks to include. Enable **Run paper trading** and save. The starting score is 80. Selecting ICT does not place exchange orders. Existing bot settings stay in effect until you save a change.
 
 Paper mode replaces the active BTC alert strategy and pauses Telegram messages for that bot, including results from earlier strategies. The dashboard shows the latest evaluated candle, current setup or open plan, and cumulative simulated P&L across all settings for that timeframe and mode. The bot resumes tracking the other mode when switched back. Missing history expires a trade without inventing P&L. Telegram mode requires credentials and an explicit mode selection. It shares the daily entry limit with EMA and FVG. Paper trades use no Telegram quota. The public EMA and FVG chart markers remain separate.
 
@@ -88,7 +88,7 @@ BTC_ROUND_TRIP_COST_USD=20 python ict_backtest.py /path/to/csv-folder --start 20
 
 ## Exness and data quality
 
-In Admin → Signal bots → Bitcoin select the account and enter a representative simultaneous Ask minus Bid in USD per BTC. Blank uses the server cost estimate. The spread is manual and changes over time. The selected profile applies to new BTC signals only. The chart calculator has its own independent controls. The public backtest uses the server estimate. No MetaTrader connection is made.
+In Admin → Trade → Bitcoin select the account and enter a representative simultaneous Ask minus Bid in USD per BTC. Blank uses the server cost estimate. The spread is manual and changes over time. The selected profile applies to new BTC signals only. The chart calculator has its own independent controls. The public backtest uses the server estimate. No MetaTrader connection is made.
 
 [Exness contract specifications](https://get.exness.help/hc/en-us/articles/17854191888540-Cryptocurrencies) list 1 BTC per Standard lot and 0.01 BTC per MT5 Standard Cent lot. The profiles model zero separate commission and round down to 0.01 lots with a 200-lot cap. An entry smaller than 0.01 lot is skipped. Enter USD, including for a cent account with a USC balance divided by 100. Verify the account's volume step in MetaTrader. Margin availability is not simulated. The entry replays above use normalized risk units without lot size limits. The exit replay below applies the size step of the selected profile. Neither uses actual broker fills.
 
@@ -132,6 +132,6 @@ BTC_ROUND_TRIP_COST_USD=20 python ict_backtest.py /path/to/csv-folder --start 20
 
 ## Paper trading dashboard
 
-**Admin → Paper trading** shows the balance, open position, trade history, win rate, realized P&L, maximum drawdown and results per exit rule. It also shows the replay above from app/data/ictReplay.json. Update that file after changing rules or costs.
+**Admin → Trade → Paper trading** shows the balance, open position, trade history, win rate, realized P&L, maximum drawdown and results per exit rule. It also shows the replay above from app/data/ictReplay.json. Update that file after changing rules or costs.
 
 Position size uses the balance saved in the bot settings, so results do not compound. Open price changes are excluded. An expired trade has no P&L, including any partial profit it took. **Reset account** starts a new session at the saved balance and keeps old records in the database. It is unavailable while a trade is open, and trades only close while paper trading is on.

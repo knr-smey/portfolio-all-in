@@ -48,7 +48,7 @@ onBeforeUnmount(() => clearInterval(timer))
   <div class="paper">
     <div class="row">
       <strong v-if="account">{{ state }}</strong>
-      <NuxtLink to="/admin?section=bots" class="btn btn--small">{{ text.settings }}</NuxtLink>
+      <NuxtLink to="/admin?section=btc" class="btn btn--small">{{ text.settings }}</NuxtLink>
       <button type="button" class="btn btn--small" :disabled="busy" @click="load()">{{ text.refresh }}</button>
       <button type="button" class="btn btn--small" :disabled="busy || !!open || !account" :aria-describedby="open ? 'paper-reset-note' : undefined" @click="restart">{{ text.reset }}</button>
     </div>

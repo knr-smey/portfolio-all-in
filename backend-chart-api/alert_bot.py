@@ -1,7 +1,7 @@
 """
 alert_bot.py - The Telegram bots: one for Bitcoin, one for gold.
 
-Everything is set in the dashboard (/admin -> Signal bots): token, chat, topic,
+Everything is set in the dashboard (/admin -> Trade): token, chat, topic,
 timeframe, language and how many signals a day. Changes work within a minute, without a restart.
 
 A bot sends:
@@ -267,7 +267,7 @@ def main():
     signal.signal(signal.SIGTERM, _stop)
     signal.signal(signal.SIGINT, _stop)
 
-    log.info("Signal bots started, checking every %s s. Settings: /admin -> Signal bots", CHECK_INTERVAL_SECONDS)
+    log.info("Signal bots started, checking every %s s. Settings: /admin -> Trade", CHECK_INTERVAL_SECONDS)
     imported = False
     while not stop_event.is_set():
         # Include evaluation time in the interval to avoid drifting past 1m candles.

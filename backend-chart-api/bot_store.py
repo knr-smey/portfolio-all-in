@@ -2,7 +2,7 @@
 bot_store.py - The Telegram bots' settings, and which signals they have sent.
 
 The settings are in the table `signal_bots`, made by Laravel and edited in the
-dashboard (/admin -> Signal bots). The token and chat ID are locked there (see
+dashboard (/admin -> Trade). The token and chat ID are locked there (see
 secret_box.py). The sent signals are the chart's own data.
 """
 from dataclasses import dataclass, field

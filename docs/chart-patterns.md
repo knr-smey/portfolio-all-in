@@ -34,7 +34,7 @@ The following controls work independently of Show trades. These overlays use up 
 
 ## Market structure mode
 
-The chart opens in Market structure when the API has enough completed candles. Turn it off to see the original EMA strategy and its pattern controls. The sidebar shows both FVG analysis and the EMA strategy. The Market structure checkbox only changes the drawings. The shared calculator defaults to the EMA stop or 1.5 × ATR. When an FVG plan is active, its stop distance is also selectable. Use the language button in the header to switch between English and Khmer. The browser remembers your choice. The backtest covers EMA only. Telegram uses the strategy saved in Admin → Signal bots.
+The chart opens in Market structure when the API has enough completed candles. Turn it off to see the original EMA strategy and its pattern controls. The sidebar shows both FVG analysis and the EMA strategy. The Market structure checkbox only changes the drawings. The shared calculator defaults to the EMA stop or 1.5 × ATR. When an FVG plan is active, its stop distance is also selectable. Use the language button in the header to switch between English and Khmer. The browser remembers your choice. The backtest covers EMA only. Telegram uses the strategy saved in Admin → Trade.
 
 The scanner reads up to 180 closed candles. A swing needs two bars on each side. Supply and demand span the outer wick of the most recent qualifying swing high or low. A wick through a swing with a close back inside marks a liquidity sweep. A close beyond a swing marks a break of structure (BOS). A change of direction is labelled CHoCH, or MSS if the opposite swing was swept first. These labels describe the scanner's rules.
 
@@ -47,7 +47,7 @@ The entry marker uses that candle's close. The stop is the far gap edge and the 
 
 ## Telegram alerts
 
-In Admin → Signal bots, select **EMA only**, **Market structure (FVG) only** or **EMA + FVG**. Existing bots default to EMA only. Match the bot timeframe to the chart. Save the settings for each market separately. The bot works while the chart is closed.
+In Admin → Trade, select **EMA only**, **Market structure (FVG) only** or **EMA + FVG**. Existing bots default to EMA only. Match the bot timeframe to the chart. Save the settings for each market separately. The bot works while the chart is closed.
 
 The optional setup message announces a gap awaiting a retest. Confirmed entries include the entry close, stop, TP1 and TP2 guides and final TP. With results enabled, later closed candles can trigger milestone, stop, final target or invalidation messages. The stop takes precedence if a single candle touches both stop and target. No orders are placed. After a strategy or timeframe change, previously sent signals can still receive results.
 

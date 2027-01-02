@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Dashboard menu: a column on the left, or a bar with a menu button on phones.
-import { adminSections, adminText as text, type AdminSection } from '~/data/admin'
+import { adminMenu, adminText as text, type AdminSection } from '~/data/admin'
 import { site } from '~/data/site'
 
 defineProps<{ active: AdminSection; /** Sections with changes that are not saved */ unsaved: Partial<Record<AdminSection, boolean>> }>()
@@ -29,21 +29,23 @@ watch(() => route.fullPath, () => (open.value = false))
 
     <div id="admin-menu" class="menu" :class="{ 'is-open': open }">
       <nav :aria-label="text.title">
-        <ul class="list">
-          <li v-for="section in adminSections" :key="section">
-            <NuxtLink
-              :to="{ path: '/admin', query: section === 'overview' ? {} : { section } }"
-              class="item"
-              :class="{ 'is-active': active === section }"
-              :aria-current="active === section ? 'page' : undefined"
-            >
-              <AdminIcon :name="section" />
-              {{ text.sections[section].title }}
-              <span v-if="unsaved[section]" class="item__dot"><span class="visually-hidden">{{ text.editor.unsaved }}</span></span>
-            </NuxtLink>
-          </li>
-        </ul>
-
+        <template v-for="(group, index) in adminMenu" :key="index">
+          <p v-if="group.label" :id="`admin-group-${index}`" class="list__label">{{ group.label }}</p>
+          <ul class="list" :aria-labelledby="group.label ? `admin-group-${index}` : undefined">
+            <li v-for="section in group.sections" :key="section">
+              <NuxtLink
+                :to="{ path: '/admin', query: section === 'overview' ? {} : { section } }"
+                class="item"
+                :class="{ 'is-active': active === section }"
+                :aria-current="active === section ? 'page' : undefined"
+              >
+                <AdminIcon :name="section" />
+                {{ text.sections[section].title }}
+                <span v-if="unsaved[section]" class="item__dot"><span class="visually-hidden">{{ text.editor.unsaved }}</span></span>
+              </NuxtLink>
+            </li>
+          </ul>
+        </template>
       </nav>
 
       <ul class="list list--bottom">
@@ -136,6 +138,9 @@ watch(() => route.fullPath, () => (open.value = false))
 
 .list__label {
   padding: 20px 12px 8px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
 }
 
 .list--bottom {

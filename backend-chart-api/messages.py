@@ -1,7 +1,7 @@
 """
 messages.py - The text of every Telegram alert, in Khmer ("km") and English ("en").
 
-The language is chosen per bot in the dashboard (/admin -> Signal bots).
+The language is chosen per bot in the dashboard (/admin -> Trade).
 
 To change a sentence, just edit the text below. Trading words (BUY, SELL, SL,
 TP, EMA, RSI) are kept in English in brackets because brokers and TradingView

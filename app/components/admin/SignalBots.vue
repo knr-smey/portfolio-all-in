@@ -1,9 +1,9 @@
 <script setup lang="ts">
-// The chart's Telegram bots: one card per market.
+// The chart's Telegram bot of one market.
 import type { SignalBot } from '~/utils/signalBot'
 import { adminText } from '~/data/admin'
 
-const props = defineProps<{ /** This section is on screen */ open: boolean }>()
+const props = defineProps<{ market: SignalBot['market']; /** This section is on screen */ open: boolean }>()
 const dirty = defineModel<boolean>('dirty', { default: false })
 
 const text = adminText.bots
@@ -16,7 +16,7 @@ watch(unsaved, () => (dirty.value = Object.values(unsaved).some(Boolean)))
 async function load() {
   failed.value = false
   try {
-    bots.value = await adminFetch<SignalBot[]>('signal-bots')
+    bots.value = (await adminFetch<SignalBot[]>('signal-bots')).filter((bot) => bot.market === props.market)
   } catch (err) {
     if ([401, 419].includes(apiError(err).status ?? 0)) status.value = 'expired'
     else failed.value = true
@@ -50,8 +50,8 @@ const replace = (bot: SignalBot) => (bots.value = bots.value.map((b) => (b.marke
 <style scoped>
 .bots {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 760px;
   gap: 16px;
   padding-bottom: 32px;
 }
