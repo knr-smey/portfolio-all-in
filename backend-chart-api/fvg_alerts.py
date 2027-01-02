@@ -28,9 +28,13 @@ def targets(entry, target):
     yield 3, target
 
 
-def header(bot, tf, side, timestamp):
+def candle_time(timestamp):
     when = datetime.fromtimestamp(timestamp, timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    return f"FVG {side} · {short_name(bot.market)} ({tf}) · {when}"
+    return f"🕒 {when}"
+
+
+def header(bot, tf, side):
+    return f"FVG {side} · {short_name(bot.market)} ({tf})"
 
 
 def notify(bot, state, send, fresh):
@@ -49,8 +53,8 @@ def notify(bot, state, send, fresh):
                     return
                 side = "BUY" if gap["up"] else "SELL"
                 title = "រង់ចាំការសាកល្បងឡើងវិញ" if km else "WAIT · setup only, awaiting retest"
-                send(f"👀 {title}\n{header(bot, bot.timeframe, side, state['asOf'])}\n"
-                     f"FVG: {gap['low']:.2f} – {gap['high']:.2f}")
+                send(f"👀 {header(bot, bot.timeframe, side)}\n⏳ {title}\n\n"
+                     f"📍 FVG: {gap['low']:.2f} – {gap['high']:.2f}\n{candle_time(state['asOf'])}")
                 conn.execute("""INSERT INTO sent_alerts (key,value) VALUES (%s,%s)
                                 ON CONFLICT (key) DO UPDATE SET value=excluded.value""", (key, identity))
         return
@@ -60,11 +64,13 @@ def notify(bot, state, send, fresh):
     entry = "តម្លៃចូល" if km else "Entry"
     guide = "កម្រិតយោង" if km else "guide"
     final = "TP ចុងក្រោយ" if km else "Final TP"
-    lines = [header(bot, bot.timeframe, plan["side"], plan["time"]), title,
-             f"{entry}: {plan['entry']:.2f}", f"SL: {plan['stop']:.2f}"]
+    icon = "🟢" if plan["side"] == "BUY" else "🔴"
+    lines = [f"{icon} {header(bot, bot.timeframe, plan['side'])}", f"✅ {title}", "",
+             f"📍 {entry}: {plan['entry']:.2f}", f"🛑 SL: {plan['stop']:.2f}"]
     for stage, price in targets(plan["entry"], plan["target"]):
         label = final if stage == 3 else f"TP{stage} ({guide})"
-        lines.append(f"{label}: {price:.2f}")
+        lines.append(f"{'🎯' if stage == 3 else '▫️'} {label}: {price:.2f}")
+    lines.extend(["", candle_time(plan["time"])])
     if bot_store.reserve_fvg(bot, plan):
         try:
             send("\n".join(lines))
@@ -114,7 +120,9 @@ def results(bot, row, snapshot, send, cutoff):
                 verb = "បានប៉ះ" if km else "reached"
                 label = f"{name} {verb} · {price:.2f}"
             try:
-                send(f"{header(bot, tf, side, timestamp)}\n{label}")
+                icon = {"SL": "🛑", "INVALIDATED": "⚠️", "Final TP": "✅"}.get(name, "🎯")
+                send(f"{icon} {label}\n{header(bot, tf, side)}\n\n📍 {'តម្លៃចូល' if km else 'Entry'}: {entry:.2f}\n"
+                     f"{candle_time(time)}")
             except Refused:
                 bot_store.set_fvg_stage(bot.market, tf, timestamp, step, stage)
                 raise

@@ -40,27 +40,20 @@ def entry(trade: dict, candle, timeframe: str, lang: str, name: str = "GOLD") ->
     side = _side_name(trade["side"])
     buy = side == "BUY"
     icon = "🟢" if buy else "🔴"
-    if lang == "km":
-        title = f"{icon} {'ទិញ' if buy else 'លក់'} {name} ({side} {name}) ({timeframe})"
-        return (
-            f"{title}\n"
-            f"តម្លៃចូល (Entry): {trade['entry']:.2f}\n"
-            f"ឈប់ខាត (SL): {trade['sl']:.2f}\n"
-            f"យកចំណេញ (TP): {trade['tp']:.2f}\n"
-            f"ទំហំ (Lots): {trade['lots']:.2f}\n"
-            f"និន្នាការ (Trend): {TREND_KM.get(candle['trend'], candle['trend'])}\n"
-            f"RSI: {candle['rsi']:.1f}\n"
-            f"ពេលទៀន (Candle): {candle.name:%Y-%m-%d %H:%M}"
-        )
+    km = lang == "km"
+    action = "ទិញ" if buy else "លក់"
+    title = f"{action} ({side} {name})" if km else f"{side} {name}"
+    trend = candle["trend"]
+    trend_icon = {"UP": "📈", "DOWN": "📉"}.get(trend, "↔️")
     return (
-        f"{icon} {side} {name} ({timeframe})\n"
-        f"Entry: {trade['entry']:.2f}\n"
-        f"SL: {trade['sl']:.2f}\n"
-        f"TP: {trade['tp']:.2f}\n"
-        f"Lots: {trade['lots']:.2f}\n"
-        f"Trend: {candle['trend']}\n"
-        f"RSI: {candle['rsi']:.1f}\n"
-        f"Candle: {candle.name:%Y-%m-%d %H:%M}"
+        f"{icon} {title} ({timeframe}) · EMA\n\n"
+        f"📍 {'តម្លៃចូល (Entry)' if km else 'Entry'}: {trade['entry']:.2f}\n"
+        f"🛑 {'កាត់ខាត (SL)' if km else 'SL'}: {trade['sl']:.2f}\n"
+        f"🎯 {'យកចំណេញ (TP)' if km else 'TP'}: {trade['tp']:.2f}\n"
+        f"📦 {'ទំហំ (Lots)' if km else 'Lots'}: {trade['lots']:.2f}\n\n"
+        f"{trend_icon} {'និន្នាការ' if km else 'Trend'}: {TREND_KM.get(trend, trend) if km else trend}"
+        f"  ·  RSI: {candle['rsi']:.1f}\n"
+        f"🕒 {'ពេលទៀន' if km else 'Candle'}: {candle.name:%Y-%m-%d %H:%M}"
     )
 
 
@@ -71,37 +64,28 @@ def exit_(trade, timeframe: str, lang: str, name: str = "GOLD") -> str:
     side = _side_name(trade["side"])
     buy = side == "BUY"
     reason = trade["reason"]
-    if lang == "km":
-        side_km = "ការទិញ" if buy else "ការលក់"
-        if reason == "TP":
-            title = f"✅ ដល់គោលដៅចំណេញ (TP HIT) – {side_km} ({side} {name}) ({timeframe})"
-        elif reason == "SL":
-            title = f"❌ ប៉ះឈប់ខាត (SL HIT) – {side_km} ({side} {name}) ({timeframe})"
-        else:
-            stop = "ឈប់ទិញ" if buy else "ឈប់លក់"
-            cross = "EMA 9 កាត់ចុះក្រោម EMA 21 វិញ" if buy else "EMA 9 កាត់ឡើងលើ EMA 21 វិញ"
-            title = f"⚠️ ចេញពី{side_km} (EXIT {side} {name}) – {stop} ({timeframe})\n{cross}"
-        return (
-            f"{title}\n"
-            f"តម្លៃចូល (Entry): {trade['entry']:.2f}\n"
-            f"តម្លៃចេញ (Exit): {trade['exit']:.2f}\n"
-            f"លទ្ធផល (Result): {trade['result_r']:+.2f}R\n"
-            f"ពេលទៀន (Candle): {trade['exit_date']:%Y-%m-%d %H:%M}"
-        )
+    km = lang == "km"
     if reason == "TP":
-        title = f"✅ TP HIT - {side} {name} ({timeframe})"
+        title = "✅ ដល់គោលដៅចំណេញ (TP HIT)" if km else "✅ TP HIT"
     elif reason == "SL":
-        title = f"❌ SL HIT - {side} {name} ({timeframe})"
+        title = "🛑 ប៉ះកម្រិតកាត់ខាត (SL HIT)" if km else "🛑 SL HIT"
     else:
-        action = "Stop buying" if buy else "Stop selling"
-        cross = "below" if buy else "above"
-        title = f"⚠️ EXIT {side} {name} - {action} ({timeframe})\nEMA 9 crossed back {cross} EMA 21"
+        title = "⚠️ ចេញមុន (EXIT)" if km else "⚠️ EARLY EXIT"
+    heading = f"{title}\n{side} {name} ({timeframe}) · EMA"
+    if reason not in ("TP", "SL"):
+        if km:
+            cross = "កាត់ចុះក្រោម" if buy else "កាត់ឡើងលើ"
+            heading += f"\nEMA 9 {cross} EMA 21 វិញ"
+        else:
+            heading += f"\nEMA 9 crossed back {'below' if buy else 'above'} EMA 21"
+    result = trade["result_r"]
+    icon = "📈" if result > 0 else "📉" if result < 0 else "➖"
     return (
-        f"{title}\n"
-        f"Entry: {trade['entry']:.2f}\n"
-        f"Exit: {trade['exit']:.2f}\n"
-        f"Result: {trade['result_r']:+.2f}R\n"
-        f"Candle: {trade['exit_date']:%Y-%m-%d %H:%M}"
+        f"{heading}\n\n"
+        f"📍 {'តម្លៃចូល (Entry)' if km else 'Entry'}: {trade['entry']:.2f}\n"
+        f"🏁 {'តម្លៃចេញ (Exit)' if km else 'Exit'}: {trade['exit']:.2f}\n"
+        f"{icon} {'លទ្ធផល (Result)' if km else 'Result'}: {result:+.2f}R\n\n"
+        f"🕒 {'ពេលទៀន' if km else 'Candle'}: {trade['exit_date']:%Y-%m-%d %H:%M}"
     )
 
 
@@ -163,12 +147,12 @@ def status(st: dict, candle, timeframe: str, settings, lang: str, name: str | No
         title, lines = _status_km(st, settings)
         trend = TREND_KM.get(candle["trend"], candle["trend"])
         return (
-            f"{title} – {name} ({timeframe})\n" + "\n".join(lines) + "\n\n"
-            f"តម្លៃ: {candle['Close']:.2f} · និន្នាការ {trend} · RSI {candle['rsi']:.0f}\n"
-            f"ពេលទៀន (Candle): {candle.name:%Y-%m-%d %H:%M}"
+            f"{title} · {name} ({timeframe}) · EMA\n\n• " + "\n• ".join(lines) + "\n\n"
+            f"💵 តម្លៃ: {candle['Close']:.2f} · និន្នាការ {trend} · RSI {candle['rsi']:.0f}\n"
+            f"🕒 ពេលទៀន (Candle): {candle.name:%Y-%m-%d %H:%M}"
         )
     return (
-        f"{st['icon']} {st['title']} – {name} ({timeframe})\n" + "\n".join(st["lines"]) + "\n\n"
-        f"Price: {candle['Close']:.2f} · Trend {candle['trend']} · RSI {candle['rsi']:.0f}\n"
-        f"Candle: {candle.name:%Y-%m-%d %H:%M}"
+        f"{st['icon']} {st['title']} · {name} ({timeframe}) · EMA\n\n• " + "\n• ".join(st["lines"]) + "\n\n"
+        f"💵 Price: {candle['Close']:.2f} · Trend {candle['trend']} · RSI {candle['rsi']:.0f}\n"
+        f"🕒 Candle: {candle.name:%Y-%m-%d %H:%M}"
     )
