@@ -3,6 +3,9 @@ import { isToolSection, type ToolSlug } from '~/data/admin'
 
 const toolIcons = { 'remove-bg': 'removebg', 'video-downloader': 'video', 'subtitle-generator': 'subtitle', chart: 'chart' } as const
 const paths = {
+  trade: 'M3 3v18h18M6 15l5-6 4 3 6-8M16 4h5v5',
+  website: 'M3 4h18v16H3zM3 9h18M9 9v11',
+  close: 'M6 6l12 12M18 6 6 18',
   overview: 'M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z',
   experience: 'M4 8h16v11H4zM9 8V5h6v3M4 13h16',
   education: 'm2 9 10-5 10 5-10 5zM6 11.5V17c3 2.5 9 2.5 12 0v-5.5',

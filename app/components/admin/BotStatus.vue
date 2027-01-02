@@ -9,7 +9,7 @@ const enabled = defineModel<boolean>('enabled', { required: true })
 
 const text = adminText.bots
 const savedPaper = computed(() => props.bot.strategy === 'ict' && props.bot.ict?.mode === 'paper')
-const full = computed(() => props.bot.sentToday >= props.bot.dailyLimit)
+const full = computed(() => props.bot.dailyLimit > 0 && props.bot.sentToday >= props.bot.dailyLimit)
 const losing = computed(() => props.bot.dailyLossLimit != null && props.bot.dailyLossLimit !== '' && props.bot.todayR <= -props.bot.dailyLossLimit)
 const today = computed(() => `${props.bot.todayR > 0 ? '+' : ''}${props.bot.todayR.toFixed(2)}R`)
 const state = computed(() => {
@@ -31,6 +31,7 @@ const summary = computed(() => {
     <div class="about">
       <p class="state" :class="state.color" role="status">{{ state.label }}</p>
       <p v-if="bot.enabled" class="muted">{{ summary }}</p>
+      <strong v-if="bot.signalOnly && !savedPaper">Signal Only · No position sizing</strong>
       <label class="switch">
         <input v-model="enabled" type="checkbox" role="switch" />
         <strong>{{ paper ? text.enabledPaper : text.enabled }}</strong>
@@ -39,11 +40,11 @@ const summary = computed(() => {
 
     <div v-if="!savedPaper" class="count">
       <p class="count__line"><span class="muted">{{ text.count.label }}</span><strong>{{ text.count.value(bot.sentToday, bot.dailyLimit) }}</strong></p>
-      <progress :max="bot.dailyLimit" :value="Math.min(bot.sentToday, bot.dailyLimit)" :aria-label="text.count.label" />
+      <progress v-if="bot.dailyLimit > 0" :max="bot.dailyLimit" :value="Math.min(bot.sentToday, bot.dailyLimit)" :aria-label="text.count.label" />
       <p class="muted">{{ text.count.today(today) }}</p>
       <p v-if="losing && bot.enabled" class="full">{{ text.count.lossLimit }}</p>
       <p v-else-if="full && bot.enabled" class="full">{{ text.count.full }}</p>
-      <button type="button" class="btn btn--small" :disabled="resetting || !bot.sentToday" @click="$emit('reset')">
+      <button v-if="bot.dailyLimit > 0" type="button" class="btn btn--small" :disabled="resetting || !bot.sentToday" @click="$emit('reset')">
         {{ resetting ? text.count.resetting : text.count.reset }}
       </button>
     </div>

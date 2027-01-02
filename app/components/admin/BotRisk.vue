@@ -3,11 +3,12 @@
 import type { SignalBot, SignalBotErrors, SignalBotSettings } from '~/utils/signalBot'
 import { adminText } from '~/data/admin'
 
-defineProps<{ market: SignalBot['market']; errors: SignalBotErrors; paper: boolean }>()
+const props = defineProps<{ market: SignalBot['market']; errors: SignalBotErrors; paper: boolean }>()
 const draft = defineModel<SignalBotSettings>({ required: true })
 
 const text = adminText.bots
 const uid = useId()
+const signalOnly = computed(() => props.market === 'BTCUSD' && !props.paper && draft.value.signalOnly)
 const amount = computed(() => {
   const { accountBalance, riskPercent } = draft.value
   if (!(accountBalance > 0 && riskPercent > 0 && riskPercent <= 100)) return '—'
@@ -18,7 +19,15 @@ const amount = computed(() => {
 
 <template>
   <BotSection v-bind="text.sections.risk">
-    <div class="pair">
+    <div v-if="market === 'BTCUSD' && !paper" class="signal-mode">
+      <label class="check">
+        <input v-model="draft.signalOnly" type="checkbox" role="switch" />
+        <strong>Signal Only</strong>
+      </label>
+      <p class="help">Send qualifying BTC signals without checking your balance or minimum lot size. Daily limits and estimated trading costs still apply.</p>
+      <p v-if="signalOnly" class="help">New results are tracked in R only. Your sizing settings are saved for later.</p>
+    </div>
+    <div v-if="!signalOnly" class="pair">
       <div class="field">
         <label :for="`${uid}-balance`">{{ text.balance }}</label>
         <input
@@ -36,7 +45,7 @@ const amount = computed(() => {
         <p v-if="errors.riskPercent" :id="`${uid}-risk-note`" class="error">{{ errors.riskPercent }}</p>
       </div>
     </div>
-    <div class="amount">
+    <div v-if="!signalOnly" class="amount">
       <p aria-live="polite"><span>{{ text.riskAmount }}</span> <strong>{{ amount }}</strong></p>
       <p class="help">{{ text.riskHelp }}</p>
     </div>
@@ -50,7 +59,7 @@ const amount = computed(() => {
       <p :id="`${uid}-loss-note`" :class="errors.dailyLossLimit ? 'error' : 'help'">{{ errors.dailyLossLimit ?? text.lossHelp }}</p>
     </div>
 
-    <template v-if="market === 'BTCUSD'">
+    <template v-if="market === 'BTCUSD' && !signalOnly">
       <div class="field">
         <label :for="`${uid}-broker`">{{ text.broker }}</label>
         <select :id="`${uid}-broker`" v-model="draft.btcProfile" class="input" @change="draft.btcSpread = null">
@@ -71,6 +80,9 @@ const amount = computed(() => {
 </template>
 
 <style scoped>
+.signal-mode { display: grid; gap: 6px; padding: 16px; border-radius: var(--radius-sm); background: var(--surface-2); }
+.signal-mode label { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.signal-mode input { width: 18px; height: 18px; accent-color: var(--accent); }
 .amount { padding: 14px 16px; border-radius: var(--radius-sm); background: var(--surface-2); }
 .amount p:first-child { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 4px; }
 .amount strong { font-size: 1.3rem; }

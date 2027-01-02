@@ -15,11 +15,14 @@ const uid = useId()
     <div class="pair">
       <div class="field">
         <label :for="`${uid}-limit`">{{ text.dailyLimit }}</label>
-        <input
-          :id="`${uid}-limit`" v-model.number="draft.dailyLimit" type="number" inputmode="numeric" min="1" :max="BOT_MAX_SIGNALS" class="input"
+        <select
+          :id="`${uid}-limit`" v-model="draft.dailyLimit" class="input"
           :aria-invalid="!!errors.dailyLimit" :aria-describedby="`${uid}-limit-note`"
-        />
-        <p :id="`${uid}-limit-note`" :class="errors.dailyLimit ? 'error' : 'help'">{{ errors.dailyLimit ?? text.dailyHelp }}</p>
+        >
+          <option v-for="limit in BOT_MAX_SIGNALS" :key="limit" :value="limit">{{ limit }}</option>
+          <option :value="0">{{ text.unlimited }}</option>
+        </select>
+        <p :id="`${uid}-limit-note`" :class="errors.dailyLimit ? 'error' : 'help'">{{ errors.dailyLimit ?? (draft.dailyLimit === 0 ? text.unlimitedHelp : text.dailyHelp) }}</p>
       </div>
       <div class="field">
         <label :for="`${uid}-language`">{{ text.language }}</label>

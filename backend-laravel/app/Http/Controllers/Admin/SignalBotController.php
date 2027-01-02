@@ -35,7 +35,7 @@ class SignalBotController extends Controller
 
         return response()->json([
             'totals' => $signals()->whereNotNull('result_r')->groupBy('strategy', 'timeframe')->orderBy('strategy')->orderBy('timeframe')
-                ->selectRaw('strategy, timeframe, count(*) AS count, count(*) FILTER (WHERE result_r > 0) AS wins, sum(result_r) AS net, sum(result_r * risk_usd)::float AS usd')
+                ->selectRaw('strategy, timeframe, count(*) AS count, count(*) FILTER (WHERE result_r > 0) AS wins, sum(result_r) AS net, CASE WHEN count(risk_usd) = count(*) THEN sum(result_r * risk_usd)::float END AS usd')
                 ->get(),
             'latest' => $signals()->where(fn ($query) => $query->where('open', true)->orWhereNotNull('result'))
                 ->orderByDesc('sent_at')->limit(50)

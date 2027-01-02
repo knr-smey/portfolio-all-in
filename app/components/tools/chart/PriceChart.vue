@@ -9,10 +9,27 @@ const props = defineProps<{ emaTouch?: 'SL' | 'TP'; structureTouch?: 'SL' | 'TP'
 const { theme } = useTheme()
 const priceBox = ref<HTMLElement>()
 const rsiBox = ref<HTMLElement>()
-const showTrades = ref(true)
-const showStructure = defineModel<boolean>('structure', { required: true })
-const showProfile = ref(false)
-const showIct = ref(false)
+const layerStorageKey = 'chart-layers-v1'
+const layers = reactive({
+  showTrades: true, showStructure: true, showProfile: false, showIct: false,
+  levels: true, zones: true, trends: true, patterns: true, events: true,
+})
+const { showTrades, showStructure, showProfile, showIct } = toRefs(layers)
+
+// Restore all preferences, including overlays hidden in market structure mode.
+onMounted(() => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(layerStorageKey) ?? '{}')
+    for (const key of Object.keys(layers) as (keyof typeof layers)[]) {
+      if (typeof saved?.[key] === 'boolean') layers[key] = saved[key]
+    }
+  } catch { /* Keep defaults if storage is unavailable or invalid. */ }
+
+  watch(layers, () => {
+    try { localStorage.setItem(layerStorageKey, JSON.stringify(layers)) } catch { /* Session only. */ }
+  }, { flush: 'sync' })
+})
+
 const ictRange = computed(() => {
   const chart = props.data?.chart
   const end = chart?.marketStructure?.asOf
@@ -31,8 +48,35 @@ const ictRange = computed(() => {
 const market = computed(() => showStructure.value ? props.data?.chart.marketStructure : null)
 const plan = computed(() => market.value?.plan)
 const hasVolume = computed(() => props.data?.chart.candles.some(c => (c.volume ?? 0) > 0))
-const layers = reactive({ levels: true, zones: true, trends: true, patterns: true, events: true })
 const structure = computed(() => market.value ? null : props.data?.chart.structure)
+const layerMenu = ref<HTMLElement>()
+const layerButton = ref<HTMLButtonElement>()
+const layerId = useId()
+const layersOpen = ref(false)
+const layerCount = computed(() => [
+  market.value, ictRange.value && showIct.value, hasVolume.value && showProfile.value,
+  !market.value && showTrades.value, !market.value && props.data?.chart.patterns && layers.patterns,
+  structure.value && layers.levels, structure.value && layers.zones,
+  structure.value && layers.trends, structure.value && layers.events,
+].filter(Boolean).length)
+
+function dismissLayers(event: Event) {
+  if (!layerMenu.value?.contains(event.target as Node)) layersOpen.value = false
+}
+function closeLayers() {
+  layersOpen.value = false
+  layerButton.value?.focus({ preventScroll: true })
+}
+watch(layersOpen, (open, _, cleanup) => {
+  if (!open) return
+  document.addEventListener('pointerdown', dismissLayers, true)
+  document.addEventListener('focusin', dismissLayers)
+  cleanup(() => {
+    document.removeEventListener('pointerdown', dismissLayers, true)
+    document.removeEventListener('focusin', dismissLayers)
+  })
+})
+
 const outline = computed(() => layers.patterns ? structure.value?.outline : null)
 const patterns = computed(() => !market.value && layers.patterns ? props.data?.chart.patterns : undefined)
 
@@ -238,8 +282,6 @@ onBeforeUnmount(() => {
 
 watch(() => props.data, showData)
 watch(() => props.bar, showBar)
-watch(showTrades, redraw)
-watch(showIct, redraw)
 watch([() => props.structureTouch, () => props.emaTouch], redraw)
 watch(showProfile, (enabled) => {
   const scale = priceChart?.timeScale()
@@ -252,11 +294,6 @@ watch(showProfile, (enabled) => {
       scale.setVisibleLogicalRange({ from: end - (range.to - range.from), to: end })
     }
   }
-  redraw()
-})
-watch(showStructure, () => {
-  drawPatterns()
-  redraw()
 })
 watch(layers, () => { drawPatterns(); redraw() })
 watch(theme, () => nextTick(applyColors))
@@ -265,26 +302,51 @@ watch(theme, () => nextTick(applyColors))
 <template>
   <figure class="chart" :aria-label="label" :aria-busy="loading">
     <figcaption class="legend">
-      <label v-if="data?.chart.marketStructure" class="toggle mode">
-        <input v-model="showStructure" type="checkbox" /> {{ tr('Market structure', 'រចនាសម្ព័ន្ធទីផ្សារ') }}
-      </label>
-      <label v-if="ictRange" class="toggle"><input v-model="showIct" type="checkbox" /> ICT · Premium / Discount</label>
-      <label v-if="hasVolume" class="toggle"><input v-model="showProfile" type="checkbox" /> {{ tr('Volume profile', 'បរិមាណជួញដូរតាមតម្លៃ') }}</label>
-      <template v-if="!market">
+      <div ref="layerMenu" class="layer-menu" @keydown.esc.stop="closeLayers">
+        <button ref="layerButton" type="button" class="layer-button" :aria-expanded="layersOpen"
+          :aria-controls="layerId" @click="layersOpen = !layersOpen">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
+            <path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5" />
+          </svg>
+          {{ tr('Layers', 'ស្រទាប់') }}
+          <span class="count">{{ layerCount }}</span>
+          <svg class="arrow" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+            <path d="m2 4 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" />
+          </svg>
+        </button>
+        <div v-show="layersOpen" :id="layerId" class="layer-panel">
+          <div class="layer-heading">
+            <strong>{{ tr('Layers', 'ស្រទាប់') }}</strong>
+            <button type="button" @click="closeLayers">{{ tr('Done', 'រួចរាល់') }}</button>
+          </div>
+          <fieldset v-if="data?.chart.marketStructure || ictRange || hasVolume">
+            <legend>{{ tr('Indicators', 'សូចនាករ') }}</legend>
+            <label v-if="data?.chart.marketStructure" class="toggle">
+              <input v-model="showStructure" type="checkbox" /> {{ tr('Market structure', 'រចនាសម្ព័ន្ធទីផ្សារ') }}
+            </label>
+            <label v-if="ictRange" class="toggle"><input v-model="showIct" type="checkbox" /> ICT · Premium / Discount</label>
+            <label v-if="hasVolume" class="toggle"><input v-model="showProfile" type="checkbox" /> {{ tr('Volume profile', 'បរិមាណជួញដូរតាមតម្លៃ') }}</label>
+          </fieldset>
+          <fieldset v-if="!market">
+            <legend>{{ tr('Trades & analysis', 'ការជួញដូរ និងការវិភាគ') }}</legend>
+            <label class="toggle"><input v-model="showTrades" type="checkbox" /> {{ text.showTrades }}</label>
+            <label v-if="data?.chart.patterns" class="toggle"><input v-model="layers.patterns" type="checkbox" /> {{ tr('Patterns', 'ទម្រង់ក្រាហ្វ') }}</label>
+            <template v-if="structure">
+              <label class="toggle"><input v-model="layers.levels" type="checkbox" /> {{ tr('Levels', 'កម្រិតតម្លៃ') }}</label>
+              <label class="toggle"><input v-model="layers.zones" type="checkbox" /> {{ tr('Zones', 'តំបន់') }}</label>
+              <label class="toggle"><input v-model="layers.trends" type="checkbox" /> {{ tr('Trendlines', 'បន្ទាត់និន្នាការ') }}</label>
+              <label class="toggle"><input v-model="layers.events" type="checkbox" /> {{ tr('Breakouts & reversals', 'ការបំបែក និងការប្ដូរទិស') }}</label>
+            </template>
+          </fieldset>
+        </div>
+      </div>
+      <span v-if="!market" class="keys">
         <span class="key key--fast">{{ text.ema(9) }}</span>
         <span class="key key--slow">{{ text.ema(21) }}</span>
         <span class="key key--long">{{ text.ema(200) }}</span>
-        <label class="toggle"><input v-model="showTrades" type="checkbox" /> {{ text.showTrades }}</label>
-        <label v-if="data?.chart.patterns" class="toggle"><input v-model="layers.patterns" type="checkbox" /> {{ tr('Patterns', 'ទម្រង់ក្រាហ្វ') }}</label>
-        <template v-if="structure">
-          <label class="toggle"><input v-model="layers.levels" type="checkbox" /> {{ tr('Levels', 'កម្រិតតម្លៃ') }}</label>
-          <label class="toggle"><input v-model="layers.zones" type="checkbox" /> {{ tr('Zones', 'តំបន់') }}</label>
-          <label class="toggle"><input v-model="layers.trends" type="checkbox" /> {{ tr('Trendlines', 'បន្ទាត់និន្នាការ') }}</label>
-          <label class="toggle"><input v-model="layers.events" type="checkbox" /> {{ tr('Breakouts & reversals', 'ការបំបែក និងការប្ដូរទិស') }}</label>
-        </template>
-      </template>
+      </span>
       <span v-else-if="!showIct || !ictRange">{{ tr('Swings · Supply & demand · FVG retests', 'កំពូល និងបាត · តំបន់ Supply និង Demand · Retest FVG') }}</span>
-      <span v-if="showIct && ictRange">
+      <span v-if="showIct && ictRange" class="summary">
         {{ tr('50 closed candles', 'ទៀនបិទចុងក្រោយ ៥០') }} · {{ ictRange.zone }} · EQ 50% {{ formatNumber(ictRange.mid) }}
       </span>
     </figcaption>
@@ -337,6 +399,7 @@ watch(theme, () => nextTick(applyColors))
 
 <style scoped>
 .chart {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -368,15 +431,122 @@ watch(theme, () => nextTick(applyColors))
 .key--slow { --key: var(--accent); }
 .key--long { --key: var(--fg); }
 
-.toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: auto;
+.keys { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.key { white-space: nowrap; }
+.summary { margin-left: auto; font-variant-numeric: tabular-nums; }
+.layer-button, .keys, .toggle { align-items: center; }
+.layer-button {
+  display: flex;
+  gap: 8px;
+  min-height: 36px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--fg);
+  font-weight: 600;
 }
-
-.toggle.mode { margin-left: 0; }
-.toggle + .toggle { margin-left: 0; }
+.layer-button:hover, .layer-button[aria-expanded="true"] { border-color: var(--accent); }
+.layer-button[aria-expanded="true"] .arrow { transform: rotate(180deg); }
+.count {
+  min-width: 20px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent) 17%, transparent);
+  color: var(--accent-hover);
+  font-size: .75rem;
+  line-height: 20px;
+}
+.layer-panel {
+  position: absolute;
+  z-index: 12;
+  top: 54px;
+  left: 12px;
+  width: min(300px, 100% - 24px);
+  max-height: min(100% - 66px, 70dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 12px 32px var(--shadow);
+}
+.layer-panel fieldset { min-width: 0; padding: 0; border: 0; }
+.layer-panel fieldset + fieldset { margin-top: 6px; }
+.layer-panel legend { width: 100%; padding: 6px 10px; font-weight: 700; font-size: .77rem; }
+.layer-panel fieldset + fieldset legend { border-top: 1px solid var(--line); padding-top: 12px; }
+.toggle {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  min-height: 38px;
+  color: var(--fg);
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: .86rem;
+}
+.toggle:hover, .toggle:focus-within { background: var(--bg); }
+.toggle input {
+  appearance: none;
+  flex: none;
+  width: 32px;
+  height: 18px;
+  padding: 3px;
+  border-radius: 20px;
+  background: var(--muted);
+}
+.toggle input::before {
+  content: '';
+  display: block;
+  width: 12px;
+  height: 12px;
+  background: var(--surface);
+  border-radius: 50%;
+}
+.toggle input:checked { background: var(--accent); }
+.toggle input:checked::before { transform: translateX(14px); }
+.layer-heading { display: none; }
+@media (max-width: 1023px) {
+  .layer-panel {
+    position: fixed;
+    inset: auto 10px calc(72px + env(safe-area-inset-bottom));
+    margin: 0 auto;
+    width: min(380px, 100% - 20px);
+    max-height: calc(100dvh - 100px - env(safe-area-inset-bottom) - env(safe-area-inset-top));
+    padding-top: 0;
+  }
+  .layer-heading {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-left: 10px;
+    color: var(--fg);
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    font-size: .95rem;
+  }
+  .layer-heading button {
+    background: transparent;
+    border: 0;
+    min-height: 44px;
+    padding: 0 10px;
+    color: var(--accent-hover);
+    font-weight: 700;
+  }
+}
+@media (max-width: 600px) {
+  .legend { padding-inline: 10px; gap: 6px 10px; }
+  .keys { gap: 8px; font-size: .72rem; }
+  .key::before { width: 9px; margin-right: 3px; }
+  .toggle { min-height: 44px; }
+  .summary { margin-left: 0; }
+}
 
 .patterns {
   padding: 8px 16px;
@@ -387,10 +557,6 @@ watch(theme, () => nextTick(applyColors))
 
 .patterns strong { color: var(--accent); }
 .patterns small { color: var(--muted); }
-
-.toggle input {
-  accent-color: var(--accent);
-}
 
 .price {
   position: relative;

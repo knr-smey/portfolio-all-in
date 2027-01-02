@@ -10,12 +10,16 @@ export const adminSections = ['overview', 'profile', 'experience', 'education', 
 export type AdminSection = (typeof adminSections)[number]
 
 /** The menu, in groups. A group without a label has no heading. */
-const toolSections: readonly AdminSection[] = ['availability', ...toolSlugs]
-const tradeSections: readonly AdminSection[] = ['btc', 'gold', 'paper']
-export const adminMenu: { label?: string; sections: readonly AdminSection[] }[] = [
-  { sections: adminSections.filter((section) => !tradeSections.includes(section) && !toolSections.includes(section)) },
-  { label: 'Tools', sections: toolSections },
-  { label: 'Trade', sections: tradeSections },
+export const adminMenu: {
+  label?: string
+  icon?: 'projects' | 'tools' | 'trade' | 'website'
+  sections: readonly AdminSection[]
+}[] = [
+  { sections: ['overview'] },
+  { label: 'Portfolio', icon: 'projects', sections: ['profile', 'experience', 'education', 'skills', 'technology', 'projects', 'posts'] },
+  { label: 'Tools', icon: 'tools', sections: ['availability', ...toolSlugs] },
+  { label: 'Trade', icon: 'trade', sections: ['btc', 'gold', 'paper'] },
+  { label: 'Website', icon: 'website', sections: ['site', 'pages', 'media'] },
 ]
 
 export const adminText = {
@@ -116,12 +120,14 @@ export const adminText = {
     enabled: 'Send signals to Telegram',
     enabledPaper: 'Run paper trading',
     summary: {
-      telegram: (strategy: string, timeframe: string, limit: number) => `Sends up to ${limit} ${strategy} signals a day to Telegram. Timeframe: ${timeframe}.`,
+      telegram: (strategy: string, timeframe: string, limit: number) => limit === 0
+        ? `Sends every eligible ${strategy} signal to Telegram. No daily cap. Timeframe: ${timeframe}.`
+        : `Sends up to ${limit} ${strategy} signals a day to Telegram. Timeframe: ${timeframe}.`,
       paper: (timeframe: string) => `Practises ICT + SMC trades with fake money. Nothing goes to Telegram. Timeframe: ${timeframe}.`,
     },
     count: {
       label: 'Signals sent today',
-      value: (sent: number, limit: number) => `${sent} of ${limit}`,
+      value: (sent: number, limit: number) => limit === 0 ? `${sent} · Unlimited` : `${sent} of ${limit}`,
       full: 'Daily limit reached. New signals start again at midnight, Cambodia time.',
       reset: 'Reset count to 0',
       resetting: 'Resetting…',
@@ -188,7 +194,9 @@ export const adminText = {
     riskAmount: 'You risk per trade',
     riskHelp: 'About what you lose if the stop loss is hit. Update the balance yourself when it changes.',
     saveState: { dirty: 'Changes not saved yet', clean: 'Everything is saved' },
-    dailyLimit: 'Most signals a day',
+    dailyLimit: 'Daily signal limit',
+    unlimited: 'Unlimited',
+    unlimitedHelp: 'Send every eligible BUY or SELL signal. Risk limits still apply.',
     lossLimit: 'Stop for the day after losing (R)',
     lossPlaceholder: 'No limit',
     lossHelp: '1R is the risk of one trade. 3 means: after losing 3 full trades, net, no new signals until midnight. Empty means no limit.',

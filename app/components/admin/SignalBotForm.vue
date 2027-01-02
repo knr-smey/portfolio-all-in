@@ -54,6 +54,14 @@ async function run(what: 'save' | 'test' | 'reset', action: () => Promise<void>)
 
 function save() {
   const settings = { ...draft.value, dailyLossLimit: draft.value.dailyLossLimit === '' ? null : draft.value.dailyLossLimit, btcSpread: draft.value.btcProfile === 'generic' || draft.value.btcSpread === '' ? null : draft.value.btcSpread, token: draft.value.token.trim(), chatId: draft.value.chatId.trim(), topicId: draft.value.topicId.trim() }
+  // Keep saved sizing preferences when those fields are hidden.
+  if (settings.signalOnly && !paper.value) {
+    const saved = botSettings(props.bot)
+    settings.accountBalance = saved.accountBalance
+    settings.riskPercent = saved.riskPercent
+    settings.btcProfile = saved.btcProfile
+    settings.btcSpread = saved.btcSpread === '' ? null : saved.btcSpread
+  }
   const found = validateSignalBot(settings, !!props.bot.tokenEnd)
   if (Object.keys(found).length) return showErrors(found)
   return run('save', async () => {

@@ -12,6 +12,7 @@ class SignalBotRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'signalOnly' => ['sometimes', 'boolean:strict'],
             'enabled' => ['required', 'boolean:strict'],
             'token' => ['nullable', 'string', 'regex:/^\d{6,12}:[\w-]{30,60}$/D'], // empty = keep the saved one
             'chatId' => ['nullable', 'string', 'regex:/^(-?\d{4,20}|@\w{5,32})$/D'],
@@ -30,7 +31,7 @@ class SignalBotRequest extends FormRequest
             'language' => ['required', Rule::in(['km', 'en'])],
             'accountBalance' => ['required_with:riskPercent', 'numeric', 'decimal:0,2', 'between:0.01,999999999999.99'],
             'riskPercent' => ['required_with:accountBalance', 'numeric', 'decimal:0,2', 'between:0.01,100'],
-            'dailyLimit' => ['required', 'integer:strict', 'between:1,20'],
+            'dailyLimit' => ['required', 'integer:strict', 'between:0,20'],
             'dailyLossLimit' => ['sometimes', 'nullable', 'numeric', 'decimal:0,2', 'between:0.5,50'],
             'sendExits' => ['required', 'boolean:strict'],
             'sendStatus' => ['required', 'boolean:strict'],
@@ -43,7 +44,7 @@ class SignalBotRequest extends FormRequest
             'token.regex' => 'This doesn’t look like a bot token. Copy it again from @BotFather.',
             'chatId.regex' => 'Use a number like -1001234567890, or a name like @mychannel.',
             'topicId.regex' => 'Use the topic’s number, like 42. For the General topic, leave this empty.',
-            'dailyLimit.*' => 'Choose a number from 1 to 20.',
+            'dailyLimit.*' => 'Choose Unlimited or a number from 1 to 20.',
             'dailyLossLimit.*' => 'Choose 0.5 to 50, or leave it empty for no limit.',
         ];
     }
@@ -77,6 +78,8 @@ class SignalBotRequest extends FormRequest
 
         return [
             'enabled' => $data['enabled'],
+            ...($this->route('bot')->market === 'BTCUSD' && isset($data['signalOnly'])
+                ? ['signal_only' => $data['signalOnly']] : []),
             ...($this->route('bot')->market === 'BTCUSD' && isset($data['btcProfile']) ? [
                 'btc_profile' => $data['btcProfile'],
                 'btc_spread' => $data['btcProfile'] === 'generic' ? null : ($data['btcSpread'] ?? null),

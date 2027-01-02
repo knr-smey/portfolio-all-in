@@ -171,18 +171,18 @@ def send_entry(bot: Bot, telegram: Telegram, result, candle, now: pd.Timestamp, 
     if reason:
         log.info("%s: new signal not sent, %s", bot.market, reason)
         return False
-    risk, cost = bot.risk_usd, None
+    risk = cost = lots = None
     if bot.market == "BTCUSD":
         cost = bot.btc_cost
-        lots, risk = btc_size(risk, trade["entry"], trade["sl"], cost, bot.btc_profile)
-        if not lots:
-            return False
+        if not bot.signal_only:
+            lots, risk = btc_size(bot.risk_usd, trade["entry"], trade["sl"], cost, bot.btc_profile)
+            if not lots:
+                return False
     else:
+        risk = bot.risk_usd
         lots = position_size(float(bot.account_balance), float(bot.risk_percent),
                              abs(trade["entry"] - trade["sl"]), lot_size(bot.market))
     trade = {**trade, "lots": lots, "risk_usd": risk, "btc_cost": cost}
-    if cost is not None:
-        trade["size_label"] = bot.size_text(lots)
     if not bot_store.reserve(bot.market, bot.timeframe, candle.name, risk, cost, trade):
         return False
     try:

@@ -16,7 +16,7 @@ class SignalBot extends Model
 
     protected $keyType = 'string';
 
-    protected $fillable = ['enabled', 'token', 'chat_id', 'topic_id', 'strategy', 'btc_profile', 'btc_spread', 'ict_settings', 'timeframe', 'language', 'daily_limit', 'daily_loss_limit', 'account_balance', 'risk_percent', 'send_exits', 'send_status', 'last_error'];
+    protected $fillable = ['enabled', 'signal_only', 'token', 'chat_id', 'topic_id', 'strategy', 'btc_profile', 'btc_spread', 'ict_settings', 'timeframe', 'language', 'daily_limit', 'daily_loss_limit', 'account_balance', 'risk_percent', 'send_exits', 'send_status', 'last_error'];
 
     protected function casts(): array
     {
@@ -24,6 +24,7 @@ class SignalBot extends Model
             'token' => Locked::class,
             'chat_id' => Locked::class,
             'enabled' => 'boolean',
+            'signal_only' => 'boolean',
             'ict_settings' => 'array',
             'ict_status' => 'array',
             'send_exits' => 'boolean',
@@ -56,6 +57,7 @@ class SignalBot extends Model
             'language' => $this->language,
             'accountBalance' => (float) $this->account_balance,
             'riskPercent' => (float) $this->risk_percent,
+            'signalOnly' => (bool) $this->signal_only,
             'dailyLimit' => $this->daily_limit,
             'dailyLossLimit' => $this->daily_loss_limit === null ? null : (float) $this->daily_loss_limit,
             'todayR' => (float) $this->today_r,

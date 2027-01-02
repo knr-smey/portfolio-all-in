@@ -56,7 +56,6 @@ function toggleLanguage() {
   try { localStorage.setItem(languageKey, language.value) } catch { /* Keep the session choice. */ }
 }
 
-const showStructure = ref(true)
 const chart = useMarketChart()
 const { symbol, timeframe, data, bar, price, touch, live, liveFailed, loading, failed, analysis, analysisLoading, analysisFailed } = chart
 
@@ -155,7 +154,7 @@ function openTimeframe(value: string) {
         <h1 :class="view === 'chart' ? 'visually-hidden' : 'view__title'">{{ text.views[view] }}</h1>
 
         <template v-if="view === 'chart'">
-          <PriceChart :ema-touch="touch?.reason" v-model:structure="showStructure" :structure-touch="structureTouch?.reason" :data="displayData" :bar="feedWarning ? null : bar" :loading="loading || waiting" :label="text.chartLabel(word(market.label))" />
+          <PriceChart :ema-touch="touch?.reason" :structure-touch="structureTouch?.reason" :data="displayData" :bar="feedWarning ? null : bar" :loading="loading || waiting" :label="text.chartLabel(word(market.label))" />
           <div class="panel-grip" role="separator" tabindex="0" aria-orientation="vertical"
             aria-controls="signal-panel" :aria-valuemin="300" :aria-valuemax="panelMax" :aria-valuenow="panelWidth"
             :aria-label="language === 'km' ? 'កែទទឹងផ្ទាំងសញ្ញា' : 'Resize signal panel'"

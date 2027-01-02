@@ -23,6 +23,7 @@ export const ICT_FILTERS = {
 }
 
 export interface SignalBotSettings {
+  signalOnly: boolean
   enabled: boolean
   /** Always empty when it comes from the server. Empty when saving = keep the saved one. */
   token: string
@@ -33,7 +34,7 @@ export interface SignalBotSettings {
   ict: { exit: string; mode: 'paper' | 'telegram'; score: number; filters: string[] }
   timeframe: (typeof BOT_TIMEFRAMES)[number]
   language: 'km' | 'en'
-  /** New signals a day; results and status messages don't count */
+  /** New signals a day (0 means unlimited); results and status messages don't count */
   dailyLimit: number
   /** Stop for the day after losing this many R, empty = no limit */
   dailyLossLimit: number | null | ''
@@ -67,6 +68,7 @@ export interface BotResults {
 export type SignalBotErrors = Partial<Record<keyof SignalBotSettings, string>>
 
 export const botSettings = (bot: SignalBot): SignalBotSettings => ({
+  signalOnly: bot.signalOnly ?? false,
   btcProfile: bot.btcProfile ?? 'generic', btcSpread: bot.btcSpread ?? null,
   enabled: bot.enabled, token: '', chatId: bot.chatId, topicId: bot.topicId, timeframe: bot.timeframe, language: bot.language,
   accountBalance: bot.accountBalance ?? 10000, riskPercent: bot.riskPercent ?? 1,
@@ -84,8 +86,8 @@ export function validateSignalBot(settings: SignalBotSettings, hasToken: boolean
     Number.isFinite(value) && value >= 0.01 && value <= max && Number(value.toFixed(2)) === value
   if (!valid(settings.accountBalance, 999999999999.99)) errors.accountBalance = 'Enter a positive USD balance with up to two decimal places.'
   if (!valid(settings.riskPercent, 100)) errors.riskPercent = 'Enter 0.01–100% with up to two decimal places.'
-  if (!Number.isInteger(settings.dailyLimit) || settings.dailyLimit < 1 || settings.dailyLimit > BOT_MAX_SIGNALS) {
-    errors.dailyLimit = `Choose a number from 1 to ${BOT_MAX_SIGNALS}.`
+  if (!Number.isInteger(settings.dailyLimit) || settings.dailyLimit < 0 || settings.dailyLimit > BOT_MAX_SIGNALS) {
+    errors.dailyLimit = `Choose Unlimited or a number from 1 to ${BOT_MAX_SIGNALS}.`
   }
   const loss = settings.dailyLossLimit
   if (loss !== null && loss !== '' && !(loss >= 0.5 && loss <= 50 && Number(loss.toFixed(2)) === loss)) {

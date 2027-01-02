@@ -28,7 +28,7 @@ class Bot:
     topic_id: str       # topic of a group, '' = none
     timeframe: str
     language: str
-    daily_limit: int
+    daily_limit: int  # 0 means unlimited
     send_exits: bool
     send_status: bool
     strategy: str = "ema"
@@ -38,6 +38,7 @@ class Bot:
     btc_profile: str = "generic"
     btc_spread: Decimal | None = None
     daily_loss_limit: Decimal | None = None     # in R, None = no limit
+    signal_only: bool = False
     problem: str = ""   # why the token or chat could not be opened
 
     @property
@@ -66,7 +67,7 @@ def load_bots() -> list[Bot]:
         rows = conn.execute(
             f"""SELECT market, enabled, token, chat_id, coalesce(topic_id, ''),
                        timeframe, language, daily_limit, send_exits, send_status, strategy,
-                       account_balance, risk_percent, ict_settings, btc_profile, btc_spread, daily_loss_limit FROM {BOTS_TABLE} ORDER BY market"""
+                       account_balance, risk_percent, ict_settings, btc_profile, btc_spread, daily_loss_limit, signal_only FROM {BOTS_TABLE} ORDER BY market"""
         ).fetchall()
     return [_open(*row) for row in rows]
 
@@ -130,7 +131,7 @@ def sent_today(market: str) -> int:
 
 def entry_block(bot: Bot, side: str) -> str | None:
     """Why a new Telegram signal may not be sent now, or None."""
-    if sent_today(bot.market) >= bot.daily_limit:
+    if bot.daily_limit != 0 and sent_today(bot.market) >= bot.daily_limit:
         return "daily limit"
     with connect() as conn:
         lost, opposite = conn.execute(
@@ -143,7 +144,7 @@ def entry_block(bot: Bot, side: str) -> str | None:
     return "opposite signal still open" if opposite else None
 
 
-def reserve(market: str, timeframe: str, entry_time, risk_usd: Decimal, btc_cost, trade: dict) -> bool:
+def reserve(market: str, timeframe: str, entry_time, risk_usd: Decimal | None, btc_cost, trade: dict) -> bool:
     """Written down BEFORE sending, so a crash can never send a signal twice. False = already sent."""
     with connect() as conn:
         return conn.execute(

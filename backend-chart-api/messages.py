@@ -24,9 +24,24 @@ def dollars(value, signed=False):
     return f"{sign}${rounded:,.2f}"
 
 
-def btc_cost_line(cost, km):
-    label = "ថ្លៃចូលនិងចេញប៉ាន់ស្មាន" if km else "Est. round-trip cost"
-    return f"🧾 {label}: {dollars(cost)}/BTC"
+def targets(entry, target):
+    # Match app/utils/chartTargets.ts including rounding at half cents.
+    seen = {entry, target}
+    for stage, fraction in enumerate((.5, .75), 1):
+        price = float(Decimal.from_float(entry + (target - entry) * fraction).quantize(Decimal("0.01")))
+        if price not in seen:
+            yield stage, price
+            seen.add(price)
+    yield 3, target
+
+
+def btc_entry(side, timeframe, entry, stop, target, lang):
+    """TP1 and TP2 are chart guides. Only TP3 is the strategy target."""
+    icon = "🟢" if side == "BUY" else "🔴"
+    label = "តម្លៃចូល" if lang == "km" else "Entry"
+    lines = [f"{icon} BTC {side} · {timeframe}", "", f"📍 {label}: {entry:.2f}", f"🛑 SL: {stop:.2f}", ""]
+    lines.extend(f"🎯 TP{stage}: {price:.2f}" for stage, price in targets(entry, target))
+    return "\n".join(lines)
 
 
 def risk_line(risk, km):
@@ -64,6 +79,8 @@ def test_message(lang: str) -> str:
 # ---------------------------------------------------------------------------
 def entry(trade: dict, candle, timeframe: str, lang: str, name: str = "GOLD") -> str:
     side = _side_name(trade["side"])
+    if name == "BTC" or trade.get("btc_cost") is not None:
+        return btc_entry(side, timeframe, trade["entry"], trade["sl"], trade["tp"], lang)
     buy = side == "BUY"
     icon = "🟢" if buy else "🔴"
     km = lang == "km"
@@ -71,9 +88,6 @@ def entry(trade: dict, candle, timeframe: str, lang: str, name: str = "GOLD") ->
     title = f"{action} ({side} {name})" if km else f"{side} {name}"
     risk = risk_line(trade["risk_usd"], km) + "\n" if "risk_usd" in trade else ""
     lots = f"{trade['lots']:.2f}" if trade["lots"] > 0 else "< 0.01"
-    if trade.get("btc_cost") is not None:
-        lots = trade.get("size_label", f"{trade['lots']:.6f} BTC")
-        risk += btc_cost_line(trade["btc_cost"], km) + "\n"
     trend = candle["trend"]
     trend_icon = {"UP": "📈", "DOWN": "📉"}.get(trend, "↔️")
     return (

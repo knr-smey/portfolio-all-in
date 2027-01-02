@@ -7,6 +7,7 @@ import logging
 import bot_store
 import market_service
 import messages
+from messages import targets
 from assets import short_name
 from config import TIMEFRAMES
 from strategy import btc_size, btc_worth_cost
@@ -22,17 +23,6 @@ def scan(frame):
     times = [int(bot_store.utc(t).timestamp()) for t in closed.index]
     bars = market_service.chart_candles(closed, times)
     return bars, market_structure(bars, closed["closed"], event_limit=360)
-
-
-def targets(entry, target):
-    # Match app/utils/chartTargets.ts including rounding at half cents.
-    seen = {entry, target}
-    for stage, fraction in enumerate((.5, .75), 1):
-        price = float(Decimal.from_float(entry + (target - entry) * fraction).quantize(Decimal("0.01")))
-        if price not in seen:
-            yield stage, price
-            seen.add(price)
-    yield 3, target
 
 
 def candle_time(timestamp):
@@ -74,27 +64,31 @@ def notify(bot, state, send, fresh):
     if reason:
         log.info("%s: new FVG signal not sent, %s", bot.market, reason)
         return
-    title = "បញ្ជាក់ការសាកល្បងឡើងវិញ" if km else "Retest confirmed"
-    entry = "តម្លៃចូល" if km else "Entry"
-    guide = "កម្រិតយោង" if km else "guide"
-    final = "TP ចុងក្រោយ" if km else "Final TP"
-    icon = "🟢" if plan["side"] == "BUY" else "🔴"
-    lines = [f"{icon} {header(bot, bot.timeframe, plan['side'])}", f"✅ {title}", "",
-             f"📍 {entry}: {plan['entry']:.2f}", f"🛑 SL: {plan['stop']:.2f}"]
-    for stage, price in targets(plan["entry"], plan["target"]):
-        label = final if stage == 3 else f"TP{stage} ({guide})"
-        lines.append(f"{'🎯' if stage == 3 else '▫️'} {label}: {price:.2f}")
-    risk, cost = bot.risk_usd, None
+    risk = cost = None
     if bot.market == "BTCUSD":
         cost = bot.btc_cost
-        quantity, risk = btc_size(risk, plan["entry"], plan["stop"], cost, bot.btc_profile)
-        if not quantity:
-            return
-        lines.extend([f"📦 {bot.size_text(quantity)}", messages.btc_cost_line(cost, km)])
-    lines.extend(["", messages.risk_line(risk, km), candle_time(plan["time"])])
+        if not bot.signal_only:
+            quantity, risk = btc_size(bot.risk_usd, plan["entry"], plan["stop"], cost, bot.btc_profile)
+            if not quantity:
+                return
+        text = messages.btc_entry(plan["side"], bot.timeframe, plan["entry"], plan["stop"], plan["target"], bot.language)
+    else:
+        risk = bot.risk_usd
+        title = "បញ្ជាក់ការសាកល្បងឡើងវិញ" if km else "Retest confirmed"
+        entry = "តម្លៃចូល" if km else "Entry"
+        guide = "កម្រិតយោង" if km else "guide"
+        final = "TP ចុងក្រោយ" if km else "Final TP"
+        icon = "🟢" if plan["side"] == "BUY" else "🔴"
+        lines = [f"{icon} {header(bot, bot.timeframe, plan['side'])}", f"✅ {title}", "",
+                 f"📍 {entry}: {plan['entry']:.2f}", f"🛑 SL: {plan['stop']:.2f}"]
+        for stage, price in targets(plan["entry"], plan["target"]):
+            label = final if stage == 3 else f"TP{stage} ({guide})"
+            lines.append(f"{'🎯' if stage == 3 else '▫️'} {label}: {price:.2f}")
+        lines.extend(["", messages.risk_line(risk, km), candle_time(plan["time"])])
+        text = "\n".join(lines)
     if bot_store.reserve_fvg(bot, plan, risk, cost):
         try:
-            send("\n".join(lines))
+            send(text)
         except Refused:
             bot_store.release_fvg(bot, plan)
             raise

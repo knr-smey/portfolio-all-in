@@ -34,6 +34,15 @@ def advance(plan, bars):
     side = 1 if plan["side"] == "BUY" else -1
     entry = Decimal(str(plan["entry"]))
     cost = Decimal(str(plan["cost"]))
+    # Signal-only Telegram plans use fixed exits and never have a USD position.
+    if plan.get("signal_only"):
+        hit = outcome(plan, (bar[:4] for bar in bars if bar[0] > plan.get("processed", -1)))
+        if not hit:
+            return None
+        t, reason, fill = hit
+        distance = abs(entry - Decimal(str(plan["initial_stop"])))
+        plan["result_r"] = float(((Decimal(str(fill)) - entry) * side - cost) / (distance + cost))
+        return t, reason, fill, None
     qty = Decimal(plan["quantity"])
 
     def value(price, size):

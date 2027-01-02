@@ -102,7 +102,8 @@ SELECT market, 'fvg', timeframe, CASE WHEN target > entry THEN 'BUY' ELSE 'SELL'
        stage < 3, result, result_r, risk_usd, exit_at FROM fvg_signals
 UNION ALL
 SELECT market, 'ict', timeframe, plan->>'side', to_timestamp(entry_time), sent_at, result IS NULL,
-       result, (pnl / nullif((plan->>'risk')::numeric, 0))::double precision, (plan->>'risk')::numeric,
+       result, coalesce((plan->>'result_r')::double precision,
+                        (pnl / nullif((plan->>'risk')::numeric, 0))::double precision), (plan->>'risk')::numeric,
        to_timestamp((plan->>'exit_time')::double precision)
 FROM ict_signals WHERE mode = 'telegram';
 """

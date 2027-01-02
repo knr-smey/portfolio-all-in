@@ -147,16 +147,19 @@ def check(bot, get_frame, send, clock, fresh):
         return status("WAIT · structure target below 1.25R after costs")
     if not btc_entry_available(frame, last, plan["stop"], plan["target"]):
         return status("WAIT · missing live candle or SL/TP already touched")
-    quantity, risk = btc_size(bot.risk_usd, plan["entry"], plan["stop"], cost, bot.btc_profile)
-    if not quantity:
-        return status("WAIT · below minimum size for this account")
+    if mode == "telegram" and bot.signal_only:
+        plan["signal_only"] = True
+    else:
+        quantity, risk = btc_size(bot.risk_usd, plan["entry"], plan["stop"], cost, bot.btc_profile)
+        if not quantity:
+            return status("WAIT · below minimum size for this account")
+        plan.update(quantity=str(quantity), risk=str(risk), balance=str(bot.account_balance),
+                    step={"standard": "0.01", "cent": "0.0001"}.get(bot.btc_profile, "0.000001"))
     reason = bot_store.entry_block(bot, plan["side"]) if send else None
     if reason:
         return status(f"WAIT · {reason}")
     if not fresh(tf, last, clock()):
         return status("WAIT · delayed candles")
-    plan = dict(plan, quantity=str(quantity), risk=str(risk), balance=str(bot.account_balance),
-                step={"standard": "0.01", "cent": "0.0001"}.get(bot.btc_profile, "0.000001"))
     key = (bot.market, mode, tf, timestamp)
     with connect() as conn:
         inserted = conn.execute("""INSERT INTO ict_signals(market,mode,timeframe,entry_time,plan)
@@ -164,17 +167,8 @@ def check(bot, get_frame, send, clock, fresh):
         if not inserted.rowcount:
             return
     if send:
-        km = bot.language == "km"
-        title = "ពិន្ទុបញ្ជាក់" if km else "Confirmation score"
-        entry = "តម្លៃចូល" if km else "Entry"
-        icon = "🟢" if plan["side"] == "BUY" else "🔴"
         try:
-            send(f"{icon} BTC {tf} · ICT + SMC · {plan['side']}\n"
-                 f"{title} · {plan['score']}/100 · {plan['structure']}\n"
-                 f"{', '.join(plan['passed'])}\n📍 {entry} {plan['entry']:.2f}\n"
-                 f"🛑 SL {plan['stop']:.2f}\n🎯 TP {plan['target']:.2f} · {plan['rr']}R\n"
-                 f"📦 {bot.size_text(quantity)}\n{messages.risk_line(risk, km)}\n"
-                 f"{messages.btc_cost_line(cost, km)}\n🕒 {last:%Y-%m-%d %H:%M} UTC")
+            send(messages.btc_entry(plan["side"], tf, plan["entry"], plan["stop"], plan["target"], bot.language))
         except Refused:
             with connect() as conn:
                 conn.execute("""DELETE FROM ict_signals WHERE market=%s AND mode=%s

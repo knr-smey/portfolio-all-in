@@ -8,6 +8,12 @@ defineEmits<{ logOut: [] }>()
 
 const { theme, toggle } = useTheme()
 const open = ref(false)
+const menuButton = ref<HTMLButtonElement>()
+function closeMenu() {
+  if (!open.value) return
+  open.value = false
+  menuButton.value?.focus()
+}
 const expanded = ref(adminMenu.map(group => !group.label || group.sections.includes(props.active)))
 
 watch(() => props.active, section => {
@@ -21,15 +27,15 @@ watch(() => route.fullPath, () => (open.value = false))
 </script>
 
 <template>
-  <aside class="sidebar" @keydown.esc="open = false">
+  <aside class="sidebar" @keydown.esc="closeMenu">
     <div class="brand">
       <span class="brand__mark" aria-hidden="true">{{ site.name.charAt(0) }}</span>
       <span class="brand__text">
         <strong>{{ site.name }}</strong>
         <span>{{ text.title }}</span>
       </span>
-      <button type="button" class="menu-button" :aria-expanded="open" aria-controls="admin-menu" :aria-label="text.menu" @click="open = !open">
-        <AdminIcon name="menu" />
+      <button ref="menuButton" type="button" class="menu-button" :aria-expanded="open" aria-controls="admin-menu" :aria-label="text.menu" @click="open = !open">
+        <AdminIcon :name="open ? 'close' : 'menu'" />
       </button>
     </div>
 
@@ -42,11 +48,12 @@ watch(() => route.fullPath, () => (open.value = false))
             :aria-expanded="expanded[index]" :aria-controls="`admin-links-${index}`"
             @click="expanded[index] = !expanded[index]"
           >
+            <AdminIcon v-if="group.icon" :name="group.icon" />
             {{ group.label }}
             <span v-if="!expanded[index] && group.sections.some(key => unsaved[key])" class="item__dot">
               <span class="visually-hidden">{{ text.editor.unsaved }}</span>
             </span>
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <svg class="chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
               <path d="m6 3 5 5-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           </button>
@@ -54,13 +61,14 @@ watch(() => route.fullPath, () => (open.value = false))
             :aria-labelledby="group.label ? `admin-group-${index}` : undefined">
             <li v-for="section in group.sections" :key="section">
               <NuxtLink
+                @click="open = false"
                 :to="{ path: '/admin', query: section === 'overview' ? {} : { section } }"
                 class="item"
                 :class="{ 'is-active': active === section }"
                 :aria-current="active === section ? 'page' : undefined"
               >
                 <AdminIcon :name="section" />
-                {{ text.sections[section].title }}
+                <span>{{ text.sections[section].title }}</span>
                 <span v-if="unsaved[section]" class="item__dot"><span class="visually-hidden">{{ text.editor.unsaved }}</span></span>
               </NuxtLink>
             </li>
@@ -73,12 +81,12 @@ watch(() => route.fullPath, () => (open.value = false))
           <a href="/" class="item" target="_blank" rel="noopener"><AdminIcon name="site" />{{ text.viewSite }}</a>
         </li>
         <li>
-          <button type="button" class="item" @click="toggle">
-            <AdminIcon name="theme" />{{ theme === 'light' ? text.darkMode : text.lightMode }}
+          <button type="button" class="item theme" :title="theme === 'light' ? text.darkMode : text.lightMode" @click="toggle">
+            <AdminIcon name="theme" /><span class="visually-hidden">{{ theme === 'light' ? text.darkMode : text.lightMode }}</span>
           </button>
         </li>
         <li>
-          <button type="button" class="item" @click="$emit('logOut')"><AdminIcon name="logout" />{{ text.logOut }}</button>
+          <button type="button" class="item logout" @click="$emit('logOut')"><AdminIcon name="logout" />{{ text.logOut }}</button>
         </li>
       </ul>
     </div>
@@ -90,176 +98,133 @@ watch(() => route.fullPath, () => (open.value = false))
   position: sticky;
   top: 0;
   z-index: 20;
-  padding: 12px var(--gutter);
-  padding-top: calc(12px + env(safe-area-inset-top));
-  border-bottom: 1px solid var(--line);
   background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  padding-top: env(safe-area-inset-top);
 }
 
-.brand {
+.brand, .item, .menu-button {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 11px;
 }
 
+.brand { padding: 12px 18px; }
 .brand__mark {
   display: grid;
-  flex: none;
   place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
   background: var(--accent);
   color: var(--bg);
-  font-family: var(--font-display);
-  font-weight: 600;
+  font: 650 1rem var(--font-display);
 }
-
-.brand__text {
-  display: grid;
-  flex: 1;
-  font-size: 0.95rem;
-  line-height: 1.3;
-}
-
-.brand__text span {
-  color: var(--muted);
-  font-size: 0.8rem;
-}
-
+.brand__text { display: grid; flex: 1; line-height: 1.4; font-size: .95rem; }
+.brand__text span { color: var(--muted); font-size: .78rem; }
 .menu-button {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
   border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  border-radius: 12px;
   background: transparent;
 }
 
 .menu {
   display: none;
-  gap: 16px;
-  max-height: calc(100dvh - 90px);
-  padding-top: 16px;
-  overflow-y: auto;
-}
-
-.menu.is-open {
-  display: grid;
-}
-
-.list {
-  display: grid;
-  gap: 4px;
-  padding: 0;
-  list-style: none;
-}
-
-.item.group-toggle {
-  margin-top: 6px;
-  color: var(--fg);
-  font-weight: 600;
-}
-
-.group-toggle svg {
-  margin-left: auto;
-}
-
-.group-toggle[aria-expanded="true"] svg {
-  transform: rotate(90deg);
-}
-
-.list.nested {
-  margin: 4px 0 8px 12px;
-  padding-left: 6px;
-  border-left: 1px solid var(--line);
-}
-
-.nested .item :deep(svg) { flex: none; }
-
-.nested .item {
-  gap: 8px;
-  font-size: 0.875rem;
-}
-
-.list--bottom {
-  padding-top: 12px;
+  flex-direction: column;
+  max-height: calc(100dvh - 74px - env(safe-area-inset-top));
   border-top: 1px solid var(--line);
 }
-
+.menu.is-open { display: flex; }
+nav {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted) 40%, transparent) transparent;
+  padding: 12px;
+  margin-right: 2px;
+}
+.list { list-style: none; padding: 0; margin: 0; }
 .item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
   width: 100%;
-  min-height: 42px;
+  min-height: 44px;
   padding: 8px 12px;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: 10px;
   background: transparent;
-  color: var(--muted);
-  font-size: 0.95rem;
-  font-weight: 500;
+  color: var(--fg);
+  font-size: .9rem;
+  font-weight: 600;
+  line-height: 1.35;
   text-align: left;
   text-decoration: none;
-  transition: background 0.2s, color 0.2s;
 }
-
-a.item:hover,
-button.item:hover {
-  background: var(--surface-2);
-  color: var(--fg);
+.item :deep(svg) { flex: none; color: var(--muted); }
+.item:hover { background: color-mix(in srgb, var(--fg) 6%, transparent); color: var(--fg); }
+.item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.group-toggle { margin-top: 4px; }
+.chevron { margin-left: auto; }
+.group-toggle[aria-expanded="true"] .chevron { transform: rotate(90deg); }
+.group-toggle[aria-expanded="true"] :deep(svg:first-child) { color: var(--accent); }
+.list.nested {
+  margin: 3px 0 8px 21px;
+  padding-left: 8px;
+  border-left: 1px solid var(--line);
 }
-
+.nested .item {
+  gap: 9px;
+  padding-inline: 10px;
+  font-size: .855rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+.nested .item:hover { color: var(--fg); }
 .item.is-active {
-  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
   color: var(--fg);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  font-weight: 700;
 }
-
-.item.is-active svg {
-  color: var(--accent);
-}
-
+.item.is-active :deep(svg) { color: var(--accent); }
 .item__dot {
-  width: 8px;
-  height: 8px;
+  flex: none;
+  width: 7px;
+  height: 7px;
   margin-left: auto;
   border-radius: 50%;
   background: var(--accent);
 }
-
-.item--planned {
-  opacity: 0.6;
+.list--bottom {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 2px;
+  border-top: 1px solid var(--line);
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
 }
+.list--bottom .item { color: var(--muted); font-size: .83rem; padding-inline: 6px; gap: 6px; white-space: nowrap; }
+.list--bottom .item:hover { color: var(--fg); }
+.list--bottom .logout:hover, .logout:hover :deep(svg) { color: var(--danger); }
+.theme { justify-content: center; min-width: 44px; }
 
 @media (min-width: 900px) {
   .sidebar {
     display: flex;
     flex-direction: column;
-    gap: 28px;
     height: 100dvh;
-    padding: 24px 16px;
+    border: 0;
     border-right: 1px solid var(--line);
-    border-bottom: 0;
   }
-
-  .brand {
-    padding-inline: 8px;
-  }
-
-  .menu-button {
-    display: none;
-  }
-
-  .menu {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    justify-content: space-between;
-    min-height: 0;
-    max-height: none;
-    padding-top: 0;
-  }
+  .brand { padding: 21px 22px; }
+  .menu-button { display: none; }
+  .theme { min-width: 36px; }
+  .menu { display: flex; flex: 1; min-height: 0; max-height: none; }
+  nav { flex: 1; padding-block: 16px; }
+  .item { min-height: 40px; }
+  .nested .item { min-height: 36px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .chevron { transition: transform .16s ease; }
+  .item { transition: background-color .16s ease, color .16s ease; }
 }
 </style>
