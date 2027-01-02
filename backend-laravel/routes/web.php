@@ -22,6 +22,7 @@ Route::prefix('api/admin')->middleware('cache.headers:no_store')->group(function
     Route::middleware('auth')->group(function () {
         Route::post('/logout', [AuthController::class, 'logout']);
         Route::get('/content', [ContentController::class, 'admin']);
+        Route::put('/tools/{id}/visibility', [ContentController::class, 'toolVisibility'])->whereNumber('id');
         Route::post('/content', [ContentController::class, 'save']);
         Route::put('/content/{id}', [ContentController::class, 'save'])->whereNumber('id');
         Route::delete('/content/{id}', [ContentController::class, 'destroy'])->whereNumber('id');

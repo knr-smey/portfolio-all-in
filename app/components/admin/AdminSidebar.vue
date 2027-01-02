@@ -3,11 +3,17 @@
 import { adminMenu, adminText as text, type AdminSection } from '~/data/admin'
 import { site } from '~/data/site'
 
-defineProps<{ active: AdminSection; /** Sections with changes that are not saved */ unsaved: Partial<Record<AdminSection, boolean>> }>()
+const props = defineProps<{ active: AdminSection; /** Sections with changes that are not saved */ unsaved: Partial<Record<AdminSection, boolean>> }>()
 defineEmits<{ logOut: [] }>()
 
 const { theme, toggle } = useTheme()
 const open = ref(false)
+const expanded = ref(adminMenu.map(group => !group.label || group.sections.includes(props.active)))
+
+watch(() => props.active, section => {
+  const index = adminMenu.findIndex(group => group.sections.includes(section))
+  if (index >= 0) expanded.value[index] = true
+})
 
 // Choosing something closes the menu on phones
 const route = useRoute()
@@ -30,8 +36,22 @@ watch(() => route.fullPath, () => (open.value = false))
     <div id="admin-menu" class="menu" :class="{ 'is-open': open }">
       <nav :aria-label="text.title">
         <template v-for="(group, index) in adminMenu" :key="index">
-          <p v-if="group.label" :id="`admin-group-${index}`" class="list__label">{{ group.label }}</p>
-          <ul class="list" :aria-labelledby="group.label ? `admin-group-${index}` : undefined">
+          <button
+            v-if="group.label" :id="`admin-group-${index}`" type="button" class="item group-toggle"
+            :class="{ 'is-active': !expanded[index] && group.sections.includes(active) }"
+            :aria-expanded="expanded[index]" :aria-controls="`admin-links-${index}`"
+            @click="expanded[index] = !expanded[index]"
+          >
+            {{ group.label }}
+            <span v-if="!expanded[index] && group.sections.some(key => unsaved[key])" class="item__dot">
+              <span class="visually-hidden">{{ text.editor.unsaved }}</span>
+            </span>
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="m6 3 5 5-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+          <ul v-show="expanded[index]" :id="`admin-links-${index}`" class="list" :class="{ nested: group.label }"
+            :aria-labelledby="group.label ? `admin-group-${index}` : undefined">
             <li v-for="section in group.sections" :key="section">
               <NuxtLink
                 :to="{ path: '/admin', query: section === 'overview' ? {} : { section } }"
@@ -136,11 +156,31 @@ watch(() => route.fullPath, () => (open.value = false))
   list-style: none;
 }
 
-.list__label {
-  padding: 20px 12px 8px;
-  color: var(--muted);
-  font-size: 0.8rem;
+.item.group-toggle {
+  margin-top: 6px;
+  color: var(--fg);
   font-weight: 600;
+}
+
+.group-toggle svg {
+  margin-left: auto;
+}
+
+.group-toggle[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+
+.list.nested {
+  margin: 4px 0 8px 12px;
+  padding-left: 6px;
+  border-left: 1px solid var(--line);
+}
+
+.nested .item :deep(svg) { flex: none; }
+
+.nested .item {
+  gap: 8px;
+  font-size: 0.875rem;
 }
 
 .list--bottom {

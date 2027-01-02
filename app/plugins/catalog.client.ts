@@ -70,17 +70,23 @@ function applyCatalog(rows: CatalogEntry[]) {
 export default defineNuxtPlugin(async app => {
   const ready = useState('catalog-ready', () => false)
   const catalog = useState<CatalogEntry[]>('public-catalog', () => [])
+  const failed = useState('catalog-failed', () => false)
   const load = async () => {
     try {
       const rows = await $fetch<CatalogEntry[]>('/api/content', { retry: 0, timeout: 6000 })
-      if (!Array.isArray(rows) || !rows.some(row => row.kind === 'profile')) return
+      if (!Array.isArray(rows) || !rows.some(row => row.kind === 'profile')) throw new Error('Incomplete catalog')
       applyCatalog(rows)
       catalog.value = rows
+      failed.value = false
       ready.value = true
     } catch (error) {
+      failed.value = true
       console.warn('Could not load public content. Using the bundled defaults.', error)
     }
   }
+  addRouteMiddleware('refresh-public-catalog', async (to, from) => {
+    if (from.path.startsWith('/admin') && !to.path.startsWith('/admin')) await load()
+  }, { global: true })
   if (app.payload.serverRendered) app.hook('app:mounted', load)
   else await load()
 })

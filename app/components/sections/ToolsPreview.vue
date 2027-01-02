@@ -4,7 +4,7 @@ import { sections } from '~/data/site'
 </script>
 
 <template>
-  <section class="section" aria-labelledby="tools-title">
+  <section v-if="tools.length" class="section" aria-labelledby="tools-title">
     <header class="head" data-reveal>
       <div class="section-head head__text">
         <p class="eyebrow">{{ sections.tools.eyebrow }}</p>

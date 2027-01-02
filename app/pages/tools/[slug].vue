@@ -30,6 +30,8 @@ if (!found || !foundComponent) {
 const tool = found
 const component = foundComponent
 
+const catalogReady = useState('catalog-ready', () => false)
+const catalogFailed = useState('catalog-failed', () => false)
 const title = `${tool.name} · Free tool by ${site.name}`
 useSeoMeta({
   title,
@@ -48,7 +50,9 @@ useSeoMeta({
       <h1 class="head__title">{{ tool.name }}</h1>
       <p class="muted">{{ tool.description }}</p>
     </header>
-    <component :is="component" />
+    <component :is="component" v-if="catalogReady" />
+    <p v-else-if="catalogFailed" role="alert">Could not check tool availability. Please reload the page.</p>
+    <p v-else role="status">Checking availability…</p>
   </section>
 </template>
 

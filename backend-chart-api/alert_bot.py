@@ -4,7 +4,7 @@ alert_bot.py - The Telegram bots: one for Bitcoin, one for gold.
 Everything is set in the dashboard (/admin -> Trade): token, chat, topic,
 timeframe, language and how many signals a day. Changes work within a minute, without a restart.
 
-A bot sends:
+BTC sends only new entries with SL and TP. Gold sends:
   - new BUY / SELL signals, up to the daily limit (a new day starts at midnight in Cambodia)
   - the result (TP, SL, early exit) of the signals it sent; these don't count
   - optional: "what to do now" messages such as "BUY setup forming"; these don't count either
@@ -13,6 +13,7 @@ Run forever:          python alert_bot.py
 Run a single check:   python alert_bot.py --once
 """
 import argparse
+from dataclasses import replace
 import logging
 import signal
 import threading
@@ -218,6 +219,9 @@ def check_bot(bot: Bot, now: pd.Timestamp | None = None) -> None:
 
         ict_alerts.check(bot, paper_frame, None, clock, is_fresh)
         return
+    if bot.market == "BTCUSD":
+        # Keep tracking results for the dashboard even with older alert settings.
+        bot = replace(bot, send_status=False, send_exits=False)
     telegram = Telegram(bot.token, bot.chat_id, topic_id=bot.topic_id)
     evaluated = {bot.timeframe: evaluate(bot.market, bot.timeframe)}
     settings, result, candle, frame = evaluated[bot.timeframe]

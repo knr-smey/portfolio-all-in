@@ -1,18 +1,19 @@
 <script setup lang="ts">
-import { adminText, type AdminSection } from '~/data/admin'
+import { adminText, isToolSection, type AdminSection } from '~/data/admin'
 
 const props = defineProps<{ active: AdminSection; dirty: Record<AdminSection, boolean> }>()
 const kinds: Partial<Record<AdminSection, string>> = {
   profile: 'profile', site: 'site', pages: 'page', skills: 'skill_group', technology: 'technology',
-  projects: 'project', posts: 'post', tools: 'tool',
+  projects: 'project', posts: 'post',
 }
-const kind = computed(() => kinds[props.active])
+const kind = computed(() => isToolSection(props.active) ? 'tool' : kinds[props.active])
 const entries = ref<CatalogEntry[]>([])
 const assets = ref<LibraryAsset[]>([])
 const slots = ref<Record<string,string[]>>({})
 const drafts = reactive<Partial<Record<AdminSection, CatalogEntry>>>({})
 const draft = computed(() => drafts[props.active])
-const options = computed(() => entries.value.filter(row => row.kind === kind.value))
+const options = computed(() => entries.value.filter(row => row.kind === kind.value
+  && (row.kind !== 'tool' || row.slug === props.active)))
 const busy = ref(false)
 const loaded = ref(false)
 const error = ref('')
@@ -75,6 +76,19 @@ async function load() {
   loaded.value = true
 }
 onMounted(() => run(load))
+
+const registeredTools = computed(() => entries.value.filter(row => row.kind === 'tool'))
+function toggleTool(row: CatalogEntry) {
+  run(async () => {
+    const { isPublic } = await adminFetch<{ isPublic: boolean }>(`tools/${row.id}/visibility`, {
+      method: 'PUT', body: { isPublic: !row.isPublic },
+    })
+    row.isPublic = isPublic
+    const editor = isToolSection(row.slug) && drafts[row.slug]
+    if (editor) editor.isPublic = isPublic
+    toast.show(`${title(row)} turned ${isPublic ? 'on' : 'off'}.`)
+  })
+}
 
 function save() {
   const key = props.active
@@ -165,11 +179,25 @@ function earlier(item: Placement) {
 </script>
 
 <template>
-  <div v-if="kind || active === 'media'" class="editor">
+  <div v-if="kind || active === 'media' || active === 'availability'" class="editor">
     <AdminSkeleton v-if="!loaded && !error" :layout="active === 'media' ? 'cards' : 'form'" />
-    <p v-else-if="busy" role="status">Working…</p>
+    <p v-else-if="busy && active !== 'availability'" role="status">Working…</p>
     <p v-if="error && !entries.length" class="error">{{ error }} <button class="btn" @click="run(load)">Retry</button></p>
-    <template v-if="active === 'media' && (loaded || error)">
+    <template v-if="active === 'availability'">
+      <p v-if="error && entries.length" role="alert" class="error">{{ error }}</p>
+      <div v-if="entries.length" class="card">
+        <strong>{{ registeredTools.filter(tool => tool.isPublic).length }} of {{ registeredTools.length }} tools enabled</strong>
+        <div v-for="tool in registeredTools" :key="tool.id" class="tool-row">
+          <ToolIcon :name="tool.data.icon" />
+          <div><NuxtLink :to="{ path: '/admin', query: { section: tool.slug } }"><strong>{{ title(tool) }}</strong></NuxtLink><p class="muted">/tools/{{ tool.slug }}</p></div>
+          <button type="button" role="switch" :aria-label="title(tool)" :aria-checked="tool.isPublic"
+            :disabled="busy" @click="toggleTool(tool)">
+            {{ tool.isPublic ? 'On' : 'Off' }} <span aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    </template>
+    <template v-else-if="active === 'media' && (loaded || error)">
       <label class="card">Upload a JPEG, PNG, WebP or PDF up to 8 MB
         <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" :disabled="busy" @change="upload($event)" />
       </label>
@@ -188,6 +216,7 @@ function earlier(item: Placement) {
       </div>
     </template>
     <template v-else-if="loaded && entries.length">
+      <p v-if="kind === 'tool' && !draft" role="alert">This tool is missing from the catalog.</p>
       <AdminTabs v-if="tabbed" v-model="tab" :tabs="profileTabs" :label="adminText.profileTabs.label" />
       <div v-if="options.length > 1 || creatable" class="actions">
         <select :key="draft?.id ?? 'new'" class="input" aria-label="Choose entry" :value="draft?.id ?? 0" :disabled="busy" @change="choose(Number(($event.target as HTMLSelectElement).value)); ($event.target as HTMLSelectElement).value = String(draft?.id ?? 0)">
@@ -199,12 +228,16 @@ function earlier(item: Placement) {
       <form v-if="draft" :key="active + draft.id" @submit.prevent="save" @invalid.capture="showInvalid">
         <div v-show="!tabbed || tab === 'main'" v-bind="panel('main')">
           <fieldset class="card" :disabled="busy">
+            <p v-if="kind === 'tool'" class="muted">
+              {{ draft.isPublic ? 'Enabled' : 'Disabled' }} · /tools/{{ draft.slug }} ·
+              <NuxtLink to="/admin?section=availability">Tool management</NuxtLink>
+            </p>
             <p v-if="draft.id && ['project','post'].includes(draft.kind)" class="muted">
               /{{ draft.kind === 'project' ? 'work' : 'share' }}/{{ draft.slug }}
             </p>
             <label v-if="!draft.id">Unique slug (lowercase words with hyphens)<input v-model="draft.slug" class="input" :placeholder="adminText.placeholders.slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" /></label>
             <template v-if="!singleton">
-              <label><input v-model="draft.isPublic" type="checkbox" /> Show on public site</label>
+              <label v-if="kind !== 'tool'"><input v-model="draft.isPublic" type="checkbox" /> Show on public site</label>
               <label v-if="kind !== 'post'">Position (lowest first)<input v-model.number="draft.position" type="number" class="input" min="0" required /></label>
             </template>
             <p v-if="kind === 'profile'" class="muted">Leave availability blank to hide it. Empty statistic values use automatic counts. Upload a portrait in the Portrait tab or add an image URL in Media library.</p>
@@ -240,6 +273,13 @@ function earlier(item: Placement) {
 </template>
 
 <style scoped>
+.tool-row { display: flex; align-items: center; gap: 14px; padding-block: 18px; border-top: 1px solid var(--line); }
+.tool-row div { min-width: 0; overflow-wrap: anywhere; }
+.tool-row button { display: flex; align-items: center; gap: 10px; margin-left: auto; min-height: 44px; }
+.tool-row span { width: 44px; padding: 3px; border-radius: 20px; background: var(--muted); }
+.tool-row span::before { content: ''; display: block; width: 18px; height: 18px; border-radius: 50%; background: var(--bg); }
+.tool-row [aria-checked="true"] span { background: var(--accent); }
+.tool-row [aria-checked="true"] span::before { transform: translateX(20px); }
 .editor, form, .card, .bar { display: grid; gap: 16px; min-width: 0; grid-template-columns: minmax(0,1fr); }
 .editor { padding-bottom: 40px; }
 .card { padding: clamp(14px, 3vw, 24px); overflow-wrap: anywhere; align-content: start; }

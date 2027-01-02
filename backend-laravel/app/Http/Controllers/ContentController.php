@@ -21,6 +21,17 @@ class ContentController extends Controller
         return ['entries' => $catalog->entries(true), 'slots' => Catalog::SLOTS];
     }
 
+    public function toolVisibility(Request $request, int $id)
+    {
+        $values = $request->validate(['isPublic' => 'required|boolean:strict']);
+        $tool = ContentEntry::where('kind', 'tool')->findOrFail($id);
+        $tool->is_public = $values['isPublic'];
+        $tool->updated_by = $request->user()->id;
+        $tool->save();
+
+        return ['isPublic' => $tool->is_public];
+    }
+
     public function save(Request $request, ?int $id = null)
     {
         return DB::transaction(function () use ($request, $id) {

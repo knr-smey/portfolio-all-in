@@ -7,6 +7,8 @@ definePageMeta({ layout: false })
 
 const tool = findTool('chart')
 if (!tool) throw createError({ statusCode: 404, statusMessage: 'Tool not found', fatal: true })
+const catalogReady = useState('catalog-ready', () => false)
+const catalogFailed = useState('catalog-failed', () => false)
 const title = `${tool.name} · Free tool by ${site.name}`
 useSeoMeta({
   title,
@@ -21,6 +23,8 @@ useSeoMeta({
 <template>
   <div>
     <SkipLink />
-    <ChartTool />
+    <ChartTool v-if="catalogReady" />
+    <p v-else-if="catalogFailed" role="alert">Could not check tool availability. Please reload the page.</p>
+    <p v-else role="status">Checking availability…</p>
   </div>
 </template>

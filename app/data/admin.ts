@@ -1,12 +1,20 @@
 // Menu and text for the dashboard (/admin).
 
-export const adminSections = ['overview', 'profile', 'experience', 'education', 'skills', 'technology', 'projects', 'posts', 'tools', 'site', 'pages', 'media', 'btc', 'gold', 'paper'] as const
+export const toolSlugs = ['remove-bg', 'video-downloader', 'subtitle-generator', 'chart'] as const
+export type ToolSlug = (typeof toolSlugs)[number]
+export function isToolSection(section: string): section is ToolSlug {
+  return toolSlugs.some(slug => slug === section)
+}
+
+export const adminSections = ['overview', 'profile', 'experience', 'education', 'skills', 'technology', 'projects', 'posts', 'availability', ...toolSlugs, 'site', 'pages', 'media', 'btc', 'gold', 'paper'] as const
 export type AdminSection = (typeof adminSections)[number]
 
 /** The menu, in groups. A group without a label has no heading. */
+const toolSections: readonly AdminSection[] = ['availability', ...toolSlugs]
 const tradeSections: readonly AdminSection[] = ['btc', 'gold', 'paper']
 export const adminMenu: { label?: string; sections: readonly AdminSection[] }[] = [
-  { sections: adminSections.filter((section) => !tradeSections.includes(section)) },
+  { sections: adminSections.filter((section) => !tradeSections.includes(section) && !toolSections.includes(section)) },
+  { label: 'Tools', sections: toolSections },
   { label: 'Trade', sections: tradeSections },
 ]
 
@@ -20,7 +28,11 @@ export const adminText = {
     technology: { title: 'Technologies', intro: 'Manage logos and the automatic technology count.' },
     projects: { title: 'Projects', intro: 'Edit case studies, covers and screenshots.' },
     posts: { title: 'Share posts', intro: 'Publish roadmaps, tips and news. Newest dates appear first.' },
-    tools: { title: 'Tools', intro: 'Edit registered tools and their interface text.' },
+    availability: { title: 'Tool management', intro: 'Switch tools on or off for visitors. Changes save immediately and take effect on the next site load.' },
+    'remove-bg': { title: 'Background remover', intro: 'Edit the tool card, images and interface text.' },
+    'video-downloader': { title: 'Video downloader', intro: 'Edit the tool card, images and interface text.' },
+    'subtitle-generator': { title: 'Subtitle generator', intro: 'Edit the tool card, images and interface text.' },
+    chart: { title: 'Chart', intro: 'Edit the chart card, images and interface text. Manage signals under Trade.' },
     paper: { title: 'Paper trading', intro: 'BTC · ICT + SMC simulations in USD. No exchange orders.' },
     btc: { title: 'Bitcoin', intro: 'Signal bot for BTC: Telegram BUY and SELL signals, or paper trading.' },
     gold: { title: 'Gold', intro: 'Signal bot for gold: BUY and SELL signals in Telegram.' },
@@ -199,6 +211,7 @@ export const adminText = {
     timeframeHelp: 'Short timeframes give more signals, but more false ones.',
     language: 'Language',
     languages: { km: 'ខ្មែរ', en: 'English' },
+    btcEntriesOnly: 'Telegram sends only new BTC entries with TP and SL. Check the website for setup updates and results.',
     sendExits: 'Send results (TP, SL, early exit and FVG target updates)',
     sendStatus: 'Send setup updates for the selected strategies',
     test: 'Send a test message',

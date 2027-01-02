@@ -9,7 +9,7 @@ useSeoMeta({ title: `${text.title} · Rak Smey`, robots: 'noindex, nofollow' })
 const { status, check, logOut } = useAdmin()
 // The open section is in the address (?section=experience), so refresh and Back work
 const route = useRoute()
-const renamed: Record<string, AdminSection> = { home: 'profile', bots: 'btc' } // old links
+const renamed: Record<string, AdminSection> = { home: 'profile', bots: 'btc', tools: 'availability' } // old links
 const active = computed<AdminSection>(() => {
   const section = String(route.query.section)
   return renamed[section] ?? adminSections.find((s) => s === section) ?? 'overview'

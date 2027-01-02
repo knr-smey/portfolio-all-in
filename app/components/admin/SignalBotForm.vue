@@ -103,7 +103,7 @@ function undo() {
           <BotRisk v-if="paper" v-model="draft" :market="bot.market" :errors="errors" :paper="paper" />
           <template v-else>
             <BotTelegram v-model="draft" v-model:editing="editingToken" :bot="bot" :errors="errors" :can-test="canTest" :testing="busy === 'test'" @test="test" />
-            <BotMessages v-model="draft" :errors="errors" />
+            <BotMessages v-model="draft" :market="bot.market" :errors="errors" />
           </template>
         </div>
       </div>

@@ -1,10 +1,14 @@
 <script setup lang="ts">
+import { isToolSection, type ToolSlug } from '~/data/admin'
+
+const toolIcons = { 'remove-bg': 'removebg', 'video-downloader': 'video', 'subtitle-generator': 'subtitle', chart: 'chart' } as const
 const paths = {
   overview: 'M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z',
   experience: 'M4 8h16v11H4zM9 8V5h6v3M4 13h16',
   education: 'm2 9 10-5 10 5-10 5zM6 11.5V17c3 2.5 9 2.5 12 0v-5.5',
   profile: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 20c1-4 4-5.500 8-5.500s7 1.500 8 5.500',
   technology: 'M4 4h16v13H4zM8 21h8M12 17v4',
+  availability: 'M3 7h4m4 0h10M3 17h10m4 0h4M7 4h4v6H7zM13 14h4v6h-4z',
   tools: 'M3 8h18v12H3zM8 8V4h8v4M3 13h18M12 11v4',
   paper: 'M3 3v18h18M6 15l5-6 4 3 6-8',
   btc: 'M9 6h5a3 3 0 0 1 0 6H9zM9 12h6a3 3 0 0 1 0 6H9zM7 6h2M7 18h2M11 3v3M14 3v3M11 18v3M14 18v3',
@@ -23,11 +27,12 @@ const paths = {
   menu: 'M4 7h16M4 12h16M4 17h16',
 } as const
 
-defineProps<{ name: keyof typeof paths }>()
+defineProps<{ name: keyof typeof paths | ToolSlug }>()
 </script>
 
 <template>
-  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"
+  <ToolIcon v-if="isToolSection(name)" :name="toolIcons[name]" width="18" height="18" />
+  <svg v-else viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"
     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path :d="paths[name]" />
   </svg>

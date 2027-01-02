@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // What the bot sends to Telegram, in which language and how often.
-import { BOT_MAX_SIGNALS, type SignalBotErrors, type SignalBotSettings } from '~/utils/signalBot'
+import { BOT_MAX_SIGNALS, type SignalBot, type SignalBotErrors, type SignalBotSettings } from '~/utils/signalBot'
 import { adminText } from '~/data/admin'
 
-defineProps<{ errors: SignalBotErrors }>()
+defineProps<{ market: SignalBot['market']; errors: SignalBotErrors }>()
 const draft = defineModel<SignalBotSettings>({ required: true })
 
 const text = adminText.bots
@@ -28,7 +28,8 @@ const uid = useId()
         </select>
       </div>
     </div>
-    <div>
+    <p v-if="market === 'BTCUSD'" class="help">{{ text.btcEntriesOnly }}</p>
+    <div v-else>
       <label class="check"><input v-model="draft.sendExits" type="checkbox" /> {{ text.sendExits }}</label>
       <label v-if="draft.strategy !== 'ict'" class="check"><input v-model="draft.sendStatus" type="checkbox" /> {{ text.sendStatus }}</label>
     </div>

@@ -17,7 +17,8 @@ useSeoMeta({
       <h1 class="page-title">{{ text.title }}</h1>
       <p class="lead">{{ text.intro }}</p>
     </header>
-    <div class="grid">
+    <p v-if="!tools.length" class="muted">No tools are available right now.</p>
+    <div v-else class="grid">
       <ToolCard v-for="tool in tools" :key="tool.slug" :tool="tool" heading-level="h2" />
     </div>
   </section>
