@@ -51,9 +51,7 @@ const replace = (bot: SignalBot) => (bots.value = bots.value.map((b) => (b.marke
 .bots {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  max-width: 760px;
   gap: 16px;
-  padding-bottom: 32px;
 }
 
 .failed {
