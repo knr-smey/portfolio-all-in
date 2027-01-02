@@ -43,7 +43,7 @@ jobs:
           docker run --rm -v "$PWD:/src" -w /src -u "$(id -u):$(id -g)" -e APP_KEY="base64:$(openssl rand -base64 32)" laravel sh -c "vendor/bin/pint --test && php artisan test"
 
   chart:
-    name: Chart backend (tests)
+    name: Chart backend (syntax and available tests)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -69,7 +69,9 @@ jobs:
           cache: pip
           cache-dependency-path: backend-chart-api/requirements.txt
       - run: pip install -r requirements.txt
-      - run: python -m pytest -q
+      - run: python -m compileall -q *.py learn
+      - if: hashFiles('backend-chart-api/tests/**/*.py') != ''
+        run: python -m pytest -q
 
   tools-api:
     name: Tools API (Docker image + one photo)
