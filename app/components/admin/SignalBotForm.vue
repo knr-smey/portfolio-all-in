@@ -74,7 +74,7 @@ async function run(what: 'save' | 'test' | 'reset', action: () => Promise<void>)
 }
 
 function save() {
-  const settings = { ...draft.value, token: draft.value.token.trim(), chatId: draft.value.chatId.trim(), topicId: draft.value.topicId.trim() }
+  const settings = { ...draft.value, btcSpread: draft.value.btcProfile === 'generic' || draft.value.btcSpread === '' ? null : draft.value.btcSpread, token: draft.value.token.trim(), chatId: draft.value.chatId.trim(), topicId: draft.value.topicId.trim() }
   const found = validateSignalBot(settings, !!props.bot.tokenEnd)
   if (Object.keys(found).length) return showErrors(found)
   return run('save', async () => {
@@ -144,11 +144,13 @@ const describe = (field: keyof SignalBotErrors) => `${uid}-${field}-note`
             <option value="paper">Paper trading</option>
             <option value="telegram">Telegram signals</option>
           </select>
-          <p class="help">The 15m holdout had only 5 closed trades at 80 points. Changing mode pauses tracking for the other mode.</p>
+          <p class="help">Changing mode pauses tracking for the other mode.</p>
         </div>
         <div class="field">
           <label :for="`${uid}-score`">Minimum confirmation score / 100</label>
           <input :id="`${uid}-score`" v-model.number="draft.ict.score" class="input" type="number" min="1" max="100" step="1">
+          <p class="help" v-if="draft.timeframe === '5m'">5m lost money in every tested entry variant in Dec 2025–Nov 2026 at $25/BTC total cost.</p>
+          <p class="help" v-else>15m replay · Dec 2023–Nov 2026 at $25/BTC with all checks. Score 80 produced 24 trades, 70 produced 52. A lower score can increase drawdown.</p>
           <p v-if="errors.ict" class="error">{{ errors.ict }}</p>
         </div>
         <div>
@@ -191,6 +193,24 @@ const describe = (field: keyof SignalBotErrors) => `${uid}-${field}-note`
           <p :id="describe('topicId')" :class="errors.topicId ? 'error' : 'help'">{{ errors.topicId ?? text.topicHelp }}</p>
         </div>
 
+      </template>
+      <template v-if="bot.market === 'BTCUSD'">
+        <div class="field">
+          <label :for="`${uid}-broker`">BTC account</label>
+          <select :id="`${uid}-broker`" v-model="draft.btcProfile" class="input" @change="draft.btcSpread = null">
+            <option value="generic">Default · BTC units</option>
+            <option value="standard">Exness Standard · BTCUSD</option>
+            <option value="cent">Exness Standard Cent · BTCUSDc (MT5)</option>
+          </select>
+        </div>
+        <div v-if="draft.btcProfile !== 'generic'" class="field">
+          <label :for="`${uid}-spread`">MetaTrader spread · Ask − Bid (USD per BTC)</label>
+          <input :id="`${uid}-spread`" v-model.number="draft.btcSpread" class="input" type="number" min="0.0001" step="0.0001"
+            placeholder="Use server estimate" :aria-invalid="!!errors.btcSpread" />
+          <p v-if="errors.btcSpread" class="error">{{ errors.btcSpread }}</p>
+          <p class="help">Manual estimate for new alerts and paper trades. No separate commission. ICT adds slippage. Prices still come from Binance.</p>
+          <p class="help">Minimum 0.01 lot. Smaller signals are skipped. Enter your balance in USD{{ draft.btcProfile === 'cent' ? ' (1,000 USC = $10)' : '' }}.</p>
+        </div>
       </template>
       <div class="pair">
         <div class="field">

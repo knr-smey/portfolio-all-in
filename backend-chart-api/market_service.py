@@ -452,6 +452,9 @@ def build_data_payload(prices: pd.DataFrame, settings: Settings) -> dict:
         "candle_seconds": int(TIMEFRAMES[tf]["candle"].total_seconds()),
         "signal": signal,
         "metrics": {
+            "btcSource": prices.attrs.get("btc_source"),
+            "received": prices.attrs.get("received"),
+            "btcClosedAt": int(last.name.timestamp() + TIMEFRAMES[tf]["candle"].total_seconds()) if settings.symbol == "BTCUSD" else None,
             "btcCost": settings.sizing_cost if settings.symbol == "BTCUSD" else None,
             "confirmation": checks,
             "price": num(price_now),
@@ -505,7 +508,7 @@ def build_data_payload(prices: pd.DataFrame, settings: Settings) -> dict:
 
 def _data_cache_key(settings: Settings) -> str:
     return (
-        f"data:v5:{settings.symbol}:{settings.timeframe}:{settings.account_size}:"
+        f"data:v6:{settings.symbol}:{settings.timeframe}:{settings.account_size}:"
         f"{settings.risk_pct}:{settings.sl_atr_mult}:{settings.tp_atr_mult}:"
         f"{settings.cost}:{int(settings.exit_on_cross)}"
     )

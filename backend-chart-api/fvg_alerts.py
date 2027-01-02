@@ -6,7 +6,6 @@ import bot_store
 import market_service
 import messages
 from assets import short_name
-from config import BTC_COST
 from strategy import btc_size
 from learn.telegram import Refused
 from market_structure import market_structure
@@ -75,11 +74,11 @@ def notify(bot, state, send, fresh):
         lines.append(f"{'🎯' if stage == 3 else '▫️'} {label}: {price:.2f}")
     risk, cost = bot.risk_usd, None
     if bot.market == "BTCUSD":
-        cost = BTC_COST
-        quantity, risk = btc_size(risk, plan["entry"], plan["stop"], cost)
+        cost = bot.btc_cost
+        quantity, risk = btc_size(risk, plan["entry"], plan["stop"], cost, bot.btc_profile)
         if not quantity:
             return
-        lines.extend([f"📦 {quantity:.6f} BTC", messages.btc_cost_line(cost, km)])
+        lines.extend([f"📦 {bot.size_text(quantity)}", messages.btc_cost_line(cost, km)])
     lines.extend(["", messages.risk_line(risk, km), candle_time(plan["time"])])
     if bot_store.reserve_fvg(bot, plan, risk, cost):
         try:

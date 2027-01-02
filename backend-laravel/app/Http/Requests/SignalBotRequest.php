@@ -18,6 +18,8 @@ class SignalBotRequest extends FormRequest
             // 1 is the General topic: Telegram only accepts that one without a number
             'topicId' => ['nullable', 'string', 'regex:/^([2-9]|[1-9]\d{1,8})$/D'],
             'strategy' => ['sometimes', Rule::in(['ema', 'fvg', 'both', 'ict'])],
+            'btcProfile' => ['sometimes', Rule::in(['generic', 'standard', 'cent'])],
+            'btcSpread' => ['nullable', 'numeric', 'decimal:0,4', 'gt:0', 'max:99999999'],
             'ict' => ['required_if:strategy,ict', 'array:mode,score,filters'],
             'ict.mode' => ['required_with:ict', Rule::in(['paper', 'telegram'])],
             'ict.score' => ['required_with:ict', 'integer:strict', 'between:1,100'],
@@ -72,6 +74,10 @@ class SignalBotRequest extends FormRequest
 
         return [
             'enabled' => $data['enabled'],
+            ...($this->route('bot')->market === 'BTCUSD' && isset($data['btcProfile']) ? [
+                'btc_profile' => $data['btcProfile'],
+                'btc_spread' => $data['btcProfile'] === 'generic' ? null : ($data['btcSpread'] ?? null),
+            ] : []),
             'chat_id' => $data['chatId'] ?? null,
             'topic_id' => $data['topicId'] ?? null,
             ...(isset($data['strategy']) ? ['strategy' => $data['strategy']] : []),

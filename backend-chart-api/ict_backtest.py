@@ -69,6 +69,8 @@ def replay(df, candidates, start, end, threshold, cost, minutes, breaks=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
+    parser.add_argument("--sensitivity", action="store_true",
+                        help="Compare ICT entry rules at half, full and double modeled costs")
     parser.add_argument("--start", default="2025-06-01")
     parser.add_argument("--split", default="2026-03-01")
     parser.add_argument("--end", default="2026-06-01")
@@ -83,7 +85,9 @@ def main():
              pd.date_range(first.replace(day=1), end, freq="MS", inclusive="left")]
     raw = pd.concat(pd.read_csv(f, header=None, usecols=range(6)) for f in files)
     raw.columns = ["time", "Open", "High", "Low", "Close", "Volume"]
-    raw.index = pd.to_datetime(raw.pop("time"), unit="us", utc=True)
+    # Binance spot archives switched from milliseconds to microseconds in 2025.
+    stamps = raw.pop("time")
+    raw.index = pd.to_datetime(stamps.where(stamps >= 10**14, stamps * 1000), unit="us", utc=True)
     raw = raw[(raw.index >= first) & (raw.index < end)]
     if not first < start < split < end or not raw.index.equals(pd.date_range(first, end, freq="5min", inclusive="left")):
         parser.error("Check dates and missing or duplicate candles")
@@ -92,6 +96,17 @@ def main():
     for minutes in (5, 15):
         df = raw.resample(f"{minutes}min").agg(dict(Open="first", High="max", Low="min", Close="last", Volume="sum"))
         df["closed"] = True
+        if args.sensitivity:
+            for fee in (cost / 2, cost, cost * 2):
+                candidates = list(setups(df, minutes, fee))
+                strict = [(i, p) for i, p in candidates if {"volume", "adx"} <= set(p["passed"])]
+                for a, b in ((start, split), (split, end)):
+                    begin, finish = df.index.searchsorted(a), df.index.searchsorted(b)
+                    for threshold, entries, label in ((80, candidates, "80"), (70, candidates, "70"),
+                                                      (65, candidates, "65"), (70, strict, "70+ADX+vol")):
+                        print(minutes, a.date(), f"{label}@{fee:g}", *replay(
+                            df, entries, begin, finish, threshold, fee, minutes), sep=",")
+            continue
         candidates = list(setups(df, minutes, cost))
         gaps, breaks = fvg_candidates(df)
         settings = DEFAULT_SETTINGS.with_changes(symbol="BTCUSD", timeframe=f"{minutes}m", spread=cost)

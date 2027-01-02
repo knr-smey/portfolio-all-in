@@ -91,6 +91,9 @@ export interface ChartData {
   status: { title: string; title_km?: string; lines: string[]; lines_km?: string[]; tone: 'buy' | 'sell' | 'setup' | 'wait' | 'out' }
   recent_signals: { time: string; side: Side; entry: number; status: ExitReason | 'Open' | 'Skipped'; r: Num }[]
   metrics: {
+    btcSource?: 'binance' | 'yahoo' | null
+    received?: number
+    btcClosedAt?: number
     btcCost?: number | null
     confirmation?: { m15: number; h1: number; volume: Num } | null
     price: number; trend: 'UP' | 'DOWN' | 'FLAT'; rsi: Num; atr: Num; last_closed: string
@@ -126,6 +129,7 @@ export interface ChartData {
 }
 
 export interface LivePrice extends Candle {
+  source?: string
   delay_min: number
 }
 

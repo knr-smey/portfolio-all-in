@@ -37,10 +37,16 @@ def position_size(account: float, risk_pct: float, sl_distance: float,
     return math.floor(lots * scale) / scale
 
 
-def btc_size(budget, entry, stop, cost):
+def btc_size(budget, entry, stop, cost, profile="generic"):
     """Return BTC and the estimated loss at the stop including both sides' costs."""
     distance = abs(Decimal(str(entry)) - Decimal(str(stop))) + Decimal(str(cost))
-    quantity = (budget / distance).quantize(Decimal("0.000001"), rounding=ROUND_DOWN)
+    # Exness Standard and MT5 Standard Cent both start at 0.01 lots.
+    contract = {"standard": Decimal("1"), "cent": Decimal("0.01")}.get(profile)
+    if contract:
+        lots = min(Decimal(200), (budget / distance / contract).quantize(Decimal("0.01"), rounding=ROUND_DOWN))
+        quantity = lots * contract
+    else:
+        quantity = (budget / distance).quantize(Decimal("0.000001"), rounding=ROUND_DOWN)
     return quantity, quantity * distance
 
 

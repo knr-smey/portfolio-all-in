@@ -213,12 +213,16 @@ def load_prices(symbol: str, timeframe: str, basis: float | None = None) -> pd.D
     if asset.binance:
         try:
             df = load_binance(asset.binance, timeframe).tz_convert(asset.tz)
+            df.attrs["btc_source"] = "binance"
+            df.attrs["received"] = pd.Timestamp.now(tz="UTC").timestamp()
             return mark_closed_candles(df, timeframe, delay=LIVE_DELAY, always_open=True)
         except DataError as exc:
             log.warning("Binance failed for %s (%s), using Yahoo %s: %s",
                         symbol, timeframe, asset.yahoo, exc)
-            return mark_closed_candles(_yahoo_prices(asset.yahoo, timeframe), timeframe,
-                                       always_open=asset.always_open)
+            df = _yahoo_prices(asset.yahoo, timeframe)
+            df.attrs["btc_source"] = "yahoo"
+            df.attrs["received"] = pd.Timestamp.now(tz="UTC").timestamp()
+            return mark_closed_candles(df, timeframe, always_open=asset.always_open)
     df, real_time = _spot_prices(asset, timeframe, basis)
     return mark_closed_candles(df, timeframe, delay=LIVE_DELAY if real_time else DATA_DELAY)
 

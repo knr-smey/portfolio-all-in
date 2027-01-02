@@ -26,6 +26,8 @@ export interface SignalBotSettings {
   language: 'km' | 'en'
   /** New signals a day; results and status messages don't count */
   dailyLimit: number
+  btcProfile: 'generic' | 'standard' | 'cent'
+  btcSpread: number | null | ''
   accountBalance: number
   riskPercent: number
   sendExits: boolean
@@ -46,6 +48,7 @@ export interface SignalBot extends Omit<SignalBotSettings, 'token'> {
 export type SignalBotErrors = Partial<Record<keyof SignalBotSettings, string>>
 
 export const botSettings = (bot: SignalBot): SignalBotSettings => ({
+  btcProfile: bot.btcProfile ?? 'generic', btcSpread: bot.btcSpread ?? null,
   enabled: bot.enabled, token: '', chatId: bot.chatId, topicId: bot.topicId, timeframe: bot.timeframe, language: bot.language,
   accountBalance: bot.accountBalance ?? 10000, riskPercent: bot.riskPercent ?? 1,
   ict: { mode: bot.ict?.mode ?? 'paper', score: bot.ict?.score ?? 80, filters: [...(bot.ict?.filters ?? Object.keys(ICT_FILTERS))] },
@@ -64,6 +67,11 @@ export function validateSignalBot(settings: SignalBotSettings, hasToken: boolean
   if (!valid(settings.riskPercent, 100)) errors.riskPercent = 'Enter 0.01–100% with up to two decimal places.'
   if (!Number.isInteger(settings.dailyLimit) || settings.dailyLimit < 1 || settings.dailyLimit > BOT_MAX_SIGNALS) {
     errors.dailyLimit = `Choose a number from 1 to ${BOT_MAX_SIGNALS}.`
+  }
+  const spread = settings.btcSpread
+  if (settings.btcProfile !== 'generic' && spread !== null && spread !== ''
+    && (!(spread > 0 && spread <= 99999999) || Number(spread.toFixed(4)) !== spread)) {
+    errors.btcSpread = 'Enter Ask minus Bid in USD, up to four decimal places.'
   }
   if (settings.strategy === 'ict') {
     if (!Number.isInteger(settings.ict.score) || settings.ict.score < 1 || settings.ict.score > 100) errors.ict = 'Choose a score from 1 to 100.'

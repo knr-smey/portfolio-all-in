@@ -3,7 +3,7 @@
 import type { ChartView } from '~/data/tools/chart'
 import { markets } from '~/data/tools/chart'
 
-const { text, language, word } = useChartLanguage()
+const { text, language, word, tr } = useChartLanguage()
 const widthKey = 'chart-panel-width'
 const preferredWidth = ref<number>()
 const panelMax = ref(540)
@@ -81,7 +81,39 @@ const view = computed<ChartView>(() => {
 const waiting = computed(() => !data.value && (loading.value || !failed.value))
 const market = computed(() => markets.find((m) => m.symbol === symbol.value)!)
 
+const nowSeconds = ref(0)
+let feedTimer: ReturnType<typeof setInterval>
+onMounted(() => {
+  const tick = () => { nowSeconds.value = Date.now() / 1000 }
+  tick()
+  feedTimer = setInterval(tick, 5000)
+})
+onBeforeUnmount(() => clearInterval(feedTimer))
+
+const feedWarning = computed(() => {
+  if (symbol.value !== 'BTCUSD' || !data.value) return ''
+  const { btcSource, received, btcClosedAt } = data.value.metrics
+  if (btcSource === 'yahoo' || live.value?.source === 'delayed') {
+    return tr('Yahoo fallback · BTC prices may be delayed. Signals hidden until Binance recovers.',
+      'កំពុងប្រើ Yahoo · តម្លៃ BTC អាចយឺត។ ផ្អាកបង្ហាញសញ្ញារហូតដល់ Binance ដំណើរការវិញ។')
+  }
+  if (failed.value || liveFailed.value || btcSource !== 'binance' || !received || !btcClosedAt
+    || nowSeconds.value - received > 120 || nowSeconds.value - btcClosedAt > data.value.candle_seconds + 10
+    || (live.value && (live.value.delay_min >= 1 || nowSeconds.value - live.value.time > 120))) {
+    return tr('BTC data delayed or unavailable · Signals hidden until prices refresh.',
+      'ទិន្នន័យ BTC យឺត ឬមិនអាចប្រើបាន។ ផ្អាកបង្ហាញសញ្ញារហូតដល់តម្លៃថ្មីមកដល់។')
+  }
+  return ''
+})
+
+const displayData = computed(() => {
+  const d = data.value
+  if (!d || !feedWarning.value) return d
+  return { ...d, signal: null, chart: { ...d.chart, positions: [], marketStructure: null } }
+})
+
 const status = computed(() => {
+  if (feedWarning.value) return { label: text.value.offline, color: 'is-down' }
   if (liveFailed.value) return { label: text.value.offline, color: 'is-down' }
   if (!live.value) return { label: text.value.connecting, color: '' }
   const minutes = live.value.delay_min
@@ -118,11 +150,12 @@ function openTimeframe(value: string) {
         <button type="button" class="btn btn--small" :disabled="loading" @click="chart.load">{{ text.retry }}</button>
       </div>
 
+      <div v-if="feedWarning" class="notice" role="alert">{{ feedWarning }}</div>
       <main id="main" ref="chartView" :style="{ '--panel-width': panelWidth + 'px' }" class="view" :class="{ 'view--chart': view === 'chart' }">
         <h1 :class="view === 'chart' ? 'visually-hidden' : 'view__title'">{{ text.views[view] }}</h1>
 
         <template v-if="view === 'chart'">
-          <PriceChart :ema-touch="touch?.reason" v-model:structure="showStructure" :structure-touch="structureTouch?.reason" :data="data" :bar="bar" :loading="loading || waiting" :label="text.chartLabel(word(market.label))" />
+          <PriceChart :ema-touch="touch?.reason" v-model:structure="showStructure" :structure-touch="structureTouch?.reason" :data="displayData" :bar="feedWarning ? null : bar" :loading="loading || waiting" :label="text.chartLabel(word(market.label))" />
           <div class="panel-grip" role="separator" tabindex="0" aria-orientation="vertical"
             aria-controls="signal-panel" :aria-valuemin="300" :aria-valuemax="panelMax" :aria-valuenow="panelWidth"
             :aria-label="language === 'km' ? 'កែទទឹងផ្ទាំងសញ្ញា' : 'Resize signal panel'"
@@ -131,7 +164,8 @@ function openTimeframe(value: string) {
             @keydown.left.prevent="resizePanel(panelWidth + 16)" @keydown.right.prevent="resizePanel(panelWidth - 16)"
             @keydown.home.prevent="resizePanel(300)" @keydown.end.prevent="resizePanel(panelMax)" />
           <aside id="signal-panel" class="side" :aria-label="text.sideLabel">
-            <ChartSignal v-if="data" :touch="touch?.reason" :data="data" :price="price" :units-per-lot="market.unitsPerLot"
+            <p v-if="feedWarning" class="notice">{{ tr('Waiting for fresh Binance candles', 'រង់ចាំទៀនថ្មីពី Binance') }}</p>
+            <ChartSignal v-else-if="data" :touch="touch?.reason" :data="data" :price="price" :units-per-lot="market.unitsPerLot"
               :gap-plan="structureTouch ? null : structure?.plan">
               <ChartStructureSignal v-if="structure" :market="structure" :touch="structureTouch?.reason" :closed="data.metrics.last_closed" />
             </ChartSignal>

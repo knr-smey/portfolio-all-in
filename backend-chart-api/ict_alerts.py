@@ -129,15 +129,15 @@ def check(bot, get_frame, send, clock, fresh):
     minutes = int(tf[:-1])
     if len(df) < 21 * 240 // minutes + 240 // minutes:
         return status("WAIT · building 4h history")
-    cost = config.BTC_COST + config.ICT_SLIPPAGE
+    cost = bot.btc_cost + config.ICT_SLIPPAGE
     plan = candidate(df, minutes, cost, settings["filters"])
     if not plan:
         return status("WAIT · no confirmed retest")
     if not plan["eligible"] or plan["score"] < settings["score"]:
         return status(f"WAIT · {plan['score']}/100 · net {plan['rr']}R")
-    quantity, risk = btc_size(bot.risk_usd, plan["entry"], plan["stop"], cost)
+    quantity, risk = btc_size(bot.risk_usd, plan["entry"], plan["stop"], cost, bot.btc_profile)
     if not quantity:
-        return status("WAIT · size below 0.000001 BTC")
+        return status("WAIT · below minimum size for this account")
     if send and bot_store.sent_today(bot.market) >= bot.daily_limit:
         return status("WAIT · daily limit")
     if not fresh(tf, last, clock()):
@@ -159,7 +159,7 @@ def check(bot, get_frame, send, clock, fresh):
                  f"{title} · {plan['score']}/100 · {plan['structure']}\n"
                  f"{', '.join(plan['passed'])}\n📍 {entry} {plan['entry']:.2f}\n"
                  f"🛑 SL {plan['stop']:.2f}\n🎯 TP {plan['target']:.2f} · {plan['rr']}R\n"
-                 f"📦 {quantity:.6f} BTC\n{messages.risk_line(risk, km)}\n"
+                 f"📦 {bot.size_text(quantity)}\n{messages.risk_line(risk, km)}\n"
                  f"{messages.btc_cost_line(cost, km)}\n🕒 {last:%Y-%m-%d %H:%M} UTC")
         except Refused:
             with connect() as conn:

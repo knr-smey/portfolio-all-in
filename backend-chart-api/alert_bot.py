@@ -29,7 +29,7 @@ from db import connect
 import market_service
 from assets import lot_size, short_name
 import messages
-from config import BTC_COST, CHECK_INTERVAL_SECONDS, DEFAULT_SETTINGS, TIMEFRAMES
+from config import CHECK_INTERVAL_SECONDS, DEFAULT_SETTINGS, TIMEFRAMES
 from backtest import run_backtest
 from learn.telegram import Refused, Telegram, Unknown
 from strategy import btc_size, generate_signals, last_closed_candle, market_status, position_size
@@ -73,10 +73,29 @@ def save_sent(sent: dict) -> None:
 # ---------------------------------------------------------------------------
 # One check of one bot
 # ---------------------------------------------------------------------------
+class FeedPaused(Exception):
+    """No signal or exit should be inferred from a different instrument."""
+
+
+def checked_prices(market, tf, refresh=True):
+    prices = market_service.get_prices(market, tf, refresh=refresh, allow_background=False)
+    if market != "BTCUSD":
+        return prices
+    if prices.attrs.get("btc_source") != "binance":
+        raise FeedPaused("BTC alerts paused. Waiting for Binance candles.")
+    now = pd.Timestamp.now(tz="UTC")
+    age = now.timestamp() - prices.attrs.get("received", 0)
+    duration = TIMEFRAMES[tf]["candle"]
+    if (not 0 <= age <= 120 or prices.empty or
+            not utc(prices.index[-1]) <= now < utc(prices.index[-1]) + duration + pd.Timedelta(seconds=10)):
+        raise FeedPaused("BTC alerts paused. Binance data is stale.")
+    return prices
+
+
 def evaluate(market: str, timeframe: str):
     """Replays the strategy (same rules as the chart). Returns (settings, result, last closed candle, signal frame)."""
     settings = DEFAULT_SETTINGS.with_changes(symbol=market, timeframe=timeframe)
-    prices = market_service.get_prices(market, timeframe, refresh=True, allow_background=False)
+    prices = checked_prices(market, timeframe)
     df = generate_signals(prices, settings)
     return settings, run_backtest(df, settings), last_closed_candle(df), df
 
@@ -124,14 +143,16 @@ def send_entry(bot: Bot, telegram: Telegram, result, candle, now: pd.Timestamp) 
         return False
     risk, cost = bot.risk_usd, None
     if bot.market == "BTCUSD":
-        cost = BTC_COST
-        lots, risk = btc_size(risk, trade["entry"], trade["sl"], cost)
+        cost = bot.btc_cost
+        lots, risk = btc_size(risk, trade["entry"], trade["sl"], cost, bot.btc_profile)
         if not lots:
             return False
     else:
         lots = position_size(float(bot.account_balance), float(bot.risk_percent),
                              abs(trade["entry"] - trade["sl"]), lot_size(bot.market))
     trade = {**trade, "lots": lots, "risk_usd": risk, "btc_cost": cost}
+    if cost is not None:
+        trade["size_label"] = bot.size_text(lots)
     if not bot_store.reserve(bot.market, bot.timeframe, candle.name, risk, cost):
         return False
     try:
@@ -163,7 +184,7 @@ def check_bot(bot: Bot, now: pd.Timestamp | None = None) -> None:
 
         def paper_frame(tf):
             if tf not in frames:
-                frames[tf] = market_service.get_prices(bot.market, tf, allow_background=False)
+                frames[tf] = checked_prices(bot.market, tf)
             return frames[tf]
 
         ict_alerts.check(bot, paper_frame, None, clock, is_fresh)
@@ -215,6 +236,8 @@ def check_all() -> None:
         if bot.enabled and (paper or (bot.token and bot.chat_id)):
             try:
                 check_bot(bot)
+            except FeedPaused as exc:
+                error = str(exc)
             except Refused as exc:          # wrong token or chat: the text has no secrets in it
                 error = str(exc)
             except Exception as exc:        # network, data, database... log and keep going

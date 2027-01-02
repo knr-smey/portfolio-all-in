@@ -72,7 +72,7 @@ def entry(trade: dict, candle, timeframe: str, lang: str, name: str = "GOLD") ->
     risk = risk_line(trade["risk_usd"], km) + "\n" if "risk_usd" in trade else ""
     lots = f"{trade['lots']:.2f}" if trade["lots"] > 0 else "< 0.01"
     if trade.get("btc_cost") is not None:
-        lots = f"{trade['lots']:.6f} BTC"
+        lots = trade.get("size_label", f"{trade['lots']:.6f} BTC")
         risk += btc_cost_line(trade["btc_cost"], km) + "\n"
     trend = candle["trend"]
     trend_icon = {"UP": "📈", "DOWN": "📉"}.get(trend, "↔️")
@@ -82,7 +82,7 @@ def entry(trade: dict, candle, timeframe: str, lang: str, name: str = "GOLD") ->
         f"🛑 {'កាត់ខាត (SL)' if km else 'SL'}: {trade['sl']:.2f}\n"
         f"🎯 {'យកចំណេញ (TP)' if km else 'TP'}: {trade['tp']:.2f}\n"
         f"{risk}"
-        f"📦 {'ទំហំ (Lots)' if km else 'Lots'}: {lots}\n\n"
+        f"📦 {'ទំហំ' if km else 'Size'}: {lots}\n\n"
         f"{trend_icon} {'និន្នាការ' if km else 'Trend'}: {TREND_KM.get(trend, trend) if km else trend}"
         f"  ·  RSI: {candle['rsi']:.1f}\n"
         f"🕒 {'ពេលទៀន' if km else 'Candle'}: {candle.name:%Y-%m-%d %H:%M}"

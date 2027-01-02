@@ -35,7 +35,20 @@ class Bot:
     account_balance: Decimal = Decimal("10000")
     risk_percent: Decimal = Decimal("1")
     ict: dict | None = None
+    btc_profile: str = "generic"
+    btc_spread: Decimal | None = None
     problem: str = ""   # why the token or chat could not be opened
+
+    @property
+    def btc_cost(self):
+        return config.BTC_COST if self.btc_spread is None else float(self.btc_spread)
+
+    def size_text(self, quantity):
+        if self.btc_profile == "generic":
+            return f"{quantity:.6f} BTC"
+        cent = self.btc_profile == "cent"
+        lots = quantity * (100 if cent else 1)
+        return f"{lots:.2f} lots · {'BTCUSDc' if cent else 'BTCUSD'} ({quantity:.6f} BTC)"
 
     @property
     def risk_usd(self) -> Decimal:
@@ -52,7 +65,7 @@ def load_bots() -> list[Bot]:
         rows = conn.execute(
             f"""SELECT market, enabled, token, chat_id, coalesce(topic_id, ''),
                        timeframe, language, daily_limit, send_exits, send_status, strategy,
-                       account_balance, risk_percent, ict_settings FROM {BOTS_TABLE} ORDER BY market"""
+                       account_balance, risk_percent, ict_settings, btc_profile, btc_spread FROM {BOTS_TABLE} ORDER BY market"""
         ).fetchall()
     return [_open(*row) for row in rows]
 

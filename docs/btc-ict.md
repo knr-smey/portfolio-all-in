@@ -62,3 +62,34 @@ Extract monthly BTCUSDT-5m-YYYY-MM.csv files for May 2025 through May 2026 from 
 ```sh
 BTC_ROUND_TRIP_COST_USD=20 python ict_backtest.py /path/to/csv-folder --slippage 5
 ```
+
+## Three-year entry and cost review
+
+The [48 scenario results](btc-ict-sensitivity.csv) cover 1 December 2023 through 30 November 2026. The first two years and final year start flat independently. These windows overlap earlier experiments, so the final year is a retrospective check. The comparison uses the same Binance spot history, seven warm-up days, 315,648 five-minute bars in the study and 15m aggregation. The archive reader accepts millisecond timestamps before 2025 and microseconds thereafter.
+
+| Timeframe and score | Dec 2023 – Nov 2025 closed | Net R | Dec 2025 – Nov 2026 closed | Net R | Final year max drawdown R |
+|---|---:|---:|---:|---:|---:|
+| 5m 80 | 26 | +3.162 | 11 | −8.588 | 8.588 |
+| 5m 70 | 76 | −7.665 | 30 | −17.244 | 18.816 |
+| 5m 65 | 131 | −9.264 | 53 | −19.443 | 23.055 |
+| 5m 70 + mandatory ADX and volume | 21 | −5.590 | 18 | −7.795 | 10.149 |
+| 15m 80 | 15 | +1.711 | 9 | +6.263 | 1.000 |
+| 15m 70 | 30 | +0.313 | 22 | +6.750 | 6.398 |
+| 15m 65 | 63 | −2.503 | 36 | +1.114 | 10.398 |
+| 15m 70 + mandatory ADX and volume | 13 | −1.863 | 10 | +6.224 | 2.556 |
+
+The table uses $25 modeled cost per BTC including slippage. Each row was also replayed at $12.50 and $50. Cost changes which setups meet the net reward requirement. The 5m alternatives lost money in the final year. On 15m, a threshold of 70 generated more entries but increased drawdown. At $50 both 70 and 80 lost money in the first two years. No threshold was changed automatically. The mandatory ADX and volume variant is an offline experiment only.
+
+To reproduce with extracted BTCUSDT 5m files from November 2023 through November 2026, run from backend-chart-api.
+
+```sh
+BTC_ROUND_TRIP_COST_USD=20 python ict_backtest.py /path/to/csv-folder --start 2023-12-01 --split 2025-12-01 --end 2026-12-01 --slippage 5 --sensitivity
+```
+
+## Exness and data quality
+
+In Admin → Signal bots → Bitcoin select the account and enter a representative simultaneous Ask minus Bid in USD per BTC. Blank uses the server cost estimate. The spread is manual and changes over time. The selected profile applies to new BTC signals only. The chart calculator has its own independent controls. The public backtest uses the server estimate. No MetaTrader connection is made.
+
+[Exness contract specifications](https://get.exness.help/hc/en-us/articles/17854191888540-Cryptocurrencies) list 1 BTC per Standard lot and 0.01 BTC per MT5 Standard Cent lot. The profiles model zero separate commission and round down to 0.01 lots with a 200-lot cap. An entry smaller than 0.01 lot is skipped. Enter USD, including for a cent account with a USC balance divided by 100. Verify the account's volume step in MetaTrader. Margin availability is not simulated. The replay uses normalized risk units without lot size limits or actual broker fills.
+
+The analysis feed remains Binance BTCUSDT. Prices can differ from the broker CFD. Yahoo fallback or an outdated Binance candle snapshot pauses the BTC worker. The chart also hides active signals when the browser loses its live price feed. The browser and worker check their own connections independently.
