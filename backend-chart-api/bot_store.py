@@ -6,6 +6,7 @@ dashboard (/admin -> Signal bots). The token and chat ID are locked there (see
 secret_box.py). The sent signals are the chart's own data.
 """
 from dataclasses import dataclass, field
+from decimal import Decimal
 
 import pandas as pd
 
@@ -31,7 +32,13 @@ class Bot:
     send_exits: bool
     send_status: bool
     strategy: str = "ema"
+    account_balance: Decimal = Decimal("10000")
+    risk_percent: Decimal = Decimal("1")
     problem: str = ""   # why the token or chat could not be opened
+
+    @property
+    def risk_usd(self) -> Decimal:
+        return self.account_balance * self.risk_percent / 100
 
 
 def utc(time) -> pd.Timestamp:
@@ -43,7 +50,8 @@ def load_bots() -> list[Bot]:
     with connect() as conn:
         rows = conn.execute(
             f"""SELECT market, enabled, token, chat_id, coalesce(topic_id, ''),
-                       timeframe, language, daily_limit, send_exits, send_status, strategy FROM {BOTS_TABLE} ORDER BY market"""
+                       timeframe, language, daily_limit, send_exits, send_status, strategy,
+                       account_balance, risk_percent FROM {BOTS_TABLE} ORDER BY market"""
         ).fetchall()
     return [_open(*row) for row in rows]
 
@@ -93,12 +101,12 @@ def sent_today(market: str) -> int:
         ).fetchone()[0]
 
 
-def reserve(market: str, timeframe: str, entry_time) -> bool:
+def reserve(market: str, timeframe: str, entry_time, risk_usd: Decimal) -> bool:
     """Written down BEFORE sending, so a crash can never send a signal twice. False = already sent."""
     with connect() as conn:
         return conn.execute(
-            "INSERT INTO bot_signals (market, timeframe, entry_time) VALUES (%s, %s, %s) ON CONFLICT DO NOTHING",
-            (market, timeframe, utc(entry_time).to_pydatetime()),
+            "INSERT INTO bot_signals (market, timeframe, entry_time, risk_usd) VALUES (%s, %s, %s, %s) ON CONFLICT DO NOTHING",
+            (market, timeframe, utc(entry_time).to_pydatetime(), risk_usd),
         ).rowcount == 1
 
 
@@ -109,15 +117,15 @@ def release(market: str, timeframe: str, entry_time) -> None:
                      (market, timeframe, utc(entry_time).to_pydatetime()))
 
 
-def open_signals(market: str) -> list[tuple[str, pd.Timestamp]]:
-    """(timeframe, entry time) of sent signals whose result was not sent yet."""
+def open_signals(market: str) -> list[tuple[str, pd.Timestamp, Decimal | None]]:
+    """(timeframe, entry time, original dollar risk) of sent signals whose result was not sent yet."""
     with connect() as conn:
         rows = conn.execute(
-            """SELECT timeframe, entry_time FROM bot_signals
+            """SELECT timeframe, entry_time, risk_usd FROM bot_signals
                WHERE market = %s AND closed_at IS NULL AND sent_at > now() - interval '90 days' ORDER BY entry_time""",
             (market,),
         ).fetchall()
-    return [(timeframe, utc(time)) for timeframe, time in rows]
+    return [(timeframe, utc(time), risk) for timeframe, time, risk in rows]
 
 
 def close_signal(market: str, timeframe: str, entry_time) -> None:
@@ -129,9 +137,9 @@ def close_signal(market: str, timeframe: str, entry_time) -> None:
 def reserve_fvg(bot, plan):
     with connect() as conn:
         return conn.execute(
-            """INSERT INTO fvg_signals (market,timeframe,entry_time,entry,stop_price,target)
-               VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING""",
-            (bot.market, bot.timeframe, plan["time"], plan["entry"], plan["stop"], plan["target"]),
+            """INSERT INTO fvg_signals (market,timeframe,entry_time,entry,stop_price,target,risk_usd)
+               VALUES (%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING""",
+            (bot.market, bot.timeframe, plan["time"], plan["entry"], plan["stop"], plan["target"], bot.risk_usd),
         ).rowcount == 1
 
 
@@ -144,7 +152,7 @@ def release_fvg(bot, plan):
 def pending_fvg(market):
     with connect() as conn:
         return conn.execute(
-            """SELECT timeframe,entry_time,entry,stop_price,target,stage FROM fvg_signals
+            """SELECT timeframe,entry_time,entry,stop_price,target,stage,risk_usd FROM fvg_signals
                WHERE market=%s AND stage<3 AND sent_at > now() - interval '90 days'""", (market,)
         ).fetchall()
 

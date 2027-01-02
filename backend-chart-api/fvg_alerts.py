@@ -4,6 +4,7 @@ from decimal import Decimal
 
 import bot_store
 import market_service
+import messages
 from assets import short_name
 from learn.telegram import Refused
 from market_structure import market_structure
@@ -70,7 +71,7 @@ def notify(bot, state, send, fresh):
     for stage, price in targets(plan["entry"], plan["target"]):
         label = final if stage == 3 else f"TP{stage} ({guide})"
         lines.append(f"{'🎯' if stage == 3 else '▫️'} {label}: {price:.2f}")
-    lines.extend(["", candle_time(plan["time"])])
+    lines.extend(["", messages.risk_line(bot.risk_usd, km), candle_time(plan["time"])])
     if bot_store.reserve_fvg(bot, plan):
         try:
             send("\n".join(lines))
@@ -105,7 +106,7 @@ def milestones(bars, state, timestamp, entry, stop, target, stage):
 
 
 def results(bot, row, snapshot, send, cutoff):
-    tf, timestamp, entry, stop, target, stage = row
+    tf, timestamp, entry, stop, target, stage, risk = row
     bars, state = snapshot
     if not state:
         return
@@ -119,6 +120,13 @@ def results(bot, row, snapshot, send, cutoff):
             if price is not None:
                 verb = "បានប៉ះ" if km else "reached"
                 label = f"{name} {verb} · {price:.2f}"
+            if risk is not None and price is not None:
+                # TP1 and TP2 are price guides, not partial fills.
+                base = Decimal(str(entry))
+                multiple = (Decimal(str(price)) - base) / (base - Decimal(str(stop)))
+                estimate = messages.estimated_result(risk, multiple, km)
+                basis = "គិតលើទំហំទាំងមូល មុនថ្លៃសេវា" if km else "Full position, before costs"
+                label += f"\n{estimate}\n{basis}"
             try:
                 icon = {"SL": "🛑", "INVALIDATED": "⚠️", "Final TP": "✅"}.get(name, "🎯")
                 send(f"{icon} {label}\n{header(bot, tf, side)}\n\n📍 {'តម្លៃចូល' if km else 'Entry'}: {entry:.2f}\n"

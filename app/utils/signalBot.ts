@@ -16,6 +16,8 @@ export interface SignalBotSettings {
   language: 'km' | 'en'
   /** New signals a day; results and status messages don't count */
   dailyLimit: number
+  accountBalance: number
+  riskPercent: number
   sendExits: boolean
   sendStatus: boolean
 }
@@ -34,6 +36,7 @@ export type SignalBotErrors = Partial<Record<keyof SignalBotSettings, string>>
 
 export const botSettings = (bot: SignalBot): SignalBotSettings => ({
   enabled: bot.enabled, token: '', chatId: bot.chatId, topicId: bot.topicId, timeframe: bot.timeframe, language: bot.language,
+  accountBalance: bot.accountBalance ?? 10000, riskPercent: bot.riskPercent ?? 1,
   strategy: bot.strategy ?? 'ema', dailyLimit: bot.dailyLimit, sendExits: bot.sendExits, sendStatus: bot.sendStatus,
 })
 
@@ -43,6 +46,10 @@ export function validateSignalBot(settings: SignalBotSettings, hasToken: boolean
   if (settings.chatId && !/^(-?\d{4,20}|@\w{5,32})$/.test(settings.chatId)) errors.chatId = 'Use a number like -1001234567890, or a name like @mychannel.'
   // 1 is the General topic: Telegram only accepts that one without a number
   if (settings.topicId && !/^([2-9]|[1-9]\d{1,8})$/.test(settings.topicId)) errors.topicId = 'Use the topic’s number, like 42. For the General topic, leave this empty.'
+  const valid = (value: number, max: number) =>
+    Number.isFinite(value) && value >= 0.01 && value <= max && Number(value.toFixed(2)) === value
+  if (!valid(settings.accountBalance, 999999999999.99)) errors.accountBalance = 'Enter a positive USD balance with up to two decimal places.'
+  if (!valid(settings.riskPercent, 100)) errors.riskPercent = 'Enter 0.01–100% with up to two decimal places.'
   if (!Number.isInteger(settings.dailyLimit) || settings.dailyLimit < 1 || settings.dailyLimit > BOT_MAX_SIGNALS) {
     errors.dailyLimit = `Choose a number from 1 to ${BOT_MAX_SIGNALS}.`
   }

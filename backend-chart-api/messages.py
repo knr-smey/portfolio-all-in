@@ -7,10 +7,31 @@ To change a sentence, just edit the text below. Trading words (BUY, SELL, SL,
 TP, EMA, RSI) are kept in English in brackets because brokers and TradingView
 use them.
 """
+from decimal import Decimal, ROUND_HALF_UP
+
 from assets import short_name
 from strategy import SIGNAL_NAMES
 
 TREND_KM = {"UP": "ឡើង", "DOWN": "ចុះ", "FLAT": "មិនច្បាស់"}
+
+
+def dollars(value, signed=False):
+    amount = Decimal(str(value))
+    sign = "-" if amount < 0 else "+" if signed and amount > 0 else ""
+    rounded = abs(amount).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    if amount and abs(amount) < Decimal("0.01"):
+        return f"{sign}< $0.01"
+    return f"{sign}${rounded:,.2f}"
+
+
+def risk_line(risk, km):
+    return f"📊 {'ហានិភ័យ' if km else 'Risk'} (1R): {dollars(risk)}"
+
+
+def estimated_result(risk, multiple, km):
+    amount = risk * Decimal(str(multiple))
+    label = "ចំណេញ/ខាតប៉ាន់ស្មាន" if km else "Estimated P&L"
+    return f"💰 {label}: {dollars(amount, signed=True)}"
 
 
 def _side_name(side) -> str:
@@ -43,6 +64,8 @@ def entry(trade: dict, candle, timeframe: str, lang: str, name: str = "GOLD") ->
     km = lang == "km"
     action = "ទិញ" if buy else "លក់"
     title = f"{action} ({side} {name})" if km else f"{side} {name}"
+    risk = risk_line(trade["risk_usd"], km) + "\n" if "risk_usd" in trade else ""
+    lots = f"{trade['lots']:.2f}" if trade["lots"] > 0 else "< 0.01"
     trend = candle["trend"]
     trend_icon = {"UP": "📈", "DOWN": "📉"}.get(trend, "↔️")
     return (
@@ -50,7 +73,8 @@ def entry(trade: dict, candle, timeframe: str, lang: str, name: str = "GOLD") ->
         f"📍 {'តម្លៃចូល (Entry)' if km else 'Entry'}: {trade['entry']:.2f}\n"
         f"🛑 {'កាត់ខាត (SL)' if km else 'SL'}: {trade['sl']:.2f}\n"
         f"🎯 {'យកចំណេញ (TP)' if km else 'TP'}: {trade['tp']:.2f}\n"
-        f"📦 {'ទំហំ (Lots)' if km else 'Lots'}: {trade['lots']:.2f}\n\n"
+        f"{risk}"
+        f"📦 {'ទំហំ (Lots)' if km else 'Lots'}: {lots}\n\n"
         f"{trend_icon} {'និន្នាការ' if km else 'Trend'}: {TREND_KM.get(trend, trend) if km else trend}"
         f"  ·  RSI: {candle['rsi']:.1f}\n"
         f"🕒 {'ពេលទៀន' if km else 'Candle'}: {candle.name:%Y-%m-%d %H:%M}"
@@ -60,7 +84,7 @@ def entry(trade: dict, candle, timeframe: str, lang: str, name: str = "GOLD") ->
 # ---------------------------------------------------------------------------
 # A trade was closed: TP hit, SL hit, or early exit (stop buying / selling)
 # ---------------------------------------------------------------------------
-def exit_(trade, timeframe: str, lang: str, name: str = "GOLD") -> str:
+def exit_(trade, timeframe: str, lang: str, name: str = "GOLD", risk_usd: Decimal | None = None) -> str:
     side = _side_name(trade["side"])
     buy = side == "BUY"
     reason = trade["reason"]
@@ -79,12 +103,22 @@ def exit_(trade, timeframe: str, lang: str, name: str = "GOLD") -> str:
         else:
             heading += f"\nEMA 9 crossed back {'below' if buy else 'above'} EMA 21"
     result = trade["result_r"]
-    icon = "📈" if result > 0 else "📉" if result < 0 else "➖"
+    money = ""
+    if risk_usd is not None:
+        money = f"{estimated_result(risk_usd, result, km)}\n{risk_line(risk_usd, km)}\n"
+    elif trade.get("lots", 0) > 0 and "pnl_usd" in trade and "risk_usd" in trade:
+        amount = trade["pnl_usd"]
+        sign = "+" if amount > 0 else "-" if amount < 0 else ""
+        money = (
+            f"💰 {'ចំណេញ/ខាតប៉ាន់ស្មាន' if km else 'Estimated P&L'}: {sign}${abs(amount):,.2f}\n"
+            f"📊 {'ហានិភ័យ' if km else 'Risk'} (1R): ${trade['risk_usd']:,.2f} · {trade['lots']:.2f} lots\n"
+        )
     return (
         f"{heading}\n\n"
+        f"{money}"
+        f"{'លទ្ធផល' if km else 'Result'}: {result:+.2f}R\n\n"
         f"📍 {'តម្លៃចូល (Entry)' if km else 'Entry'}: {trade['entry']:.2f}\n"
         f"🏁 {'តម្លៃចេញ (Exit)' if km else 'Exit'}: {trade['exit']:.2f}\n"
-        f"{icon} {'លទ្ធផល (Result)' if km else 'Result'}: {result:+.2f}R\n\n"
         f"🕒 {'ពេលទៀន' if km else 'Candle'}: {trade['exit_date']:%Y-%m-%d %H:%M}"
     )
 

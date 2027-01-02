@@ -24,6 +24,7 @@ from dataclasses import dataclass
 
 import pandas as pd
 
+from assets import lot_size
 from config import DEFAULT_SETTINGS, TIMEFRAMES
 from strategy import BUY, NONE, SIGNAL_NAMES, generate_signals
 
@@ -88,6 +89,7 @@ def run_backtest(df: pd.DataFrame, settings) -> BacktestResult:
                 move = (exit_price - pos["entry"]) * pos["side"]   # $ per unit
                 pnl = move - settings.cost                          # minus costs
                 risk = abs(pos["entry"] - pos["sl"])
+                units = pos["lots"] * lot_size(settings.symbol)
                 trades.append({
                     "date": pos["time"],
                     "side": SIGNAL_NAMES[pos["side"]],
@@ -98,6 +100,10 @@ def run_backtest(df: pd.DataFrame, settings) -> BacktestResult:
                     "exit_date": time,
                     "reason": reason,
                     "result_r": round(pnl / risk, 3),
+                    # Use the model's rounded lots and unrounded prices, not rounded R.
+                    "pnl_usd": round(pnl * units, 2),
+                    "risk_usd": round(risk * units, 2),
+                    "lots": pos["lots"],
                 })
                 pos = None
 
@@ -116,7 +122,8 @@ def run_backtest(df: pd.DataFrame, settings) -> BacktestResult:
 
 
 def _build_result(trades: list, open_pos) -> BacktestResult:
-    columns = ["date", "side", "entry", "sl", "tp", "exit", "exit_date", "reason", "result_r"]
+    columns = ["date", "side", "entry", "sl", "tp", "exit", "exit_date", "reason", "result_r",
+               "pnl_usd", "risk_usd", "lots"]
     trades_df = pd.DataFrame(trades, columns=columns)
 
     if trades_df.empty:

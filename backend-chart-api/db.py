@@ -65,6 +65,9 @@ CREATE TABLE IF NOT EXISTS bot_signals (
     closed_at  TIMESTAMPTZ,
     PRIMARY KEY (market, timeframe, entry_time)
 );
+-- Keep the original risk when the owner edits a bot with a signal open.
+ALTER TABLE bot_signals ADD COLUMN IF NOT EXISTS risk_usd NUMERIC(18,6);
+ALTER TABLE fvg_signals ADD COLUMN IF NOT EXISTS risk_usd NUMERIC(18,6);
 """
 
 _pool: ConnectionPool | None = None

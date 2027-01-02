@@ -26,12 +26,12 @@ import fvg_alerts
 from bot_store import Bot, utc
 from db import connect
 import market_service
-from assets import short_name
+from assets import lot_size, short_name
 import messages
 from config import CHECK_INTERVAL_SECONDS, DEFAULT_SETTINGS, TIMEFRAMES
 from backtest import run_backtest
 from learn.telegram import Refused, Telegram, Unknown
-from strategy import generate_signals, last_closed_candle, market_status
+from strategy import generate_signals, last_closed_candle, market_status, position_size
 
 logging.basicConfig(
     level=logging.INFO,
@@ -84,7 +84,7 @@ def deliver(telegram: Telegram, text: str) -> None:
 def send_results(bot: Bot, telegram: Telegram, evaluated: dict, now: pd.Timestamp) -> bool:
     """TP / SL / exit of the signals this bot sent. True when something was sent."""
     sent = False
-    for timeframe, entry_time in bot_store.open_signals(bot.market):
+    for timeframe, entry_time, risk_usd in bot_store.open_signals(bot.market):
         # Signals from before a timeframe change still get their result
         if timeframe not in evaluated:
             evaluated[timeframe] = evaluate(bot.market, timeframe)
@@ -93,7 +93,7 @@ def send_results(bot: Bot, telegram: Telegram, evaluated: dict, now: pd.Timestam
             if utc(trade["date"]) != entry_time:
                 continue
             if bot.send_exits and now - utc(trade["exit_date"]) < RESULT_FRESH:
-                deliver(telegram, messages.exit_(trade, timeframe, bot.language, short_name(bot.market)))
+                deliver(telegram, messages.exit_(trade, timeframe, bot.language, short_name(bot.market), risk_usd))
                 log.info("%s %s: %s result sent", bot.market, timeframe, trade["reason"])
                 sent = True
             bot_store.close_signal(bot.market, timeframe, entry_time)
@@ -110,7 +110,10 @@ def send_entry(bot: Bot, telegram: Telegram, result, candle, now: pd.Timestamp) 
     if bot_store.sent_today(bot.market) >= bot.daily_limit:
         log.info("%s: new signal not sent, today's limit of %s is reached", bot.market, bot.daily_limit)
         return False
-    if not bot_store.reserve(bot.market, bot.timeframe, candle.name):
+    lots = position_size(float(bot.account_balance), float(bot.risk_percent),
+                         abs(trade["entry"] - trade["sl"]), lot_size(bot.market))
+    trade = {**trade, "lots": lots, "risk_usd": bot.risk_usd}
+    if not bot_store.reserve(bot.market, bot.timeframe, candle.name, bot.risk_usd):
         return False
     try:
         deliver(telegram, messages.entry(trade, candle, bot.timeframe, bot.language, short_name(bot.market)))

@@ -25,7 +25,8 @@ def bots(database, monkeypatch):
     monkeypatch.setattr(config, "BOT_KEY", KEY)
     with connect() as conn:       # the same columns as Laravel's migration
         conn.execute(f"""CREATE TABLE {table} (market TEXT PRIMARY KEY, enabled BOOLEAN DEFAULT false, token TEXT,
-            chat_id TEXT, topic_id TEXT, strategy TEXT DEFAULT 'ema', timeframe TEXT DEFAULT '1h', language TEXT DEFAULT 'km', daily_limit SMALLINT DEFAULT 3,
+            chat_id TEXT, topic_id TEXT, strategy TEXT DEFAULT 'ema',
+            account_balance NUMERIC(14,2) DEFAULT 10000, risk_percent NUMERIC(5,2) DEFAULT 1, timeframe TEXT DEFAULT '1h', language TEXT DEFAULT 'km', daily_limit SMALLINT DEFAULT 3,
             send_exits BOOLEAN DEFAULT true, send_status BOOLEAN DEFAULT false, updated_at TIMESTAMPTZ,
             last_checked_at TIMESTAMPTZ, sent_today SMALLINT DEFAULT 0, last_error TEXT)""")
         conn.execute(f"INSERT INTO {table} (market) VALUES ('BTCUSD'), ('XAUUSD')")

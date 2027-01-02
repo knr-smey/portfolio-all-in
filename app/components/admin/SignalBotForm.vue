@@ -13,6 +13,12 @@ const toast = useToast()
 const { status: login } = useAdmin()
 
 const draft = ref(botSettings(props.bot))
+const riskAmount = computed(() => {
+  const { accountBalance, riskPercent } = draft.value
+  if (!(accountBalance > 0 && riskPercent > 0 && riskPercent <= 100)) return '—'
+  const amount = accountBalance * riskPercent / 100
+  return amount < 0.01 ? '< $0.01' : amount.toLocaleString('en-US', { style: 'currency', currency: 'USD' })
+})
 const errors = ref<SignalBotErrors>({})
 const message = ref('')
 const busy = ref<'save' | 'test' | null>(null)
@@ -131,6 +137,25 @@ const describe = (field: keyof SignalBotErrors) => `${uid}-${field}-note`
           <option v-for="(name, key) in text.strategies" :key="key" :value="key">{{ name }}</option>
         </select>
         <p :id="describe('strategy')" class="help">{{ text.strategyHelp }}</p>
+      </div>
+
+      <div class="pair">
+        <div class="field">
+          <label :for="`${uid}-balance`">Account balance (USD)</label>
+          <input :id="`${uid}-balance`" v-model.number="draft.accountBalance" class="input" type="number" min="0.01"
+            step="0.01" inputmode="decimal" :aria-invalid="!!errors.accountBalance" :aria-describedby="describe('accountBalance')" />
+          <p v-if="errors.accountBalance" :id="describe('accountBalance')" class="error">{{ errors.accountBalance }}</p>
+        </div>
+        <div class="field">
+          <label :for="`${uid}-risk`">Risk per signal (%)</label>
+          <input :id="`${uid}-risk`" v-model.number="draft.riskPercent" class="input" type="number" min="0.01" max="100"
+            step="0.01" inputmode="decimal" :aria-invalid="!!errors.riskPercent" :aria-describedby="describe('riskPercent')" />
+          <p v-if="errors.riskPercent" :id="describe('riskPercent')" class="error">{{ errors.riskPercent }}</p>
+        </div>
+        <div class="pair__help">
+          <strong aria-live="polite">Estimated risk per signal (1R) · {{ riskAmount }}</strong>
+          <p class="help">New Telegram alerts show this amount and estimated results. Update the balance manually. The public chart calculator stays separate.</p>
+        </div>
       </div>
 
       <div class="field">

@@ -16,7 +16,7 @@ class SignalBot extends Model
 
     protected $keyType = 'string';
 
-    protected $fillable = ['enabled', 'token', 'chat_id', 'topic_id', 'strategy', 'timeframe', 'language', 'daily_limit', 'send_exits', 'send_status', 'last_error'];
+    protected $fillable = ['enabled', 'token', 'chat_id', 'topic_id', 'strategy', 'timeframe', 'language', 'daily_limit', 'account_balance', 'risk_percent', 'send_exits', 'send_status', 'last_error'];
 
     protected function casts(): array
     {
@@ -48,6 +48,8 @@ class SignalBot extends Model
             'strategy' => $this->strategy,
             'timeframe' => $this->timeframe,
             'language' => $this->language,
+            'accountBalance' => (float) $this->account_balance,
+            'riskPercent' => (float) $this->risk_percent,
             'dailyLimit' => $this->daily_limit,
             'sendExits' => $this->send_exits,
             'sendStatus' => $this->send_status,
